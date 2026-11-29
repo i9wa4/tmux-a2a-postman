@@ -1,5 +1,9 @@
 # send-heredoc — publish mail and attempt a bounded input notification
 
+Invoke this Postman control command directly for new mail and exact-ID replies.
+Do not wrap it in `execute-heredoc`; shell commands still use that approval
+entry point.
+
 ```sh
 tmux-a2a-postman send-heredoc --to worker <<'POSTMAN_BODY_7f4c39b2'
 Literal Markdown, including $HOME and `code`.
