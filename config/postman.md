@@ -93,12 +93,15 @@ retains its authorization within the original scope. A role, route or internal
 approval does not create human consent or bypass runtime controls.
 Ask only for missing context or authority.
 
-Invoke Postman control commands directly. Use `send-heredoc` directly for
-new mail and exact replies; never wrap it in `execute-heredoc`. Run other
-shell commands through `execute-heredoc`, except direct `cat` of the exact
-archive path returned by your own successful `pop`. If a local command rule
-blocks a direct send, report that rule and command instead of switching to
-execution.
+Invoke Postman control commands directly. For ordinary native mail, use
+`send-heredoc` directly for new messages and replies to POP'd ordinary message
+IDs; never wrap it in `execute-heredoc`. Execution requests use
+`approve-execution` or `decline-execution`; external inbound requests use
+`channel-report-heredoc`, as their archive guidance directs. Run other shell
+commands through `execute-heredoc`, except direct `cat` of the exact archive
+path returned by your own successful `pop`. If a local command rule blocks an
+ordinary direct send, report that rule and the rejected command header without
+the message body or private data instead of switching to execution.
 
 Use English unless your role specifies otherwise.
 Explicit language requests take precedence within their stated scope.

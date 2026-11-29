@@ -34,8 +34,10 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 		}
 	}
 	if !strings.Contains(policy.Common, "Use English unless your role specifies otherwise") ||
-		!strings.Contains(policy.Common, "Use `send-heredoc` directly for") ||
-		!strings.Contains(policy.Common, "Run other\nshell commands through `execute-heredoc`") ||
+		!strings.Contains(policy.Common, "For ordinary native mail, use\n`send-heredoc` directly") ||
+		!strings.Contains(policy.Common, "Execution requests use\n`approve-execution` or `decline-execution`") ||
+		!strings.Contains(policy.Common, "external inbound requests use\n`channel-report-heredoc`") ||
+		!strings.Contains(policy.Common, "Run other shell\ncommands through `execute-heredoc`") ||
 		strings.Contains(policy.Common, "Run shell commands through `execute-heredoc`") ||
 		!strings.Contains(policy.Nodes["orchestrator"].Instructions, "Own completion of this session") ||
 		!strings.Contains(policy.Nodes["messenger"].Instructions, "Relay requests and follow-ups") ||
