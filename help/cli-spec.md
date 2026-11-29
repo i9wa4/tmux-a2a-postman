@@ -528,20 +528,20 @@ peer guidance, next-action and activity labels. These are replaced with the
 common counts/timestamps documented above. The full immutable mail remains in
 its archive. A notification never exposes the body.
 
-| Output                                                              | Decision and reason                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `workspace`, `as_of`, operation `success`, common `self`            | Keep compact context and operation result on every mail outcome                                         |
-| `nodes`, interface `parent`/`children`                              | Removed projection; saved pane status/scope and declared relations replace it                           |
-| `markdown_absolute_path`                                            | Keep only POP's final archive path; empty is null                                                       |
-| Metadata/body/receipt echo, old status labels, next-action/activity | Remove redundant or inferred fields; archives and file facts are authoritative                          |
-| `notification`                                                      | Show only unavailable/unknown; never reverse delivery success                                           |
-| `reason`, `recovery_message_id`                                     | Keep failure diagnosis and stable recovery identity without a resend instruction                        |
-| `recovery_operation_id`                                             | Show for unknown execution outcomes to locate the exact audit without authorizing a retry               |
-| Null counts/times                                                   | Keep unknown distinct from zero; diagnostics cannot change operation success                            |
-| Child stdout/stderr and exit                                        | Keep distinct streams; only final execution JSON/progress uses stderr                                   |
-| `executed`, `exit_code`, `approval`                                 | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                         |
-| Emoji error prefix and repeated command error text                  | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output |
-| Help/error workflow dumps                                           | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them       |
+| Output                                                                    | Decision and reason                                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `workspace`, `as_of`, `display_as_of`, operation `success`, common `self` | Keep compact context and operation result on every mail outcome; the display field shows the same instant locally |
+| `nodes`, interface `parent`/`children`                                    | Removed projection; saved pane status/scope and declared relations replace it                                     |
+| `markdown_absolute_path`                                                  | Keep only POP's final archive path; empty is null                                                                 |
+| Metadata/body/receipt echo, old status labels, next-action/activity       | Remove redundant or inferred fields; archives and file facts are authoritative                                    |
+| `notification`                                                            | Show only unavailable/unknown; never reverse delivery success                                                     |
+| `reason`, `recovery_message_id`                                           | Keep failure diagnosis and stable recovery identity without a resend instruction                                  |
+| `recovery_operation_id`                                                   | Show for unknown execution outcomes to locate the exact audit without authorizing a retry                         |
+| Null counts/times                                                         | Keep unknown distinct from zero; diagnostics cannot change operation success                                      |
+| Child stdout/stderr and exit                                              | Keep distinct streams; only final execution JSON/progress uses stderr                                             |
+| `executed`, `exit_code`, `approval`                                       | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                                   |
+| Emoji error prefix and repeated command error text                        | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output           |
+| Help/error workflow dumps                                                 | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them                 |
 
 ### 10.3. Every log and persisted record destination
 
@@ -855,12 +855,13 @@ node fields in §2 and configuration attribution defined in the server contract.
 }
 ```
 
-Normal send and decision-helper success uses workspace/as_of/success/self
-without the POP path or execution fields. A normal accepted notification is
-omitted. Supplemental uncertainty does not reverse a confirmed operation.
-Execution objects are the final independent stderr line; the exit-7 example
-also exits with status 7 and preserves command stdout. A wrapper refusal or
-unknown outcome exits nonzero without inventing a child exit code.
+Normal send and decision-helper success uses
+workspace/as_of/display_as_of/success/self without the POP path or execution
+fields. A normal accepted notification is omitted. Supplemental uncertainty does
+not reverse a confirmed operation. Execution objects are the final independent
+stderr line; the exit-7 example also exits with status 7 and preserves command
+stdout. A wrapper refusal or unknown outcome exits nonzero without inventing a
+child exit code.
 
 The implementation-to-acceptance map and measured capture costs are recorded in
 [the completion audit](https://github.com/i9wa4/tmux-a2a-postman/blob/main/docs/validation/937-acceptance.md).
