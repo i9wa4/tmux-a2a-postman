@@ -1,7 +1,7 @@
 # tmux-a2a-postman
 
-Turn terminal AI consoles into a configurable team, with durable Markdown mail
-and no required resident Postman service. An optional foreground `daemon`
+A toolkit for autonomous AI agents to collaborate as pen pals in tmux.
+An optional foreground `daemon`
 wrapper can invoke fresh heartbeat CLI processes on a selected interval.
 
 ```mermaid
