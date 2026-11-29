@@ -38,6 +38,7 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 		!strings.Contains(policy.Common, "Execution requests use\n`approve-execution` or `decline-execution`") ||
 		!strings.Contains(policy.Common, "external inbound requests use\n`channel-report-heredoc`") ||
 		!strings.Contains(policy.Common, "Run other shell\ncommands through `execute-heredoc`") ||
+		!strings.Contains(policy.Common, "omitting arguments, heredoc body, secrets\nand private paths") ||
 		strings.Contains(policy.Common, "Run shell commands through `execute-heredoc`") ||
 		!strings.Contains(policy.Nodes["orchestrator"].Instructions, "Own completion of this session") ||
 		!strings.Contains(policy.Nodes["messenger"].Instructions, "Relay requests and follow-ups") ||

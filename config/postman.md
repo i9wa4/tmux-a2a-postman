@@ -100,8 +100,9 @@ IDs; never wrap it in `execute-heredoc`. Execution requests use
 `channel-report-heredoc`, as their archive guidance directs. Run other shell
 commands through `execute-heredoc`, except direct `cat` of the exact archive
 path returned by your own successful `pop`. If a local command rule blocks an
-ordinary direct send, report that rule and the rejected command header without
-the message body or private data instead of switching to execution.
+ordinary direct send, report the rule and only the sanitized command name
+(`tmux-a2a-postman send-heredoc`), omitting arguments, heredoc body, secrets
+and private paths. Do not switch to execution.
 
 Use English unless your role specifies otherwise.
 Explicit language requests take precedence within their stated scope.
