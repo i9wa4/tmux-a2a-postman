@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/i9wa4/tmux-a2a-postman/internal/displaytime"
 	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
 )
 
@@ -109,7 +110,14 @@ func RunWorkspaceRefreshStatus(args []string) error {
 	if err != nil {
 		result.Reason = err.Error()
 	}
-	if writeErr := json.NewEncoder(os.Stdout).Encode(result); writeErr != nil {
+	output := struct {
+		workspace.RefreshResult
+		DisplayAsOf string `json:"display_as_of,omitempty"`
+	}{RefreshResult: result}
+	if result.AsOf != "" {
+		output.DisplayAsOf, _ = displaytime.FromRFC3339(result.AsOf, time.Local)
+	}
+	if writeErr := json.NewEncoder(os.Stdout).Encode(output); writeErr != nil {
 		return writeErr
 	}
 	if err == nil && result.Reason != "" {

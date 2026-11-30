@@ -200,6 +200,31 @@ func TestWorkspacePopProcessFirstClaimIsDurable(t *testing.T) {
 	}
 }
 
+func TestWorkspacePopProcessDisplaysLocalOffsetFromNonUTCHost(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	f.timeZone = "Asia/Tokyo"
+	const body = "non-UTC display check"
+	if sent, err := f.run(f.peer, body, "send-heredoc", "--config", f.config, "--to", "worker"); err != nil || !sent.Success {
+		t.Fatal(sent, err)
+	}
+	sent := f.sent("peer", body)
+	got, err := f.run(f.worker, "", "pop", "--config", f.config)
+	if err != nil || !got.Success || got.MarkdownPath == nil {
+		t.Fatal(got, err)
+	}
+	archived := readProtocolArchive(t, *got.MarkdownPath)
+	if archived.ID != sent.ID || archived.CreatedAt != sent.CreatedAt || archived.Body != body {
+		t.Fatal("archive changed", archived)
+	}
+	for _, pair := range [][2]string{{got.AsOf, got.DisplayAsOf}, {archived.CreatedAt, got.DisplayCreatedAt}} {
+		canonical, canonicalErr := time.Parse(time.RFC3339Nano, pair[0])
+		displayed, displayErr := time.Parse(time.RFC3339Nano, pair[1])
+		if canonicalErr != nil || displayErr != nil || !strings.HasSuffix(pair[0], "Z") || !strings.HasSuffix(pair[1], "+09:00") || !displayed.Equal(canonical) {
+			t.Fatalf("POP local display differs from canonical instant: %q %q %v %v", pair[0], pair[1], canonicalErr, displayErr)
+		}
+	}
+}
+
 func TestWorkspacePopProcessReadCommandPreservesShellSpecialPath(t *testing.T) {
 	f := newPublicApprovalFixture(t)
 	f.stateHome = filepath.Join(f.stateHome, "space ! ' $ ` ; \\ end")

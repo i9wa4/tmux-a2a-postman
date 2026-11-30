@@ -166,7 +166,9 @@ valid stale evidence remains dated. A read never verifies live incarnation.
 
 `refresh-status` explicitly collects one finite snapshot across native sessions,
 windows and panes. It is also reused in process after eligible normal
-operations. One nonblocking advisory lock returns `skipped_busy` immediately;
+operations. Its CLI JSON adds `display_as_of` for a snapshot's canonical UTC
+`as_of`, showing the same instant with a local offset; saved status stays UTC.
+One nonblocking advisory lock returns `skipped_busy` immediately;
 partial/error outcomes are nonzero, retain actual capture times and explain
 failure. No daemon, timer or hidden refresh occurs. External status integration
 must refresh then render even when refresh fails; preserve stderr diagnostics
