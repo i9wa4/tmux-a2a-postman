@@ -4,7 +4,7 @@ daemon:
     heartbeat:
       every: 30m
       body: |
-        Ask the responsible orchestrator to compare open objectives and acceptance criteria with the last substantive evidence.
+        HEARTBEAT: Compare each open objective and its acceptance criteria with the last substantive evidence.
         Distinguish expected waiting from stalled work, repeated failures, or lost ownership; recover, redirect, or escalate through existing routes when warranted.
         If progress is satisfactory, avoid duplicate work and unnecessary checks or messages. Return an evidenced result, next action, or concrete blocker through the verified interface.
 presets:
