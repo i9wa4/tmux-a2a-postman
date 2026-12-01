@@ -342,7 +342,7 @@ func TestBuiltinPresetsLaunchFromPaneAndCloseOnlyTheirWindows(t *testing.T) {
 	if err := os.Mkdir(bin, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	stub := "#!/bin/sh\nprintf '%s\\000' \"$0\" \"${TMUX_A2A_POSTMAN_CONFIG-unset}\" \"${HOME-unset}\" \"${ZDOTDIR-unset}\" \"${XDG_CONFIG_HOME-unset}\" \"${XDG_STATE_HOME-unset}\" \"$PWD\" \"$@\" > \"$PWD/started-$TMUX_PANE\"\nprintf x >> \"$PWD/count-$TMUX_PANE\"\nexec sleep 120\n"
+	stub := "#!/bin/sh\nprintf '%s\\000' \"$0\" \"${TMUX_A2A_POSTMAN_CONFIG-unset}\" \"${HOME-unset}\" \"${ZDOTDIR-unset}\" \"${XDG_CONFIG_HOME-unset}\" \"${XDG_STATE_HOME-unset}\" \"$PWD\" \"$@\" > \"$PWD/.started-$TMUX_PANE.tmp\"\nmv \"$PWD/.started-$TMUX_PANE.tmp\" \"$PWD/started-$TMUX_PANE\"\nprintf x >> \"$PWD/count-$TMUX_PANE\"\nexec sleep 120\n"
 	for _, client := range []string{"codex", "claude"} {
 		if err := os.WriteFile(filepath.Join(bin, client), []byte(stub), 0o700); err != nil {
 			t.Fatal(err)
@@ -544,7 +544,7 @@ func TestBuiltinPresetsLaunchFromPaneAndCloseOnlyTheirWindows(t *testing.T) {
 				countPath := filepath.Join(cwd, "count-"+pane.Pane)
 				for {
 					count, err := os.ReadFile(countPath)
-					if err == nil {
+					if err == nil && len(count) > 0 {
 						if string(count) != "x" {
 							t.Fatalf("client invocation count for %s: %q", pane.Role, count)
 						}
