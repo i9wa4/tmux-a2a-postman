@@ -166,13 +166,13 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 		t.Fatal(err)
 	}
 	stub := filepath.Join(bin, "tmux-a2a-postman")
-	if err := os.WriteFile(stub, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$POSTMAN_ARGS\"\ncat > \"$POSTMAN_SOURCE\"\n"), 0o700); err != nil {
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$POSTMAN_ARGS\"\nwhile IFS= read -r line; do printf '%s\\n' \"$line\"; done > \"$POSTMAN_SOURCE\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	argsPath := filepath.Join(dir, "args")
 	sourcePath := filepath.Join(dir, "source")
 	cmd := exec.Command("sh", "-c", example)
-	cmd.Env = append(os.Environ(), "PATH="+bin+":/usr/bin:/bin", "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath)
+	cmd.Env = append(os.Environ(), "PATH="+bin, "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("documented shell invocation failed: %s (%v)", out, err)
 	}
