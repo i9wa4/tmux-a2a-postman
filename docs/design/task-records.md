@@ -28,8 +28,12 @@ acceptor. The grant is authority metadata, not text in the assignee-editable
 body. Issuing, replacing or revoking it is an acceptor-only parent-task mutation
 that advances the parent revision. Each grant records its authenticated issuer
 and role, workspace, parent task ID, parent revision and authored-body digest
-after issuance, and the exact permitted child ID, objective digest, assignee
-and acceptor. A child ID can be registered only once. Under the lock, verify
+after issuance, and the exact permitted child ID, full authored-body digest,
+assignee and acceptor. The child digest covers its objective, constraints and
+all other instruction-bearing text. A child ID can be registered only once.
+Several grants may be issued in one acceptor mutation as a set with the same
+post-issuance parent revision; a later parent mutation invalidates the whole
+set, which the acceptor may reissue. Under the lock, verify
 the issuer's authority at issuance, the grant's committed metadata reference,
 the unchanged parent revision and body digest, the registrar's current
 assignment and role, and every exact child field against the grant. A later
@@ -37,9 +41,15 @@ parent edit or closure invalidates the grant; a fresh grant requires the
 parent acceptor. An assignee's body update, submission or caller-supplied
 grant fields cannot create or expand authority. Missing or ambiguous grants
 reject registration; coordinator role and a parent link alone are
-insufficient. A top-level task requires task-specific authenticated human
-delegation through the existing `postman.md` role contract. Whole-tree
-visibility does not grant registration authority.
+insufficient. Top-level registration is unsupported in the initial CLI:
+`postman.md` role prose is not a durable, verifiable human grant. Enabling it
+requires a trusted human-decision path to record a durable receipt, never
+caller-supplied, bound to the exact workspace, new task ID, full authored-body
+digest, registrar, assignee and acceptor. Under the lock, the CLI must verify
+the receipt's human issuer and exact fields, then consume it in the same
+metadata commit that creates the task; reuse or an unverifiable receipt
+rejects. Until such a source exists, top-level tasks remain in `tasks.md`.
+Whole-tree visibility does not grant registration authority.
 The initial design rejects an equal assignee and acceptor at registration,
 reassignment and acceptance, including top-level tasks. Any future exception
 needs a task-specific human authorization contract before implementation; no
@@ -225,7 +235,9 @@ a notification.
 ## 5. Verification required for #1135
 
 Exercise forged self-grants in assignee body updates, stale parent grants,
-closed parents, and wrong workspace, role or exact child scope at registration;
+closed parents, and wrong workspace, role or exact child body at registration;
+reject top-level CLI registration until a trusted receipt source exists, then
+test forged, mismatched and replayed receipts;
 concurrent expected-revision updates; delayed accept and close after
 reopen; reassignment A → B → A; return followed by a new N; interruption at
 each write and sync boundary on both filesystems; unknown rename or sync
