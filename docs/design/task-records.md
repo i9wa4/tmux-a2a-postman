@@ -20,17 +20,26 @@ requests and no-ops do not advance it or any timestamp. Submission numbers
 never repeat, even after interrupted publication.
 
 The current assignee may update or submit. The current acceptor may assign,
-accept, return, close or reopen. Registration requires an explicit acceptor.
-For a child task, the authenticated registrar must have a current, committed
-parent-task assignment that explicitly grants delegation of the proposed
-obligation. Under the lock, verify that parent task's revision and authored
-body digest, the registrar's current role, the workspace, and that the child
-objective and proposed assignee and acceptor fit the grant's stated scope.
-An ambiguous or unavailable grant rejects registration; coordinator role,
-caller-supplied fields and a parent link alone are insufficient. A top-level
-task requires task-specific authenticated human delegation through the
-existing `postman.md` role contract. Whole-tree visibility does not grant
-registration authority.
+grant delegation, accept, return, close or reopen. Registration requires an
+explicit acceptor.
+For a child task, the authenticated registrar must be the current assignee of
+an open parent task and hold a current delegation grant issued by that parent's
+acceptor. The grant is authority metadata, not text in the assignee-editable
+body. Issuing, replacing or revoking it is an acceptor-only parent-task mutation
+that advances the parent revision. Each grant records its authenticated issuer
+and role, workspace, parent task ID, parent revision and authored-body digest
+after issuance, and the exact permitted child ID, objective digest, assignee
+and acceptor. A child ID can be registered only once. Under the lock, verify
+the issuer's authority at issuance, the grant's committed metadata reference,
+the unchanged parent revision and body digest, the registrar's current
+assignment and role, and every exact child field against the grant. A later
+parent edit or closure invalidates the grant; a fresh grant requires the
+parent acceptor. An assignee's body update, submission or caller-supplied
+grant fields cannot create or expand authority. Missing or ambiguous grants
+reject registration; coordinator role and a parent link alone are
+insufficient. A top-level task requires task-specific authenticated human
+delegation through the existing `postman.md` role contract. Whole-tree
+visibility does not grant registration authority.
 The initial design rejects an equal assignee and acceptor at registration,
 reassignment and acceptance, including top-level tasks. Any future exception
 needs a task-specific human authorization contract before implementation; no
@@ -51,8 +60,9 @@ cannot change its authored body or acceptance-relevant metadata, or submit
 again, until reopened.
 
 Initially, acceptance-relevant fields are the authored body, title, parent and
-dependency reference IDs, assignee and acceptor. Generated headers, rendering
-text and observation times are excluded. Every such change uses the one task
+dependency reference IDs, assignee, acceptor and delegation grants. Generated
+headers, rendering text and observation times are excluded. Every such change
+uses the one task
 revision, so a delayed close after reopen or an old update after A → B → A
 cannot pass as current. Accept and return additionally name N. A changed
 referenced task or artifact does not cascade into this task. Parent cycles are
@@ -63,13 +73,18 @@ rejected; missing or unavailable references are reported, never invented.
 Keep ordinary Markdown, the existing LogbookRoot and StateRoot, one shared
 task metadata file and numbered immutable submission and decision records.
 The shared StateRoot metadata identifies each task, its revision and lifecycle,
-current roles, references, next submission number, current eligible N,
-decision references, last operation ID, and the exact path and SHA-256 digest
-of its authored Markdown body. The authoritative body is an immutable Markdown
-revision under LogbookRoot, named by its content digest. Numbered submission
+current roles, references, acceptor-issued delegation grants with issuer and
+exact scope, next submission number, current eligible N, decision references,
+last operation ID, and the exact path and SHA-256 digest of its authored
+Markdown body. The authoritative body is an immutable Markdown revision under
+LogbookRoot, named by operation ID and content digest. Numbered submission
 and decision filenames include the operation ID as well as N; only metadata
 references make them current facts. An aborted decision can therefore leave an
-identifiable file without blocking a later valid decision for the same N. A
+identifiable file without blocking a later valid decision for the same N. An
+aborted body revision likewise retains its operation ID and digest in its
+filename after intent cleanup. It has no authority without a metadata
+reference; an explicit maintenance operation may remove unreferenced files
+only after verifying no live intent or committed record refers to them. A
 stable task Markdown page with generated YAML is a projection, not another
 authority. The CLI checks the referenced body bytes against metadata;
 generated YAML and filesystem mtime never authorize a transition. Out-of-band
@@ -164,8 +179,11 @@ while retaining the intent, then clear it. A crash during the burn is
 classified from the same intent and the expected record with only its
 allocator advanced; the burn is idempotent. Burning a number is allocator
 bookkeeping, not a task mutation: it does not advance the task revision or
-timestamps. The aborted ID cannot be submitted again because operation IDs
-are internal and classification is read-only.
+timestamps. After a crash between the burn and intent clear, a retry recognizes
+the same intent, expected task record with only its next N advanced, and the
+already-burned N; it clears the intent without burning a second number. The
+aborted ID cannot be submitted again because operation IDs are internal and
+classification is read-only.
 
 If metadata, a sync result, the target record digest or a referenced file
 cannot be established, report **unknown** with task ID, expected revision,
@@ -206,15 +224,19 @@ a notification.
 
 ## 5. Verification required for #1135
 
-Exercise concurrent expected-revision updates; delayed accept and close after
+Exercise forged self-grants in assignee body updates, stale parent grants,
+closed parents, and wrong workspace, role or exact child scope at registration;
+concurrent expected-revision updates; delayed accept and close after
 reopen; reassignment A → B → A; return followed by a new N; interruption at
 each write and sync boundary on both filesystems; unknown rename or sync
 outcomes; immutable-content conflicts; output failure after commit; unchanged
 timestamps on reads, rejects and no-ops; and another task's write blocked by
 an unknown intent, then proceeding after its verified resolution without
 changing that task's revision. Test supported CLI writes against out-of-band
-body and generated-header edits. Verify old records before migration and keep
-them authoritative until the migration commits. A bounded fresh-agent
+body and generated-header edits. Crash and retry between allocator burn and
+intent clear must not burn a second N or advance the task revision. Verify old
+records before migration and keep them authoritative until the migration
+commits. A bounded fresh-agent
 continuation with real context remains necessary for #1062/#1135: synthetic
 transitions and fixtures alone cannot establish that an agent recovered the
 work correctly.
