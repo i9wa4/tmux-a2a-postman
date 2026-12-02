@@ -11,6 +11,8 @@ import (
 // separate operation; this exchange never invokes execute-heredoc.
 func TestDirectMailRoundTripWithoutLiveApprover(t *testing.T) {
 	f := newPublicApprovalFixture(t)
+	logbook := filepath.Join(f.home, "logbook")
+	t.Setenv("POSTMAN_LOGBOOK_ROOT", logbook)
 	work := filepath.Join(f.home, "work")
 	recipient := f.tmux("split-window", "-d", "-t", f.worker, "-c", work, "-P", "-F", "#{pane_id}", "exec sleep 120")
 	f.tmux("select-pane", "-t", recipient, "-T", "recipient")
@@ -32,6 +34,14 @@ func TestDirectMailRoundTripWithoutLiveApprover(t *testing.T) {
 	request := readProtocolArchive(t, *claimed.MarkdownPath)
 	if request.Body != requestBody || request.From != "worker" || request.To != "recipient" {
 		t.Fatal("request content or route", request)
+	}
+	// The shared human-decision record is optional for ordinary mail. A
+	// malformed record must not turn the exact reply into an execution request.
+	if err := os.MkdirAll(logbook, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(logbook, "approvals.md"), []byte("malformed approval metadata\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 
 	replyBody := "ordinary direct exact reply\n"
