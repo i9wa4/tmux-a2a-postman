@@ -136,6 +136,65 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 	}
 }
 
+func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
+	help, err := helpdocs.Read("execute-heredoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var example string
+	for _, block := range strings.Split(string(help), "```sh\n")[1:] {
+		body, _, ok := strings.Cut(block, "\n```")
+		if ok && strings.Contains(body, "rg --files help | head -n 2") {
+			example = body
+			break
+		}
+	}
+	normalizedHelp := strings.Join(strings.Fields(string(help)), " ")
+	if example == "" || !strings.Contains(normalizedHelp, "configured approver's exact decision") || !strings.Contains(normalizedHelp, "A denial is not approval") {
+		t.Fatal("execution help lacks the denied-command example or its approval boundary")
+	}
+
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	stub := filepath.Join(bin, "tmux-a2a-postman")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$POSTMAN_ARGS\"\ncat > \"$POSTMAN_SOURCE\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	argsPath := filepath.Join(dir, "args")
+	sourcePath := filepath.Join(dir, "source")
+	cmd := exec.Command("sh", "-c", example)
+	cmd.Env = append(os.Environ(), "PATH="+bin+":/usr/bin:/bin", "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("documented shell invocation failed: %s (%v)", out, err)
+	}
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(args) != "execute-heredoc\n--reason\nInspect help file names\n" {
+		t.Fatal("documented invocation used unexpected arguments", string(args))
+	}
+	source, err := os.ReadFile(sourcePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(source) != "rg --files help | head -n 2\n" {
+		t.Fatal("quoted heredoc changed the denied command", string(source))
+	}
+
+	skill, err := helpdocs.ReadSkill("postman-send-message")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(skill, []byte("Send and reply with `tmux-a2a-postman send-heredoc` directly")) ||
+		!bytes.Contains(skill, []byte("not an alternative for sending mail")) {
+		t.Fatal("sending Skill no longer keeps direct mail separate from command execution")
+	}
+}
+
 func TestBuiltinPublicSelectionAndEmptyExplicitConfig(t *testing.T) {
 	self, err := os.Executable()
 	if err != nil {

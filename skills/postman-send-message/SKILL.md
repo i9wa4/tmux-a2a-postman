@@ -15,6 +15,10 @@ Skill with `tmux-a2a-postman skill postman-send-message`;
 `tmux-a2a-postman help send-heredoc` gives the exact CLI contract. No launcher,
 daemon or initial prompt is required.
 
+Send and reply with `tmux-a2a-postman send-heredoc` directly. A shell-hook
+denial of an unrelated command may point to `execute-heredoc`; that command
+requests shell execution and is not an alternative for sending mail.
+
 For a new request or an exact reply, read [sending](references/sending.md). To
 interpret a committed delivery or uncertain notification, read
 [outcomes](references/outcomes.md). For outstanding responses and passive

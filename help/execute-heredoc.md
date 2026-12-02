@@ -8,6 +8,26 @@ go test ./...
 POSTMAN_COMMAND
 ```
 
+If a client shell hook denies a direct command, put that command's exact source
+between the quoted heredoc markers and give a concrete reason. For example,
+after a direct `rg --files help | head -n 2` is denied:
+
+```sh
+tmux-a2a-postman execute-heredoc --reason 'Inspect help file names' <<'POSTMAN_COMMAND'
+rg --files help | head -n 2
+POSTMAN_COMMAND
+```
+
+Use the same form for a denied `gh gist view <id> --raw`: put the intended
+command inside the heredoc and replace `<id>` with the actual Gist ID.
+
+The denied direct command did not run. The `--reason` text explains this new
+request; the command source remains subject to the configured approver's exact
+decision and to the caller's existing permissions. A denial is not approval,
+and the wrapper does not make the raw command an allowed direct invocation.
+Use `tmux-a2a-postman send-heredoc` directly for messages and replies; this
+execution wrapper is not a mail-sending command.
+
 Options: `--reason <text>` (required, 1–4096 bytes), `--config <absolute-path>`.
 Source comes from nonterminal stdin, 1–61440 bytes, subject to the escaped
 durable-record bound. No --command or positional arguments are accepted.
