@@ -154,7 +154,9 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 		!strings.Contains(normalizedHelp, "Use the same form for a denied `gh gist view <id> --raw`") ||
 		!strings.Contains(normalizedHelp, "configured approver's exact decision") ||
 		!strings.Contains(normalizedHelp, "A denial is not approval") ||
-		!strings.Contains(normalizedHelp, "Use `tmux-a2a-postman send-heredoc` directly for messages and replies") {
+		!strings.Contains(normalizedHelp, "Use `tmux-a2a-postman send-heredoc` directly for messages and replies") ||
+		!strings.Contains(normalizedHelp, "report an environment blocker") ||
+		!strings.Contains(normalizedHelp, "does not authorize a different mail path") {
 		t.Fatal("execution help lacks the denied-command example, Gist guidance, or execution/mail boundary")
 	}
 
@@ -193,8 +195,10 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(skill, []byte("Send and reply with `tmux-a2a-postman send-heredoc` directly")) ||
-		!bytes.Contains(skill, []byte("not an alternative for sending mail")) {
+	normalizedSkill := strings.Join(strings.Fields(string(skill)), " ")
+	if !strings.Contains(normalizedSkill, "Send and reply with `tmux-a2a-postman send-heredoc` directly") ||
+		!strings.Contains(normalizedSkill, "not an alternative for sending mail") ||
+		!strings.Contains(normalizedSkill, "report an environment blocker") {
 		t.Fatal("sending Skill no longer keeps direct mail separate from command execution")
 	}
 }

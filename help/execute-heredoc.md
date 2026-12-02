@@ -25,8 +25,11 @@ The denied direct command did not run. The `--reason` text explains this new
 request; the command source remains subject to the configured approver's exact
 decision and to the caller's existing permissions. A denial is not approval,
 and the wrapper does not make the raw command an allowed direct invocation.
-Use `tmux-a2a-postman send-heredoc` directly for messages and replies; this
-execution wrapper is not a mail-sending command.
+Use `tmux-a2a-postman send-heredoc` directly for messages and replies. If a
+client hook denies that direct send, preserve its diagnostic and report an
+environment blocker; see [dotfiles #601](https://github.com/i9wa4/dotfiles/issues/601).
+Do not reroute the denied send through `execute-heredoc`: the hook's suggestion
+does not authorize a different mail path.
 
 Options: `--reason <text>` (required, 1–4096 bytes), `--config <absolute-path>`.
 Source comes from nonterminal stdin, 1–61440 bytes, subject to the escaped
