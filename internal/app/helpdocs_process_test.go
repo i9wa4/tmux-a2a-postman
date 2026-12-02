@@ -150,8 +150,12 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 		}
 	}
 	normalizedHelp := strings.Join(strings.Fields(string(help)), " ")
-	if example == "" || !strings.Contains(normalizedHelp, "configured approver's exact decision") || !strings.Contains(normalizedHelp, "A denial is not approval") {
-		t.Fatal("execution help lacks the denied-command example or its approval boundary")
+	if example == "" ||
+		!strings.Contains(normalizedHelp, "Use the same form for a denied `gh gist view <id> --raw`") ||
+		!strings.Contains(normalizedHelp, "configured approver's exact decision") ||
+		!strings.Contains(normalizedHelp, "A denial is not approval") ||
+		!strings.Contains(normalizedHelp, "Use `tmux-a2a-postman send-heredoc` directly for messages and replies") {
+		t.Fatal("execution help lacks the denied-command example, Gist guidance, or execution/mail boundary")
 	}
 
 	dir := t.TempDir()
