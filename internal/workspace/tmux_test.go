@@ -75,9 +75,21 @@ func (f tmuxFixture) adapter() Tmux {
 func TestTmuxSendLeavesPendingRecipientInputUntouched(t *testing.T) {
 	f := newTmuxFixture(t)
 	peer := f.run(t, "new-window", "-d", "-t", "one", "-n", "peer", "-c", f.repo,
-		"-P", "-F", "#{pane_id}", "exec sh -i")
+		"-P", "-F", "#{pane_id}", "exec env PS1='fixture-ready> ' sh -i")
 	f.run(t, "select-pane", "-t", peer, "-T", "peer")
 	f.run(t, "resize-window", "-t", "one", "-x", "200")
+	deadline := time.Now().Add(2 * time.Second)
+	var before string
+	for time.Now().Before(deadline) {
+		before = f.run(t, "capture-pane", "-p", "-t", peer)
+		if strings.Contains(before, "fixture-ready>") {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !strings.Contains(before, "fixture-ready>") {
+		t.Fatal("owned recipient fixture shell never became ready", before)
+	}
 	adapter := f.adapter()
 	adapter.Roles = []string{"worker", "peer"}
 	marker := filepath.Join(filepath.Dir(f.socket), "submitted")
@@ -86,8 +98,7 @@ func TestTmuxSendLeavesPendingRecipientInputUntouched(t *testing.T) {
 		t.Fatal("pending-input fixture has no non-prefix completion marker")
 	}
 	f.run(t, "send-keys", "-l", "-t", peer, pending)
-	deadline := time.Now().Add(2 * time.Second)
-	var before string
+	deadline = time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		before = f.run(t, "capture-pane", "-p", "-t", peer)
 		if strings.Contains(before, pending) {

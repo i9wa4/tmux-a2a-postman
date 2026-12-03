@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"context"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -111,6 +113,46 @@ func TestExecutionContextShowsFixedDecisionActionsAndNoOrdinaryReply(t *testing.
 	}
 	if strings.Contains(text, "send-heredoc") || !strings.Contains(text, "'\"'\"'") {
 		t.Fatal("typed approval used ordinary reply guidance or lost shell quoting", text)
+	}
+}
+
+func TestBuiltinCommonKeepsTypedResponsesSeparateFromOrdinaryMail(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "absent", "postman.md")
+	topology, err := (config.Source{Path: path, Builtin: true}).Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, err := topology.RecipientPolicy(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(policy.Common, "For ordinary native mail") ||
+		!strings.Contains(policy.Common, "Execution requests use") ||
+		!strings.Contains(policy.Common, "external inbound requests use") {
+		t.Fatal("bundled common contract does not scope direct sends", policy.Common)
+	}
+	base := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "worker", To: "approver", NeedsReply: true, GuidanceVersion: 2}
+	for _, tc := range []struct {
+		name     string
+		message  workspace.Message
+		want     string
+		unwanted string
+	}{
+		{"ordinary mail", base, "Invoke `send-heredoc` directly for new mail and exact-ID replies", "approve-execution --to"},
+		{"execution request", func() workspace.Message { msg := base; msg.Kind = "execution-request"; return msg }(), "approve-execution --config", "Invoke `send-heredoc` directly for new mail and exact-ID replies"},
+		{"external inbound", func() workspace.Message {
+			msg := base
+			msg.External = &workspace.ExternalMessage{Direction: "in"}
+			return msg
+		}(), "channel-report-heredoc --config", "Invoke `send-heredoc` directly for new mail and exact-ID replies"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rendered := renderRecipientContext(policy, topology, path, "session", tc.message)
+			guidance := strings.SplitN(rendered, "## Delivery and Reply Guidance", 2)
+			if len(guidance) != 2 || !strings.Contains(guidance[1], tc.want) || strings.Contains(guidance[1], tc.unwanted) {
+				t.Fatal("wrong response procedure in rendered context", rendered)
+			}
+		})
 	}
 }
 

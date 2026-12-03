@@ -171,6 +171,8 @@ testdata/                test-only fixtures
   and portable procedures.
 - [Historical migration inventory](docs/design/standard-team-migration.md):
   source decisions and verification boundaries before the six-Skill layout.
+- [Planned task record design](docs/design/task-records.md): lifecycle,
+  authority and interrupted file publication for future task commands.
 - [Contributing](docs/development/contributing.md): development, deterministic
   tmux tests and evidence limits.
 
