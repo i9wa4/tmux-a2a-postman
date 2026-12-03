@@ -267,12 +267,24 @@ func TestServerRefreshAttributesRegisteredPaneUnderRepresentativeLoad(t *testing
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	server := ServerContext{Socket: f.socket}
-	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{})
-	if err != nil && r.Status != "partial" {
-		t.Fatal(r, err)
+	start := time.Now()
+	phases := map[string]time.Duration{}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{phaseStarted: func(name string) {
+		phases[name] = time.Since(start)
+		if name == "capture" {
+			// Spend most of the capture allowance before the first pane. The
+			// remaining delayed captures must end close to aggregation reserve.
+			if wait := 750*time.Millisecond - time.Since(start); wait > 0 {
+				time.Sleep(wait)
+			}
+		}
+	}})
+	t.Logf("refresh=%s err=%v phases=%v total=%s", r.Status, err, phases, time.Since(start))
+	if r.Status != "partial" || err == nil || r.Coverage == nil || r.Coverage.Unavailable == 0 || phases["aggregate"] < 750*time.Millisecond || phases["publish"] == 0 {
+		t.Fatal("near-boundary partial sweep failed to publish", r, err, phases)
 	}
 	_, saved, err := m.Store.ReadServerStatus(server)
-	if err != nil || saved.Coverage.Enumerated != 17 {
+	if err != nil || saved.Coverage.Complete || saved.Coverage.Enumerated != 17 {
 		t.Fatal(saved.Coverage, err)
 	}
 	bound := firstStatusPane(t, saved)
