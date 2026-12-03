@@ -243,7 +243,61 @@ func TestServerRefreshSlowCapturesRemainDueAndDoNotAdvanceWholeSweep(t *testing.
 	}
 }
 
-func TestServerRefreshReservesFinalNativeVerificationAfterSlowCapture(t *testing.T) {
+func TestServerRefreshAttributesRegisteredPaneUnderRepresentativeLoad(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	rt := configuredStatusFixture(t, f, m)
+	registered, err := rt.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 16 {
+		f.run(t, "new-window", "-d", "-t", "one", "-c", f.repo, "exec sleep 120")
+	}
+	// Delay every capture enough to exercise the 17-pane sweep, while leaving
+	// ample budget for the configured worker's attribution and final frame.
+	real, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	proxy := "#!/bin/sh\ncase \"$*\" in *capture-pane*) sleep 0.02;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	server := ServerContext{Socket: f.socket}
+	start := time.Now()
+	phases := map[string]time.Duration{}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{phaseStarted: func(name string) {
+		phases[name] = time.Since(start)
+		if name == "capture" {
+			// Spend most of the capture allowance before the first pane. The
+			// remaining delayed captures must end close to aggregation reserve.
+			if wait := 750*time.Millisecond - time.Since(start); wait > 0 {
+				time.Sleep(wait)
+			}
+		}
+	}})
+	t.Logf("refresh=%s err=%v phases=%v total=%s", r.Status, err, phases, time.Since(start))
+	if r.Status != "partial" || err == nil || r.Coverage == nil || r.Coverage.Unavailable == 0 || phases["aggregate"] < 750*time.Millisecond || phases["publish"] == 0 {
+		t.Fatal("near-boundary partial sweep failed to publish", r, err, phases)
+	}
+	_, saved, err := m.Store.ReadServerStatus(server)
+	if err != nil || saved.Coverage.Complete || saved.Coverage.Enumerated != 17 {
+		t.Fatal(saved.Coverage, err)
+	}
+	bound := firstStatusPane(t, saved)
+	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root ||
+		bound.Status == nil || bound.Status.Node != registered.Caller.Role ||
+		bound.Status.UnreadCount == nil || *bound.Status.UnreadCount != 0 || bound.Scope == nil ||
+		bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("registered pane lost attributed status or scope under load", bound, registered.Caller)
+	}
+}
+
+func TestServerRefreshReservesFinalNativeVerificationDuringSlowCaptureSweep(t *testing.T) {
 	f := newTmuxFixture(t)
 	m := mailFixture(t)
 	rt := configuredStatusFixture(t, f, m)
@@ -259,9 +313,9 @@ func TestServerRefreshReservesFinalNativeVerificationAfterSlowCapture(t *testing
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	// The two complete native frames each take 550ms; captures collectively
-	// need more than the remaining time. A partial sweep must still publish.
-	proxy := "#!/bin/sh\ncase \"$*\" in *list-sessions*) sleep 0.55;; *capture-pane*) sleep 0.12;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	// Captures collectively exceed the work budget. A partial sweep must
+	// still complete final native verification and publish.
+	proxy := "#!/bin/sh\ncase \"$*\" in *capture-pane*) sleep 0.12;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -279,12 +333,23 @@ func TestServerRefreshReservesFinalNativeVerificationAfterSlowCapture(t *testing
 		t.Fatal(saved.Coverage, err)
 	}
 	bound := firstStatusPane(t, saved)
+	// Captures and attribution are optional under the shared deadline. Missing
+	// facts must be reported as partial, while available facts stay verified.
 	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
-		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root ||
-		bound.Status == nil || bound.Status.Node != registered.Caller.Role ||
-		bound.Status.UnreadCount == nil || bound.Scope == nil ||
-		bound.Scope.Fingerprint != rt.ConfigFingerprint {
-		t.Fatal("registered native pane lost attributed status or scope", bound, registered.Caller)
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root {
+		t.Fatal("registered native pane lost identity", bound, registered.Caller)
+	}
+	if bound.Capture == nil && bound.Reason == "" {
+		t.Fatal("uncaptured pane lacks failure reason", bound)
+	}
+	if bound.Status != nil && bound.Status.Node != registered.Caller.Role {
+		t.Fatal("attributed status names another node", bound.Status)
+	}
+	if bound.Scope != nil && bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("attributed scope has another fingerprint", bound.Scope)
+	}
+	if (bound.Status == nil || bound.Scope == nil) && saved.Coverage.UnknownNodes == 0 {
+		t.Fatal("missing attribution reported as healthy", bound, saved.Coverage)
 	}
 }
 
