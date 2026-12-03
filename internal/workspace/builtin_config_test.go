@@ -118,20 +118,18 @@ func TestBuiltinLaunchOverridesStaleServerConfigWithoutPrompt(t *testing.T) {
 			}
 			for _, pane := range result.Panes {
 				path := filepath.Join(plan.CWD, "env-"+pane.Pane)
+				want := "\n" + filepath.Dir(filepath.Dir(plan.Config)) + "\n"
 				deadline := time.Now().Add(3 * time.Second)
 				var raw []byte
 				for {
 					raw, err = os.ReadFile(path)
-					if err == nil {
+					if err == nil && string(raw) == want {
 						break
 					}
 					if time.Now().After(deadline) {
-						t.Fatal("fixture client did not start", pane, err, f.run(t, "capture-pane", "-p", "-t", pane.Pane))
+						t.Fatal("fixture client did not produce expected environment", pane, string(raw), err, f.run(t, "capture-pane", "-p", "-t", pane.Pane))
 					}
 					time.Sleep(5 * time.Millisecond)
-				}
-				if string(raw) != "\n"+filepath.Dir(filepath.Dir(plan.Config))+"\n" {
-					t.Fatal("stale server config inherited", pane, string(raw))
 				}
 				if title := f.run(t, "display-message", "-p", "-t", pane.Pane, "#{pane_title}"); title != pane.Role {
 					t.Fatal(title, pane)
@@ -229,15 +227,12 @@ func TestBuiltinDevStartsEditorShellAndOnlyAgentCommand(t *testing.T) {
 	deadline = time.Now().Add(3 * time.Second)
 	for {
 		raw, err = os.ReadFile(shellMarker)
-		if err == nil {
+		if err == nil && string(raw) == "shell-ok" {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("editor shell did not accept input", err)
+			t.Fatal("editor shell did not produce expected output", string(raw), err)
 		}
 		time.Sleep(10 * time.Millisecond)
-	}
-	if string(raw) != "shell-ok" {
-		t.Fatal("editor shell output", string(raw))
 	}
 }
