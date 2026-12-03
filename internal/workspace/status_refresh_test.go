@@ -279,12 +279,23 @@ func TestServerRefreshReservesFinalNativeVerificationDuringSlowCaptureSweep(t *t
 		t.Fatal(saved.Coverage, err)
 	}
 	bound := firstStatusPane(t, saved)
-	// Captures are optional under the shared deadline. When the first pane is
-	// unavailable, its row must explain why instead of implying attribution.
+	// Captures and attribution are optional under the shared deadline. Missing
+	// facts must be reported as partial, while available facts stay verified.
 	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
-		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root ||
-		(bound.Capture == nil && bound.Reason == "") {
-		t.Fatal("registered native pane lost identity or capture reason", bound, registered.Caller)
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root {
+		t.Fatal("registered native pane lost identity", bound, registered.Caller)
+	}
+	if bound.Capture == nil && bound.Reason == "" {
+		t.Fatal("uncaptured pane lacks failure reason", bound)
+	}
+	if bound.Status != nil && bound.Status.Node != registered.Caller.Role {
+		t.Fatal("attributed status names another node", bound.Status)
+	}
+	if bound.Scope != nil && bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("attributed scope has another fingerprint", bound.Scope)
+	}
+	if (bound.Status == nil || bound.Scope == nil) && saved.Coverage.UnknownNodes == 0 {
+		t.Fatal("missing attribution reported as healthy", bound, saved.Coverage)
 	}
 }
 
