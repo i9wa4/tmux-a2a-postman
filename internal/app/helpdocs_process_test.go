@@ -136,6 +136,134 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 	}
 }
 
+func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
+	help, err := helpdocs.Read("execute-heredoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var example string
+	for _, block := range strings.Split(string(help), "```sh\n")[1:] {
+		body, _, ok := strings.Cut(block, "\n```")
+		if ok && strings.Contains(body, "rg --files help | head -n 2") {
+			example = body
+			break
+		}
+	}
+	normalizedHelp := strings.Join(strings.Fields(string(help)), " ")
+	if example == "" ||
+		!strings.Contains(normalizedHelp, "The delimiters in these examples are illustrative") ||
+		!strings.Contains(normalizedHelp, "choose a fresh delimiter absent as a complete line from the actual source") ||
+		!strings.Contains(normalizedHelp, "can execute following lines in your shell outside Postman's approval boundary") ||
+		!strings.Contains(normalizedHelp, "Use the same form for a denied `gh gist view <id> --raw`") ||
+		!strings.Contains(normalizedHelp, "configured approver's exact decision") ||
+		!strings.Contains(normalizedHelp, "A denial is not approval") ||
+		!strings.Contains(normalizedHelp, "Use `tmux-a2a-postman send-heredoc` directly for messages and replies") ||
+		!strings.Contains(normalizedHelp, "report an environment blocker") ||
+		!strings.Contains(normalizedHelp, "does not authorize a different mail path") {
+		t.Fatal("execution help lacks the denied-command example, Gist guidance, or execution/mail boundary")
+	}
+
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	if err := os.Mkdir(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	stub := filepath.Join(bin, "tmux-a2a-postman")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$POSTMAN_ARGS\"\nwhile IFS= read -r line; do printf '%s\\n' \"$line\"; done > \"$POSTMAN_SOURCE\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	argsPath := filepath.Join(dir, "args")
+	sourcePath := filepath.Join(dir, "source")
+	cmd := exec.Command("sh", "-c", example)
+	cmd.Env = append(os.Environ(), "PATH="+bin, "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("documented shell invocation failed: %s (%v)", out, err)
+	}
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(args) != "execute-heredoc\n--reason\nInspect help file names\n" {
+		t.Fatal("documented invocation used unexpected arguments", string(args))
+	}
+	source, err := os.ReadFile(sourcePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(source) != "rg --files help | head -n 2\n" {
+		t.Fatal("quoted heredoc changed the denied command", string(source))
+	}
+	// A source line equal to the illustrated marker must stay inside the
+	// request after the sender replaces both markers with a fresh value.
+	const illustrated = "POSTMAN_COMMAND_EXAMPLE"
+	const safe = "POSTMAN_COMMAND_EXAMPLE_SAFE"
+	if !strings.Contains(example, "<<'"+illustrated+"'") {
+		t.Fatal("denied-command example marker changed without updating collision case")
+	}
+	proofPath := filepath.Join(dir, "outside-approval")
+	collisionSource := "rg --files help | head -n 2\n" + illustrated + "\nprintf escaped > \"$POSTMAN_ESCAPE_PROOF\"\n"
+	collisionExample := strings.ReplaceAll(example, illustrated, safe)
+	collisionExample = strings.Replace(collisionExample, "rg --files help | head -n 2\n", collisionSource, 1)
+	cmd = exec.Command("sh", "-c", collisionExample)
+	cmd.Env = append(os.Environ(), "PATH="+bin, "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath, "POSTMAN_ESCAPE_PROOF="+proofPath)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("fresh-marker shell invocation failed: %s (%v)", out, err)
+	}
+	source, err = os.ReadFile(sourcePath)
+	if err != nil || string(source) != collisionSource {
+		t.Fatalf("colliding source escaped the approved request: %q (%v)", source, err)
+	}
+	if _, err := os.Stat(proofPath); !os.IsNotExist(err) {
+		t.Fatal("source after the illustrative marker executed outside the request", err)
+	}
+	cliSpec, err := helpdocs.Read("cli-spec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cliExample string
+	for _, block := range strings.Split(string(cliSpec), "```sh\n")[1:] {
+		body, _, ok := strings.Cut(block, "\n```")
+		if ok && strings.Contains(body, "go test ./...") {
+			cliExample = body
+			break
+		}
+	}
+	normalizedSpec := strings.Join(strings.Fields(string(cliSpec)), " ")
+	if cliExample == "" ||
+		!strings.Contains(normalizedSpec, "The delimiter below is illustrative") ||
+		!strings.Contains(normalizedSpec, "choose a fresh delimiter absent as a complete line from the actual source") ||
+		!strings.Contains(normalizedSpec, "can execute following lines in your shell outside Postman's approval boundary") ||
+		!strings.Contains(cliExample, "<<'"+illustrated+"'") {
+		t.Fatal("CLI specification lacks a safe executable heredoc example")
+	}
+	cliSource := "go test ./...\n" + illustrated + "\nprintf escaped > \"$POSTMAN_ESCAPE_PROOF\"\n"
+	cliCollisionExample := strings.ReplaceAll(cliExample, illustrated, safe)
+	cliCollisionExample = strings.Replace(cliCollisionExample, "go test ./...\n", cliSource, 1)
+	cmd = exec.Command("sh", "-c", cliCollisionExample)
+	cmd.Env = append(os.Environ(), "PATH="+bin, "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath, "POSTMAN_ESCAPE_PROOF="+proofPath)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("CLI specification shell invocation failed: %s (%v)", out, err)
+	}
+	source, err = os.ReadFile(sourcePath)
+	if err != nil || string(source) != cliSource {
+		t.Fatalf("CLI specification source escaped the approved request: %q (%v)", source, err)
+	}
+	if _, err := os.Stat(proofPath); !os.IsNotExist(err) {
+		t.Fatal("CLI specification source executed outside the request", err)
+	}
+
+	skill, err := helpdocs.ReadSkill("postman-send-message")
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalizedSkill := strings.Join(strings.Fields(string(skill)), " ")
+	if !strings.Contains(normalizedSkill, "Send and reply with `tmux-a2a-postman send-heredoc` directly") ||
+		!strings.Contains(normalizedSkill, "not an alternative for sending mail") ||
+		!strings.Contains(normalizedSkill, "report an environment blocker") {
+		t.Fatal("sending Skill no longer keeps direct mail separate from command execution")
+	}
+}
+
 func TestBuiltinPublicSelectionAndEmptyExplicitConfig(t *testing.T) {
 	self, err := os.Executable()
 	if err != nil {
