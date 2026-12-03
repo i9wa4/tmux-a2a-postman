@@ -26,6 +26,15 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 	if err := os.WriteFile(custom, []byte("A different user configuration."), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	shadowDir := filepath.Join(project, "references")
+	if err := os.Mkdir(shadowDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sending.md", "records.md"} {
+		if err := os.WriteFile(filepath.Join(shadowDir, name), []byte("Local shadow reference."), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +78,14 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 	if _, diagnostic, err := run("help", "missing-installed-topic"); err == nil || !bytes.Contains(diagnostic, []byte("unknown help topic")) {
 		t.Fatal("missing topic lacked an actionable error", string(diagnostic), err)
 	}
+	wantCatalog, err := helpdocs.Read("skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, diagnostic, err := run("skill")
+	if err != nil || !bytes.Equal(catalog, wantCatalog) || len(diagnostic) != 0 || !bytes.Contains(catalog, []byte("tmux-a2a-postman skill postman-send-message")) {
+		t.Fatalf("bare skill did not show embedded catalog: %s %s (%v)", catalog, diagnostic, err)
+	}
 	for _, name := range helpdocs.SkillNames() {
 		want, err := helpdocs.ReadSkill(name)
 		if err != nil {
@@ -79,14 +96,22 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 			t.Fatalf("embedded Skill %s: %s (%v)", name, diagnostic, err)
 		}
 	}
-	for _, item := range []struct{ name, ref string }{{"postman-records", "records"}, {"subagent-review", "reviewer-code"}, {"postman-send-message", "sending"}} {
-		want, err := helpdocs.ReadSkill(item.name, item.ref)
+	for _, item := range []struct{ name, link string }{{"postman-send-message", "references/sending.md"}, {"postman-records", "references/records.md"}} {
+		selected, diagnostic, err := run("skill", item.name)
+		if err != nil || len(diagnostic) != 0 || !bytes.Contains(selected, []byte(item.link)) {
+			t.Fatalf("selected Skill %s did not expose linked reference %s: %s %s (%v)", item.name, item.link, selected, diagnostic, err)
+		}
+	}
+	for _, item := range []struct{ name, ref string }{{"postman-records", "records"}, {"subagent-review", "reviewer-code"}, {"postman-send-message", "sending"}, {"git-github-operations", "sharing"}} {
+		want, err := fs.ReadFile(helpdocs.Assets(), "skills/"+item.name+"/references/"+item.ref+".md")
 		if err != nil {
 			t.Fatal(err)
 		}
-		out, diagnostic, err := run("skill", item.name, item.ref)
-		if err != nil || !bytes.Equal(out, want) {
-			t.Fatalf("embedded reference %s/%s: %s (%v)", item.name, item.ref, diagnostic, err)
+		for _, ref := range []string{item.ref, item.ref + ".md", "references/" + item.ref + ".md"} {
+			out, diagnostic, err := run("skill", item.name, ref)
+			if err != nil || !bytes.Equal(out, want) || len(diagnostic) != 0 {
+				t.Fatalf("embedded reference %s/%s: %s (%v)", item.name, ref, diagnostic, err)
+			}
 		}
 	}
 	wantConfig, err := fs.ReadFile(helpdocs.Assets(), "config/postman.md")
@@ -112,6 +137,16 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 		if _, _, err := run(args...); err == nil {
 			t.Fatal("unsupported installation or invalid Skill was accepted", args)
 		}
+	}
+	for _, ref := range []string{"..", "/tmp/records.md", "references/records", "./references/records.md", "references/../records.md", "references/./records.md", "references\\records.md", "references/%2e%2e/records.md", "other/records.md", "references/other/records.md", "records.md.md", "missing.md", custom} {
+		_, diagnostic, err := run("skill", "postman-records", ref)
+		if err == nil || !bytes.Contains(diagnostic, []byte("<stem>.md")) || !bytes.Contains(diagnostic, []byte("records")) {
+			t.Fatalf("invalid embedded reference %q lacked guidance: %s (%v)", ref, diagnostic, err)
+		}
+	}
+	_, diagnostic, err = run("skill", "postman-send-message", "missing.md")
+	if err == nil || !bytes.Contains(diagnostic, []byte("outcomes")) || !bytes.Contains(diagnostic, []byte("sending")) || !bytes.Contains(diagnostic, []byte("waiting")) || !bytes.Contains(diagnostic, []byte("references/<stem>.md")) {
+		t.Fatalf("selected package error did not list embedded references and forms: %s (%v)", diagnostic, err)
 	}
 	if !reflect.DeepEqual(before, statusTree(t, home)) {
 		t.Fatal("help/Skill reads or rejected operations created files")
