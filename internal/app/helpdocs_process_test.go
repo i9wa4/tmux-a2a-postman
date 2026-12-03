@@ -151,6 +151,9 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 	}
 	normalizedHelp := strings.Join(strings.Fields(string(help)), " ")
 	if example == "" ||
+		!strings.Contains(normalizedHelp, "The delimiters in these examples are illustrative") ||
+		!strings.Contains(normalizedHelp, "choose a fresh delimiter absent as a complete line from the actual source") ||
+		!strings.Contains(normalizedHelp, "can execute following lines in your shell outside Postman's approval boundary") ||
 		!strings.Contains(normalizedHelp, "Use the same form for a denied `gh gist view <id> --raw`") ||
 		!strings.Contains(normalizedHelp, "configured approver's exact decision") ||
 		!strings.Contains(normalizedHelp, "A denial is not approval") ||
@@ -189,6 +192,29 @@ func TestHookDenialRecoveryExampleKeepsExecutionAndMailSeparate(t *testing.T) {
 	}
 	if string(source) != "rg --files help | head -n 2\n" {
 		t.Fatal("quoted heredoc changed the denied command", string(source))
+	}
+	// A source line equal to the illustrated marker must stay inside the
+	// request after the sender replaces both markers with a fresh value.
+	const illustrated = "POSTMAN_COMMAND_EXAMPLE"
+	const safe = "POSTMAN_COMMAND_EXAMPLE_SAFE"
+	if !strings.Contains(example, "<<'"+illustrated+"'") {
+		t.Fatal("denied-command example marker changed without updating collision case")
+	}
+	proofPath := filepath.Join(dir, "outside-approval")
+	collisionSource := "rg --files help | head -n 2\n" + illustrated + "\nprintf escaped > \"$POSTMAN_ESCAPE_PROOF\"\n"
+	collisionExample := strings.ReplaceAll(example, illustrated, safe)
+	collisionExample = strings.Replace(collisionExample, "rg --files help | head -n 2\n", collisionSource, 1)
+	cmd = exec.Command("sh", "-c", collisionExample)
+	cmd.Env = append(os.Environ(), "PATH="+bin, "POSTMAN_ARGS="+argsPath, "POSTMAN_SOURCE="+sourcePath, "POSTMAN_ESCAPE_PROOF="+proofPath)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("fresh-marker shell invocation failed: %s (%v)", out, err)
+	}
+	source, err = os.ReadFile(sourcePath)
+	if err != nil || string(source) != collisionSource {
+		t.Fatalf("colliding source escaped the approved request: %q (%v)", source, err)
+	}
+	if _, err := os.Stat(proofPath); !os.IsNotExist(err) {
+		t.Fatal("source after the illustrative marker executed outside the request", err)
 	}
 
 	skill, err := helpdocs.ReadSkill("postman-send-message")

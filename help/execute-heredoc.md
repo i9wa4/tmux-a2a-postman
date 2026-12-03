@@ -1,11 +1,17 @@
 # execute-heredoc — run exact source in a fresh interactive shell
 
+The delimiters in these examples are illustrative. Before constructing the
+command, choose a fresh delimiter absent as a complete line from the actual
+source, quote it in the opening marker, and use the same value alone on the
+closing line. A matching source line ends the heredoc early and can execute
+following lines in your shell outside Postman's approval boundary.
+
 Usage:
 
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'why' <<'POSTMAN_COMMAND'
+tmux-a2a-postman execute-heredoc --reason 'why' <<'POSTMAN_COMMAND_EXAMPLE'
 go test ./...
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
 
 If a client shell hook denies a direct command, put that command's exact source
@@ -13,9 +19,9 @@ between the quoted heredoc markers and give a concrete reason. For example,
 after a direct `rg --files help | head -n 2` is denied:
 
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'Inspect help file names' <<'POSTMAN_COMMAND'
+tmux-a2a-postman execute-heredoc --reason 'Inspect help file names' <<'POSTMAN_COMMAND_EXAMPLE'
 rg --files help | head -n 2
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
 
 Use the same form for a denied `gh gist view <id> --raw`: put the intended
