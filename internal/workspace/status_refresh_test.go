@@ -243,6 +243,48 @@ func TestServerRefreshSlowCapturesRemainDueAndDoNotAdvanceWholeSweep(t *testing.
 	}
 }
 
+func TestServerRefreshAttributesRegisteredPaneUnderRepresentativeLoad(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	rt := configuredStatusFixture(t, f, m)
+	registered, err := rt.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 16 {
+		f.run(t, "new-window", "-d", "-t", "one", "-c", f.repo, "exec sleep 120")
+	}
+	// Delay every capture enough to exercise the 17-pane sweep, while leaving
+	// ample budget for the configured worker's attribution and final frame.
+	real, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	proxy := "#!/bin/sh\ncase \"$*\" in *capture-pane*) sleep 0.02;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	server := ServerContext{Socket: f.socket}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{})
+	if err != nil && r.Status != "partial" {
+		t.Fatal(r, err)
+	}
+	_, saved, err := m.Store.ReadServerStatus(server)
+	if err != nil || saved.Coverage.Enumerated != 17 {
+		t.Fatal(saved.Coverage, err)
+	}
+	bound := firstStatusPane(t, saved)
+	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root ||
+		bound.Status == nil || bound.Status.Node != registered.Caller.Role ||
+		bound.Status.UnreadCount == nil || *bound.Status.UnreadCount != 0 || bound.Scope == nil ||
+		bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("registered pane lost attributed status or scope under load", bound, registered.Caller)
+	}
+}
+
 func TestServerRefreshReservesFinalNativeVerificationDuringSlowCaptureSweep(t *testing.T) {
 	f := newTmuxFixture(t)
 	m := mailFixture(t)
