@@ -185,6 +185,58 @@ func TestNodeSummaryCountsMailboxBeyondTransportScanLimit(t *testing.T) {
 	}
 }
 
+func TestStatusSummaryRetainsOnlyReplyFacts(t *testing.T) {
+	m := mailFixture(t)
+	request := sendStateMessage(t, m, "worker", "peer", strings.Repeat("x", 32*1024), "", "", true)
+	if err := m.Store.withView(context.Background(), mailRuntime("worker"), func(ws *os.Root, _ Snapshot) error {
+		transport, err := readSummaryBox(context.Background(), ws, "worker", "sent")
+		if err != nil || len(transport) != 1 || transport[0].Body != request.Body {
+			t.Fatalf("transport archive changed: %v", err)
+		}
+		status, err := readBoxEntries(context.Background(), ws, "worker", "sent", func(root *os.Root) ([]os.DirEntry, error) {
+			return statusEntries(context.Background(), root)
+		}, nil, true)
+		if err != nil || len(status) != 1 || status[0].Body != "" || status[0].ID != request.ID || status[0].InputRequestID != request.InputRequestID || !status[0].NeedsReply {
+			t.Fatalf("status reply facts changed: %v %v", status, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStatusSummaryEntryLimitBoundaryAndUnknown(t *testing.T) {
+	m := mailFixture(t)
+	_ = sendMail(t, m)
+	box := filepath.Dir(mailPath(m, "worker", "sent", "m-00000000000000000000000000000000"))
+	for i := 1; i < statusSummaryEntryLimit; i++ {
+		name := fmt.Sprintf("m-%032x.md", i)
+		if err := os.WriteFile(filepath.Join(box, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := os.OpenRoot(box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	entries, err := statusEntries(context.Background(), root)
+	if err != nil || len(entries) != statusSummaryEntryLimit {
+		t.Fatalf("countable boundary: %d entries, %v", len(entries), err)
+	}
+	name := fmt.Sprintf("m-%032x.md", statusSummaryEntryLimit)
+	if err := os.WriteFile(filepath.Join(box, name), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := statusEntries(context.Background(), root); err == nil || err.Error() != "status mailbox exceeds bounded scan" || entries != nil {
+		t.Fatalf("overflow boundary: %d entries, %v", len(entries), err)
+	}
+	_, _, node := m.Summary(context.Background(), mailRuntime("worker"), "worker")
+	if node.Reason != "status mailbox exceeds bounded scan" || node.OutboundCount != nil || node.InboundCount != nil || node.UnreadCount == nil || *node.UnreadCount != 0 {
+		t.Fatal(node)
+	}
+}
+
 func TestNodeSummaryPropagatesInvalidPopTime(t *testing.T) {
 	m := mailFixture(t)
 	msg := sendMail(t, m)

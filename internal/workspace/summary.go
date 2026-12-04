@@ -30,11 +30,14 @@ type NodeStatus struct {
 func countPointer(n int) *int { return &n }
 
 func readSummaryBox(ctx context.Context, ws *os.Root, role, box string) ([]Message, error) {
-	return readBoxEntries(ctx, ws, role, box, boundedEntries, nil)
+	return readBoxEntries(ctx, ws, role, box, boundedEntries, nil, false)
 }
 
 // Status may need to count a mailbox larger than the transport's bounded
-// operation scan. Check its deadline between directory batches.
+// operation scan. Bound retained directory entries and check the deadline
+// between batches; an oversized status box remains explicitly unknown.
+const statusSummaryEntryLimit = 16384
+
 func statusEntries(ctx context.Context, root *os.Root) ([]os.DirEntry, error) {
 	f, err := root.Open(".")
 	if err != nil {
@@ -48,6 +51,9 @@ func statusEntries(ctx context.Context, root *os.Root) ([]os.DirEntry, error) {
 		}
 		batch, err := f.ReadDir(128)
 		entries = append(entries, batch...)
+		if len(entries) > statusSummaryEntryLimit {
+			return nil, errors.New("status mailbox exceeds bounded scan")
+		}
 		if errors.Is(err, io.EOF) {
 			return entries, nil
 		}
@@ -57,7 +63,7 @@ func statusEntries(ctx context.Context, root *os.Root) ([]os.DirEntry, error) {
 	}
 }
 
-func readBoxEntries(ctx context.Context, ws *os.Root, role, box string, entriesFor func(*os.Root) ([]os.DirEntry, error), onReceipt func(ClaimReceipt) error) ([]Message, error) {
+func readBoxEntries(ctx context.Context, ws *os.Root, role, box string, entriesFor func(*os.Root) ([]os.DirEntry, error), onReceipt func(ClaimReceipt) error, factsOnly bool) ([]Message, error) {
 	root, err := openOwnBox(ws, role, box)
 	if errors.Is(err, os.ErrNotExist) {
 		return []Message{}, nil
@@ -134,6 +140,17 @@ func readBoxEntries(ctx context.Context, ws *os.Root, role, box string, entriesF
 			}
 		}
 		diagnostic.From(ctx).Add("summary_body_bytes_decoded", int64(len(msg.Body)), 0)
+		if factsOnly {
+			// Exact reply counting needs correlation fields, not archived prose or
+			// generated recipient context. Do not retain large bodies per record.
+			msg = Message{
+				ID: msg.ID, InputRequestID: msg.InputRequestID,
+				From: msg.From, FromSession: msg.FromSession,
+				To: msg.To, ToSession: msg.ToSession,
+				ReplyTo: msg.ReplyTo, FillsInputRequestID: msg.FillsInputRequestID,
+				Replies: msg.Replies, NeedsReply: msg.NeedsReply,
+			}
+		}
 		messages = append(messages, msg)
 	}
 	return messages, nil
@@ -190,7 +207,7 @@ func nodeSummary(ctx context.Context, ws *os.Root, role string) NodeStatus {
 		if box == "read" {
 			receiptCheck = onReceipt
 		}
-		messages, err := readBoxEntries(ctx, ws, role, box, statusScan, receiptCheck)
+		messages, err := readBoxEntries(ctx, ws, role, box, statusScan, receiptCheck, true)
 		if err != nil {
 			node.Reason = err.Error()
 			continue
