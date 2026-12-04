@@ -1,12 +1,41 @@
 # execute-heredoc — run exact source in a fresh interactive shell
 
+The delimiters in these examples are illustrative. Before constructing the
+command, choose a fresh delimiter absent as a complete line from the actual
+source, quote it in the opening marker, and use the same value alone on the
+closing line. A matching source line ends the heredoc early and can execute
+following lines in your shell outside Postman's approval boundary.
+
 Usage:
 
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'why' <<'POSTMAN_COMMAND'
+tmux-a2a-postman execute-heredoc --reason 'why' <<'POSTMAN_COMMAND_EXAMPLE'
 go test ./...
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
+
+If a client shell hook denies a direct command, put that command's exact source
+between the quoted heredoc markers and give a concrete reason. For example,
+after a direct `rg --files help | head -n 2` is denied:
+
+```sh
+tmux-a2a-postman execute-heredoc --reason 'Inspect help file names' <<'POSTMAN_COMMAND_EXAMPLE'
+rg --files help | head -n 2
+POSTMAN_COMMAND_EXAMPLE
+```
+
+Use the same form for a denied `gh gist view <id> --raw`: put the intended
+command inside the heredoc and replace `<id>` with the actual Gist ID.
+
+The denied direct command did not run. The `--reason` text explains this new
+request; the command source remains subject to the configured approver's exact
+decision and to the caller's existing permissions. A denial is not approval, and
+the wrapper does not make the raw command an allowed direct invocation. Use
+`tmux-a2a-postman send-heredoc` directly for messages and replies. If a client
+hook denies that direct send, preserve its diagnostic and report an environment
+blocker; see [dotfiles #601](https://github.com/i9wa4/dotfiles/issues/601). Do
+not reroute the denied send through `execute-heredoc`: the hook's suggestion
+does not authorize a different mail path.
 
 Options: `--reason <text>` (required, 1–4096 bytes), `--config <absolute-path>`.
 Source comes from nonterminal stdin, 1–61440 bytes, subject to the escaped
@@ -40,3 +69,17 @@ possibly started command has executed=null and must not be blindly repeated.
 That result includes recovery_operation_id, the exact ID in this workspace's
 agents/<node>/executions/<id>.json audit record, for investigation.
 Postman saves minimal execution audit, not complete stdout/stderr logs.
+
+All configured roles use this entry for shell commands within their assigned
+scope, including authorized read-only checks and role-owned record/report
+writes. The narrow filesystem-read exception is direct `cat` of the exact
+archive path returned by the caller's own successful `pop`; see [pop](pop.md).
+Postman transport, decision and discovery operations described by their own
+help remain direct control operations. Approval does not expand a role's
+assignment or bypass human and runtime permission limits.
+
+If a decision needs missing human authority, route the concrete question
+through the configured coordinator, immediate parents and human interface.
+Preserve the answer's source, target, effect and conditions. A rejected request
+remains rejected; submit a new typed request with new grounds after the answer.
+Do not blindly repeat an uncertain possibly-started operation.

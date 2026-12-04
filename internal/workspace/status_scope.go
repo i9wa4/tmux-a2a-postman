@@ -24,36 +24,46 @@ type statusConfigRecord struct {
 	Builtin     bool    `json:"builtin,omitempty"`
 }
 
-var errUnregisteredWorkspace = errors.New("workspace has no registration")
+var (
+	errUnregisteredWorkspace   = errors.New("workspace has no registration")
+	errMissingConfigProvenance = errors.New("workspace configuration provenance unavailable; run a normal configured operation")
+)
 
+// StatusConfigFingerprint identifies routing structure without authored role
+// text or bundled HelpDocs. PolicyIdentity retains that full authored identity.
 func StatusConfigFingerprint(topology config.WorkspaceTopology) string {
-	raw, _ := json.Marshal(topology)
+	raw, _ := json.Marshal(statusFingerprintTopology(topology))
+	sum := sha256.Sum256(raw)
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// Preserve the pre-heartbeat routing fingerprint's JSON field order and shape.
+// Schedule and body edits must not invalidate a registered tmux binding.
+func statusFingerprintTopology(topology config.WorkspaceTopology) any {
+	return struct {
+		Nodes             []string
+		Edges             map[string][]string
+		Reviewer          string
+		InterfaceNode     string
+		ExternalRoot      string
+		ExternalWorkspace string
+		ExternalSession   string
+	}{
+		topology.Nodes, topology.Edges, topology.Reviewer, topology.InterfaceNode,
+		topology.ExternalRoot, topology.ExternalWorkspace, topology.ExternalSession,
+	}
+}
+
+// legacyBuiltinStatusFingerprint recognizes only a v2 registration made by
+// this binary's current bundle. Older bundles must re-register in a normal
+// operation; passive status collection never upgrades their provenance.
+func legacyBuiltinStatusFingerprint(topology config.WorkspaceTopology) string {
+	raw, _ := json.Marshal(statusFingerprintTopology(topology))
 	if id := topology.BuiltinBundleID(); id != "" {
 		raw = append(raw, []byte("\x00builtin:"+id)...)
 	}
 	sum := sha256.Sum256(raw)
 	return "sha256:" + hex.EncodeToString(sum[:])
-}
-
-// StatusConfigFingerprintMatches accepts reviewed built-in upgrade pairs.
-// Both digests include the topology and bundled help assets, so this does not
-// relax edited or unknown registrations during directory routing or context
-// rendering. A future built-in bundle must be reviewed before adding a pair.
-func StatusConfigFingerprintMatches(topology config.WorkspaceTopology, registered string) bool {
-	current := StatusConfigFingerprint(topology)
-	if current == registered {
-		return true
-	}
-	if topology.InterfaceNode != "messenger" {
-		return false
-	}
-	const prior = "sha256:819dd379f45c6df17bc9a2129648c769e68449804a73ff16a51f3f59052aa3e4"
-	const mergedBase = "sha256:66de3d517c53e2ffda32e97c07b48b416bf1affad8a05c7b43b4ae79dc44de71"
-	const helpUpdated = "sha256:dd0cf4a6252f19819454bc913f327110ccf53bdddd823425ff7365f1dec800ad"
-	const onelineUpdated = "sha256:08a02e6e91cc1ff6d25c79b9eeb2b1f4d1fcbe1606260b1078aac38693dfe9e6"
-	return (registered == prior && (current == mergedBase || current == helpUpdated)) ||
-		(registered == mergedBase && current == helpUpdated) ||
-		(current == onelineUpdated && (registered == prior || registered == mergedBase || registered == helpUpdated))
 }
 
 // This is registration provenance, written only inside verified normal operation
@@ -74,7 +84,7 @@ func saveStatusConfig(ws *os.Root, snapshot Snapshot) error {
 	name := "status-config-p" + snapshot.Caller.Owner.Pane[1:] + ".json"
 	record := statusConfigRecord{Version: 1, Binding: snapshot.Caller, Path: snapshot.ConfigPath, Fingerprint: snapshot.ConfigFingerprint, Builtin: snapshot.BuiltinConfig}
 	if record.Builtin {
-		record.Version = 2
+		record.Version = 3
 	}
 	var previous statusConfigRecord
 	if readJSON(dir, name, &previous) == nil && previous == record {
@@ -104,31 +114,35 @@ func readStatusScope(ctx context.Context, ws *os.Root, bindings []Binding) (*Sta
 		if record.Binding.Owner != b.Owner || record.Binding.PanePID != b.PanePID {
 			continue
 		} // Former processes cannot supply provenance.
-		if (record.Version != 1 && record.Version != 2) || record.Version == 1 && record.Builtin || record.Version == 2 && !record.Builtin || !filepath.IsAbs(record.Path) {
+		validVersion := !record.Builtin && record.Version == 1 || record.Builtin && (record.Version == 2 || record.Version == 3)
+		if !filepath.IsAbs(record.Path) || !validVersion {
 			return nil, nil, ErrUnknown
 		}
 		topology, err := (config.Source{Path: record.Path, Builtin: record.Builtin}).Load(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
-		if !StatusConfigFingerprintMatches(topology, record.Fingerprint) {
+		identity := StatusConfigFingerprint(topology)
+		expected := identity
+		if record.Version == 2 {
+			expected = legacyBuiltinStatusFingerprint(topology)
+		}
+		if record.Fingerprint != expected {
 			return nil, nil, errors.New("registered configuration changed; a normal operation must verify it again")
 		}
-		// The pinned prior and current built-in registrations describe the
-		// same loaded topology. Compare that verified identity while keeping
-		// the selected registration's fingerprint in the reported scope.
-		identity := StatusConfigFingerprint(topology)
+		// A verified current-legacy v2 record is represented by the current
+		// structural identity for routing and recipient context checks.
 		if chosen != nil && conflictIdentity != identity {
 			return nil, nil, errors.New("conflicting registered workspace configurations")
 		}
 		if chosen == nil {
-			chosen = &StatusScope{Config: record.Path, Builtin: record.Builtin, Fingerprint: record.Fingerprint, Edges: topology.Edges, Interface: topology.InterfaceNode}
+			chosen = &StatusScope{Config: record.Path, Builtin: record.Builtin, Fingerprint: identity, Edges: topology.Edges, Interface: topology.InterfaceNode}
 			conflictIdentity = identity
 			nodes = topology.Nodes
 		}
 	}
 	if chosen == nil {
-		return nil, nil, errors.New("workspace configuration provenance unavailable; run a normal configured operation")
+		return nil, nil, errMissingConfigProvenance
 	}
 	return chosen, nodes, nil
 }

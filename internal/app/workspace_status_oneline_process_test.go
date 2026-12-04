@@ -200,6 +200,18 @@ func TestStatusOnelineExactOutputMatrix(t *testing.T) {
 	write(unattributed)
 	check("healthy row plus unattributed pane", "[0]🟢 [partial]\n", false)
 
+	attributionUnavailable := baseline
+	attributionUnavailable.Sessions = append([]workspace.StatusSession(nil), baseline.Sessions...)
+	attributionUnavailable.Sessions[0].Windows = append([]workspace.StatusWindow(nil), baseline.Sessions[0].Windows...)
+	attributionUnavailable.Sessions[0].Windows[0].Panes = append([]workspace.StatusPane(nil), panes...)
+	attributionUnavailable.Sessions[0].Windows[0].Panes[1].Status = nil
+	attributionUnavailable.Sessions[0].Windows[0].Panes[1].Reason = "configuration attribution unavailable"
+	if attributionUnavailable.Sessions[0].Windows[0].Panes[1].Workspace == "" {
+		t.Fatal("expected a saved workspace for attribution regression")
+	}
+	write(attributionUnavailable)
+	check("saved workspace with pane reason and no status", "[0]🟢 [partial]\n", false)
+
 	stale := baseline
 	stale.Sessions = append([]workspace.StatusSession(nil), baseline.Sessions...)
 	stale.Sessions[0].Windows = append([]workspace.StatusWindow(nil), baseline.Sessions[0].Windows...)
@@ -311,14 +323,14 @@ func TestStatusOnelineUnconfiguredSessionsStayVisibleAndConfigIsNotRead(t *testi
 	}
 	refreshPublicStatus(t, f)
 	line, diagnostic, err := operatorLine(t, f)
-	if err != nil || line != "[0]\n" || diagnostic != "" {
+	if err != nil || line != "[0] [partial]\n" || diagnostic != "" {
 		t.Fatal(line, diagnostic, err)
 	}
 	if err := os.Remove(f.config); err != nil {
 		t.Fatal(err)
 	}
 	line, diagnostic, err = operatorLine(t, f)
-	if err != nil || line != "[0]\n" || diagnostic != "" {
+	if err != nil || line != "[0] [partial]\n" || diagnostic != "" {
 		t.Fatal(line, diagnostic, err)
 	}
 }

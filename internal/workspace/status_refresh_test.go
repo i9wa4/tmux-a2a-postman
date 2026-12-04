@@ -243,6 +243,164 @@ func TestServerRefreshSlowCapturesRemainDueAndDoNotAdvanceWholeSweep(t *testing.
 	}
 }
 
+func TestServerRefreshAttributesRegisteredPaneUnderRepresentativeLoad(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	rt := configuredStatusFixture(t, f, m)
+	registered, err := rt.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 16 {
+		f.run(t, "new-window", "-d", "-t", "one", "-c", f.repo, "exec sleep 120")
+	}
+	// Delay every capture enough to exercise the 17-pane sweep, while leaving
+	// ample budget for the configured worker's attribution and final frame.
+	real, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	proxy := "#!/bin/sh\ncase \"$*\" in *capture-pane*) sleep 0.02;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	server := ServerContext{Socket: f.socket}
+	start := time.Now()
+	phases := map[string]time.Duration{}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{phaseStarted: func(name string) {
+		phases[name] = time.Since(start)
+		if name == "capture" {
+			// Spend most of the capture allowance before the first pane. The
+			// remaining delayed captures must end close to aggregation reserve.
+			if wait := 750*time.Millisecond - time.Since(start); wait > 0 {
+				time.Sleep(wait)
+			}
+		}
+	}})
+	t.Logf("refresh=%s err=%v phases=%v total=%s", r.Status, err, phases, time.Since(start))
+	if r.Status != "partial" || err == nil || r.Coverage == nil || r.Coverage.Unavailable == 0 || phases["aggregate"] < 750*time.Millisecond || phases["publish"] == 0 {
+		t.Fatal("near-boundary partial sweep failed to publish", r, err, phases)
+	}
+	_, saved, err := m.Store.ReadServerStatus(server)
+	if err != nil || saved.Coverage.Complete || saved.Coverage.Enumerated != 17 {
+		t.Fatal(saved.Coverage, err)
+	}
+	bound := firstStatusPane(t, saved)
+	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root ||
+		bound.Status == nil || bound.Status.Node != registered.Caller.Role ||
+		bound.Status.UnreadCount == nil || *bound.Status.UnreadCount != 0 || bound.Scope == nil ||
+		bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("registered pane lost attributed status or scope under load", bound, registered.Caller)
+	}
+}
+
+func TestServerRefreshReservesFinalNativeVerificationDuringSlowCaptureSweep(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	rt := configuredStatusFixture(t, f, m)
+	registered, err := rt.Snapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 16 {
+		f.run(t, "new-window", "-d", "-t", "one", "-c", f.repo, "exec sleep 120")
+	}
+	real, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	// Captures collectively exceed the work budget. A partial sweep must
+	// still complete final native verification and publish.
+	proxy := "#!/bin/sh\ncase \"$*\" in *capture-pane*) sleep 0.12;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	start := time.Now()
+	phases := map[string]time.Duration{}
+	server := ServerContext{Socket: f.socket}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{phaseStarted: func(name string) { phases[name] = time.Since(start) }})
+	t.Logf("refresh=%s err=%v phases=%v total=%s", r.Status, err, phases, time.Since(start))
+	if r.Status != "partial" || err == nil || r.Coverage == nil || r.Coverage.Unavailable == 0 || phases["publish"] == 0 {
+		t.Fatal("shared budget prevented finite partial publication", r, err)
+	}
+	_, saved, err := m.Store.ReadServerStatus(server)
+	if err != nil || saved.Coverage.Complete || saved.Coverage.Enumerated != 17 {
+		t.Fatal(saved.Coverage, err)
+	}
+	bound := firstStatusPane(t, saved)
+	// Captures and attribution are optional under the shared deadline. Missing
+	// facts must be reported as partial, while available facts stay verified.
+	if bound.ID != registered.Caller.Owner.Pane || bound.PID != registered.Caller.PanePID ||
+		bound.Title != registered.Caller.Role || bound.Workspace != registered.Root {
+		t.Fatal("registered native pane lost identity", bound, registered.Caller)
+	}
+	if bound.Capture == nil && bound.Reason == "" {
+		t.Fatal("uncaptured pane lacks failure reason", bound)
+	}
+	if bound.Status != nil && bound.Status.Node != registered.Caller.Role {
+		t.Fatal("attributed status names another node", bound.Status)
+	}
+	if bound.Scope != nil && bound.Scope.Fingerprint != rt.ConfigFingerprint {
+		t.Fatal("attributed scope has another fingerprint", bound.Scope)
+	}
+	if (bound.Status == nil || bound.Scope == nil) && saved.Coverage.UnknownNodes == 0 {
+		t.Fatal("missing attribution reported as healthy", bound, saved.Coverage)
+	}
+}
+
+func TestServerRefreshSlowFinalNativeVerificationKeepsPriorSnapshot(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	server := ServerContext{Socket: f.socket}
+	refreshFixture(t, m, f, time.Now().UTC())
+	before, _, err := m.Store.ReadServerStatus(server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	real, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	count := filepath.Join(dir, "enumerations")
+	proxy := "#!/bin/sh\ncase \"$*\" in *list-sessions*) n=$(cat " + shellQuote(count) + " 2>/dev/null || echo 0); n=$((n+1)); echo \"$n\" > " + shellQuote(count) + "; if [ \"$n\" -eq 2 ]; then sleep 3; fi;; esac\nexec " + shellQuote(real) + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "tmux"), []byte(proxy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{})
+	if err == nil || r.Status != "error" || !strings.Contains(err.Error(), "final native verification") {
+		t.Fatal(r, err)
+	}
+	after, _, err := m.Store.ReadServerStatus(server)
+	if err != nil || string(after) != string(before) {
+		t.Fatal("failed final verification changed published snapshot", err)
+	}
+}
+
+func TestServerRefreshExpiredAggregationIsPartial(t *testing.T) {
+	f := newTmuxFixture(t)
+	m := mailFixture(t)
+	server := ServerContext{Socket: f.socket}
+	r, err := m.RefreshServerStatus(context.Background(), server, f.home, RefreshOptions{phaseStarted: func(name string) {
+		if name == "aggregate" {
+			time.Sleep(1200 * time.Millisecond)
+		}
+	}})
+	if err == nil || r.Status != "partial" || r.Coverage == nil || r.Coverage.Captured != 1 || r.Coverage.Unavailable != 0 || r.Coverage.UnknownNodes != 1 {
+		t.Fatal("expired aggregation appeared complete", r, err)
+	}
+	_, saved, err := m.Store.ReadServerStatus(server)
+	if err != nil || saved.Coverage.Complete || firstStatusPane(t, saved).Capture == nil || firstStatusPane(t, saved).Reason == "" {
+		t.Fatal(saved, err)
+	}
+}
+
 func TestServerRefreshLockInodeNeverReplaced(t *testing.T) {
 	f := newTmuxFixture(t)
 	m := mailFixture(t)

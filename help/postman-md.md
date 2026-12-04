@@ -12,20 +12,22 @@ inherited `TMUX_A2A_POSTMAN_CONFIG`, then
 `$HOME/.config/tmux-a2a-postman/postman.md`. Relative selections fail; cwd does
 not select a config. Both status getters read a saved cache and ignore
 configuration. Symlinked config files, including Nix-managed ones, are
-supported. Each invocation reads one bounded regular file; no TOML, overlay
-chain or daemon defaults apply.
+supported. Each invocation reads one bounded regular file; no TOML or overlay
+chain applies. The optional heartbeat commands read only the selected file's
+`daemon.defaults.heartbeat.every` and `.body` values.
 
-| Place                   | Valid form / default                                    | Concrete effect and boundary                                                                |
-| ----------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| YAML `skill_path`       | Optional path, list or selected path entries            | Adds ordinary Skill discovery metadata to recipient archives, not execution.                |
-| YAML `interface_node`   | Optional existing role name                             | Designates the local interface; no implicit default. Mermaid designation is also supported. |
-| YAML external fields    | Optional root/workspace/session scalar strings together | Binds the named interface workspace/session to a separately provisioned file channel.       |
-| YAML `presets`          | Optional named ordered columns/panes                    | Explicit `launch-agents` only; never evaluated by policy rendering or ordinary mail.        |
-| H2 `edges`              | One Mermaid graph, supported subset below               | Validates allowed role routes and optional reviewer/interface designation.                  |
-| H2 `common_template`    | Optional Markdown                                       | Cooperative instructions included for every intended recipient.                             |
-| H2 role name            | Optional role Markdown; roles can also be graph nodes   | Includes only the selected recipient's full role contract.                                  |
-| H3 `role` inside a role | Optional Markdown summary                               | Supplies its short description in contact lists; absence supplies no invented summary.      |
-| H2 `message_footer`     | Optional Markdown with supported substitutions          | Additional ordinary-mail reply guidance; fixed typed execution guidance takes precedence.   |
+| Place                            | Valid form / default                                      | Concrete effect and boundary                                                                |
+| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| YAML `skill_path`                | Optional path, list or selected path entries              | Adds ordinary Skill discovery metadata to recipient archives, not execution.                |
+| YAML `interface_node`            | Optional existing role name                               | Designates the local interface; no implicit default. Mermaid designation is also supported. |
+| YAML external fields             | Optional root/workspace/session scalar strings together   | Binds the named interface workspace/session to a separately provisioned file channel.       |
+| YAML `presets`                   | Optional named ordered columns/panes                      | Explicit `launch-agents` only; never evaluated by policy rendering or ordinary mail.        |
+| YAML `daemon.defaults.heartbeat` | Optional duration `every` of at least 1s and UTF-8 `body` | Used only by explicit heartbeat and foreground daemon commands.                             |
+| H2 `edges`                       | One Mermaid graph, supported subset below                 | Validates allowed role routes and optional reviewer/interface designation.                  |
+| H2 `common_template`             | Optional Markdown                                         | Cooperative instructions included for every intended recipient.                             |
+| H2 role name                     | Optional role Markdown; roles can also be graph nodes     | Includes only the selected recipient's full role contract.                                  |
+| H3 `role` inside a role          | Optional Markdown summary                                 | Supplies its short description in contact lists; absence supplies no invented summary.      |
+| H2 `message_footer`              | Optional Markdown with supported substitutions            | Additional ordinary-mail reply guidance; fixed typed execution guidance takes precedence.   |
 
 All three reserved H2 names (`edges`, `common_template`, `message_footer`)
 remain sections, not role nodes. Numbered forms such as `## 2. common_template`
@@ -76,7 +78,7 @@ Review exact command requests and return the supplied approval or decline.
 
 ## 6. `message_footer`
 
-Reply using `{reply_command} {reply_arguments}` and a quoted heredoc body.
+Continue with `{reply_command} {reply_arguments}` and a quoted heredoc body.
 Allowed contacts: {can_talk_to}.
 ````
 
@@ -118,7 +120,7 @@ skill_path:
 ```yaml
 skill_path:
   - path: /absolute/installed/skills
-    skills: [postman-usage, postman-send-message]
+    skills: [postman-records, postman-send-message]
   - path: /absolute/another/skills
     skills: all
 ```
@@ -149,21 +151,23 @@ For a message to worker, the example becomes this sequence of regions:
    commands.
 4. Applicable configured footer, then the sender's literal Markdown through EOF.
 
-For example `{can_talk_to}` becomes worker's configured contacts and
-`{reply_command} {reply_arguments}` becomes the exact config-aware command and
-claimed message ID. These are single-brace substitutions, not shell expansion.
+For example `{can_talk_to}` becomes worker's configured contacts. For a request,
+`{reply_command} {reply_arguments}` becomes the config-aware command and claimed
+request ID. For an ordinary reply, it instead shows `--to <configured-role>`
+for a fresh request; the reply's ID is not a valid target. These are
+single-brace substitutions, not shell expansion.
 Supported placeholders are:
 
-| Placeholder                               | Meaning                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `{contacts_section}`, `{can_talk_to}`     | Recipient contact descriptions / comma-separated allowed addresses. |
-| `{reply_command}`, `{reply_arguments}`    | Config-aware send command / exact reply arguments.                  |
-| `{message_id}`, `{input_request_id}`      | Current message / its input request ID, if any.                     |
-| `{reply_to}`, `{fills_input_request_id}`  | Referenced original message / input-request IDs for replies.        |
-| `{sender}`, `{recipient}`                 | Exact current addresses, including sessions for cross-session mail. |
-| `{node}`, `{session_name}`, `{timestamp}` | Recipient role, recipient session and message creation time.        |
-| `{reply_policy}`                          | Current reply obligation description.                               |
-| `{required_reply_completion_gate}`        | Task-evidence reminder for reply-required mail.                     |
+| Placeholder                               | Meaning                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `{contacts_section}`, `{can_talk_to}`     | Recipient contact descriptions / comma-separated allowed addresses.                               |
+| `{reply_command}`, `{reply_arguments}`    | Config-aware send command / exact request ID, or a fresh configured role after an ordinary reply. |
+| `{message_id}`, `{input_request_id}`      | Current message / its input request ID, if any.                                                   |
+| `{reply_to}`, `{fills_input_request_id}`  | Referenced original message / input-request IDs for replies.                                      |
+| `{sender}`, `{recipient}`                 | Exact current addresses, including sessions for cross-session mail.                               |
+| `{node}`, `{session_name}`, `{timestamp}` | Recipient role, recipient session and message creation time.                                      |
+| `{reply_policy}`                          | Current reply obligation description.                                                             |
+| `{required_reply_completion_gate}`        | Task-evidence reminder for reply-required mail.                                                   |
 
 Typed execution/external requests use their fixed decision/report guidance
 rather than a generic configured reply footer. An archived sent copy still
@@ -226,7 +230,7 @@ permissions before activation. The external producer explicitly invokes
 `channel-sync` after publishing files and on reconnect. The interface POPs and
 uses the generated report/decision guidance. Declaration alone starts no service
 and grants no host permissions. Installed external operating instructions live
-in `tmux-a2a-postman help postman-usage external`.
+in `tmux-a2a-postman help external-filesystem-channel`.
 
 Optional YAML `presets` maps names to `columns`, each with ordered `panes`.
 Agent panes require an existing unique `role` and exact shell `command`. A
@@ -248,8 +252,8 @@ edges. Ordinary catalogs have at most 32 roots, 256 selected Skills per root,
 explicitly; archive payloads also have the CLI's documented bounds. Presets have
 at most 32 names, 8 columns and 64 panes, with 8192-byte UTF-8/NUL-free
 commands. Unknown YAML is not an executable extension mechanism. Legacy TOML
-overlays, daemon policy keys, notifier registration and automatic PING are not
-setup.
+overlays, other daemon policy keys, notifier registration and automatic PING are
+not setup.
 
 Receiving roles must be existing consoles accepting text/paste and `C-m` in
 uniquely titled panes. Codex's `tui.terminal_title = []` preserves titles. Shell
@@ -264,5 +268,5 @@ An absent automatic XDG/HOME path selects the embedded complete standard team. A
 custom file replaces it completely; there is no implicit role/catalog merge. Use
 `tmux-a2a-postman help config` for precedence, error handling and explicit
 read-only inspection/export of the installed default.
-`help postman-orchestrate`, `help postman-plan`, `help postman-records`
-and `help postman-review` own its portable workflows.
+The six complete portable Skills are read with `tmux-a2a-postman skill`;
+`help skills` describes source and distribution ownership.

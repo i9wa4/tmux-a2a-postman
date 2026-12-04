@@ -76,7 +76,7 @@ func RunWorkspaceGetStatusOneline(args []string) error {
 		rows := []workspace.OperatorNode{}
 		for _, window := range session.Windows {
 			for _, pane := range window.Panes {
-				if pane.Workspace == "" && pane.Reason != "" {
+				if pane.Reason != "" {
 					partial = true
 				}
 				if pane.Status != nil {
