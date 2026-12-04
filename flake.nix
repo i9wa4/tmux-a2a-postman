@@ -437,6 +437,7 @@
           # nix flake check (pre-commit hooks)
           pre-commit = {
             check.enable = true;
+            settings.package = pkgs.pre-commit;
             settings.hooks = {
               # === General file checks ===
               end-of-file-fixer.enable = true;
