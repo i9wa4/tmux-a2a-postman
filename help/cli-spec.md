@@ -390,10 +390,16 @@ occurs.
 
 ## 7. execute-heredoc
 
+The delimiter below is illustrative. Before constructing the command, choose
+a fresh delimiter absent as a complete line from the actual source, quote it
+in the opening marker, and use the same value alone on the closing line. A
+matching source line ends the heredoc early and can execute following lines
+in your shell outside Postman's approval boundary.
+
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND'
+tmux-a2a-postman execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND_EXAMPLE'
 go test ./...
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
 
 Source is literal quoted heredoc stdin; --command is removed. The source,
