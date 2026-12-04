@@ -157,6 +157,15 @@ current intervals and bounds.
 
 ## 5. Review commands and recover context
 
+If a client shell hook denies a direct command, the complete quoted-heredoc
+example in `tmux-a2a-postman help execute-heredoc` shows how to submit that
+same source with a concrete `--reason`. Choose a fresh delimiter absent as a
+complete line from the actual source; the example's marker is illustrative.
+Use `send-heredoc` directly for mail.
+If a client hook denies that direct send, report the denial as an environment
+blocker (see [dotfiles #601](https://github.com/i9wa4/dotfiles/issues/601));
+the execution example does not authorize rerouting mail.
+
 `execute-heredoc --reason 'why'` receives exact source on stdin. A verified
 present approver receives the command, reason, cwd and shell for full reading;
 it chooses `approve-execution` or `decline-execution` with the exact request ID.
