@@ -9,6 +9,7 @@ branch publication plus validation commands such as `nix run '.#skill-check'`
 or `gh skill publish dist/skills --dry-run`.
 
 1. Commit all changes to main branch
+
 2. Run local pre-release checks:
 
    ```bash
@@ -30,6 +31,7 @@ or `gh skill publish dist/skills --dry-run`.
    ```
 
 4. GitHub Actions validates the skills with `nix run '.#skill-check'`
+
 5. GoReleaser creates the GitHub Release and uploads binary archives and
    checksums
 
