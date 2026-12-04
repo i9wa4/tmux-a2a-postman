@@ -189,7 +189,9 @@ Example: `[0]🟩💛:🟢 [3]⬛🟥 [9] [12]⚫`. `[N]` is native `$N`, numeri
 sorted, including gaps/two-digit IDs, independently of session names. Colons
 separate included agent windows, with panes in physical top/left order.
 Ordinary panes have no glyph; their native session label remains visible.
-Missing/incompatible cache emits `?` and exits nonzero, with stderr diagnostics.
+Missing/incompatible cache emits `?` as the only visible line and exits nonzero.
+The getter emits no stderr; saved coverage, pane and node reasons are available
+in `get-status` JSON.
 
 Shape uses the shared node summary: unread or inbound work produces a square,
 including when outbound waits also exist; otherwise an outbound wait produces
@@ -215,8 +217,12 @@ screens may be spinners or pasted input. Last POP is never an activity fallback.
 
 Configured titles alone grant no identity. Known summaries require matching
 saved bindings/config provenance and collection-time native process identity.
-Unknown/partial rows retain reasons on stderr. Current-clock colors do not
-update the saved collection or individual capture timestamps.
+Incomplete saved coverage, failed workspace attribution or a saved node reason
+appends `[partial]` to the summary line. Unknown counts and stale activity use
+unknown glyphs. The summary emits exactly one visible line in normal and
+abnormal cases; inspect `get-status` JSON for saved reasons. Current-clock
+colors are derived from saved capture times and do not update the collection or
+individual capture timestamps.
 
 ## 4. pop
 
