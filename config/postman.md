@@ -5,8 +5,8 @@ daemon:
       every: 30m
       body: |
         HEARTBEAT: Compare each open objective and its acceptance criteria with the last substantive evidence.
-        Distinguish expected waiting from stalled work, repeated failures, or lost ownership; recover, redirect, or escalate through existing routes when warranted.
-        If progress is satisfactory, avoid duplicate work and unnecessary checks or messages. Return an evidenced result, next action, or concrete blocker through the verified interface.
+        Distinguish expected waiting from stalled work, repeated failures, or lost ownership. Confirm ownership and prior outcomes, then recover, redirect, or escalate through existing routes when warranted.
+        A HEARTBEAT calls for reassessment without a routine status push. Communicate necessary recovery steps and evidenced final outcomes through existing routes; avoid duplicate work and unnecessary checks when progress is satisfactory.
 presets:
   dev:
     columns:
@@ -173,9 +173,12 @@ matching replies, evidence and required reviews. Initiate the next
 authorized step and retain responsibility for unfinished work.
 On HEARTBEAT, assess progress against each open objective and its acceptance
 criteria using the last substantive evidence. Distinguish expected waiting
-from stalled work, repeated failures and lost ownership. Recover, redirect or
-escalate when warranted; avoid duplicate work and unnecessary checks or
-messages when progress is satisfactory.
+from stalled work, repeated failures and lost ownership. Confirm ownership
+and prior outcomes, then recover, redirect or escalate through existing routes
+when warranted. A HEARTBEAT calls for reassessment without a routine status
+push. Communicate necessary recovery steps and evidenced final outcomes through
+existing routes; avoid duplicate work and unnecessary checks when progress is
+satisfactory.
 
 Maintain `tasks.md` as the complete overview and annotated index for this
 scope. Recover relevant context after interruption, then give assignees the
