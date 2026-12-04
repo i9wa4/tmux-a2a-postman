@@ -233,7 +233,9 @@ establish cross-process FIFO or order mixed legacy history. Output fields are
 
 A non-null path also returns `instruction` with the exact claimed path and the
 direct `cat` command for reading through EOF. Empty POP and failed POP without
-an archive omit this field even if a concurrent summary observes unread mail.
+an archive omit archive-reading and immediate repeat-POP advice even if a
+concurrent summary observes unread mail. Known positive inbound obligations may
+still produce response guidance.
 
 `self.unread_count` counts messages remaining after this POP, excluding the
 claimed message. A known positive count is also named in `instruction`: fully
@@ -242,15 +244,15 @@ notification. Continue only while the latest operation reports a positive
 count. Zero, unknown or an empty POP ends the batch; never poll an empty inbox.
 
 Mail, execution and verified external-channel results use the same optional
-`instruction` field for applicable post-operation guidance from `self`.
-Known positive unread mail prompts the next own POP; known positive inbound
-obligations prompt resolving the actual claimed archives under their ordinary,
-typed-execution or external response contracts. These counts may overlap.
-Outbound-only waiting appears only when unread and inbound are both known zero;
-it does not request a resend or status poll. Null counts produce no action based
-on an unknown fact. A pending external decision retains its channel-specific
-procedure and takes precedence over generic waiting. These instructions do not
-claim that the underlying human task is complete.
+`instruction` field for applicable post-operation guidance from `self`. Known
+positive unread mail prompts the next own POP when the operation allows it;
+known positive inbound obligations prompt resolving the actual claimed archives
+under their ordinary, typed-execution or external response contracts. These
+counts may overlap. Outbound-only waiting appears only when unread and inbound
+are both known zero; it does not request a resend or status poll. Null counts
+produce no action based on an unknown fact. A pending external decision retains
+its channel-specific procedure and takes precedence over generic waiting. These
+instructions do not claim that the underlying human task is complete.
 
 A successful claim returns the absolute existing final Markdown path. Empty
 POP succeeds with a null path and unchanged last_pop_at. Read the complete
@@ -390,10 +392,16 @@ occurs.
 
 ## 7. execute-heredoc
 
+The delimiter below is illustrative. Before constructing the command, choose
+a fresh delimiter absent as a complete line from the actual source, quote it
+in the opening marker, and use the same value alone on the closing line. A
+matching source line ends the heredoc early and can execute following lines
+in your shell outside Postman's approval boundary.
+
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND'
+tmux-a2a-postman execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND_EXAMPLE'
 go test ./...
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
 
 Source is literal quoted heredoc stdin; --command is removed. The source,

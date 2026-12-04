@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +41,13 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 			t.Fatal("remaining POP guidance", claimed)
 		}
 		request := readProtocolArchive(t, *claimed.MarkdownPath)
+		if remaining == 0 {
+			empty, err := f.run(f.worker, "", "pop", "--config", f.config)
+			if err != nil || !empty.Success || empty.MarkdownPath != nil || empty.Self.InboundCount == nil || *empty.Self.InboundCount != 1 ||
+				!strings.Contains(empty.Instruction, "Own required responses remain") || strings.Contains(empty.Instruction, "tmux-a2a-postman pop") {
+				t.Fatal("empty POP lost claimed reply obligation or suggested another POP", empty, err)
+			}
+		}
 		replied, err := f.run(f.worker, "substantive result", "send-heredoc", "--config", f.config, "--to", request.ID)
 		if err != nil || !replied.Success {
 			t.Fatal("exact response", replied, err)
@@ -137,6 +146,34 @@ func TestPostOperationGuidanceVerifiedExternalBinding(t *testing.T) {
 		t.Fatal("claim external request", claim, err)
 	}
 	request := readProtocolArchive(t, *claim.MarkdownPath)
+	beforeSent, err := os.ReadDir(f.box("worker", "sent"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	badCtx, badCancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer badCancel()
+	bad := f.child(badCtx, f.worker, "channel-report-heredoc", "--config", config,
+		"--to", request.ID, "--state", "pending", "--scope", "invalid")
+	bad.Stdin = strings.NewReader("A decision requiring a valid scope")
+	var badStdout, badStderr bytes.Buffer
+	bad.Stdout, bad.Stderr = &badStdout, &badStderr
+	badErr := bad.Run()
+	var invalid struct {
+		protocolOutput
+		Publication string `json:"publication"`
+	}
+	if badErr == nil || json.Unmarshal(badStdout.Bytes(), &invalid) != nil || invalid.Success || invalid.Reason == "" ||
+		strings.Contains(invalid.Instruction, "exact external decision") || invalid.Publication != "" {
+		t.Fatal("invalid pending scope acquired decision or publication guidance", badStdout.String(), badStderr.String(), badErr)
+	}
+	afterSent, err := os.ReadDir(f.box("worker", "sent"))
+	if err != nil || len(afterSent) != len(beforeSent) {
+		t.Fatal("invalid scope created a durable report", err, len(beforeSent), len(afterSent))
+	}
+	outbox, err := os.ReadDir(filepath.Join(root, "outbox"))
+	if err != nil || len(outbox) != 0 {
+		t.Fatal("invalid scope published an external report", err, len(outbox))
+	}
 	scope := fmt.Sprintf("%x", sha256.Sum256([]byte("exact action and context")))
 	reported, err := f.run(f.worker, "Exact action needs a human decision", "channel-report-heredoc", "--config", config,
 		"--to", request.ID, "--state", "pending", "--scope", scope)
@@ -172,6 +209,99 @@ func TestPostOperationGuidanceVerifiedExternalBinding(t *testing.T) {
 		!strings.Contains(syncedPending.Instruction, "External decisions are pending in channel.pending") ||
 		strings.Contains(syncedPending.Instruction, "Sent requests await responses") {
 		t.Fatal("actual pending sync JSON/guidance", raw.String(), diagnostic.String(), syncedPending, err)
+	}
+}
+
+// A private immutable outbox lets the native report commit and then makes only
+// its external projection fail. The flag is Darwin-specific; other platforms
+// retain workspace-level fault coverage for this boundary.
+func TestPostOperationGuidanceExternalCommittedOutboxFailure(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("immutable directory fault requires Darwin chflags")
+	}
+	if _, err := exec.LookPath("chflags"); err != nil {
+		t.Skip("chflags unavailable")
+	}
+	f := newPublicApprovalFixture(t)
+	root := filepath.Join(f.home, "external")
+	config := filepath.Join(f.home, "external.md")
+	content := "---\ninterface_node: worker\nexternal_mailbox_root: " + root + "\nexternal_workspace: ~/work\nexternal_session: work\n---\n## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `worker`\nWorker\n## `peer`\nPeer\n"
+	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if synced, err := f.run(f.worker, "", "channel-sync", "--config", config); err != nil || !synced.Success {
+		t.Fatal("external root setup", synced, err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "inbox", "request.md"), []byte("Exact action?"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if synced, err := f.run(f.worker, "", "channel-sync", "--config", config); err != nil || !synced.Success {
+		t.Fatal("external intake", synced, err)
+	}
+	claim, err := f.run(f.worker, "", "pop", "--config", config)
+	if err != nil || !claim.Success || claim.MarkdownPath == nil {
+		t.Fatal("external claim", claim, err)
+	}
+	request := readProtocolArchive(t, *claim.MarkdownPath)
+	if request.External == nil || request.External.Direction != "in" {
+		t.Fatal("claim was not external", request)
+	}
+	outbox := filepath.Join(root, "outbox")
+	setFlag := exec.Command("chflags", "uchg", outbox)
+	if out, err := setFlag.CombinedOutput(); err != nil {
+		t.Fatalf("make outbox immutable: %v: %s", err, out)
+	}
+	clearFlag := func() error {
+		out, err := exec.Command("chflags", "nouchg", outbox).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("clear immutable outbox: %w: %s", err, out)
+		}
+		return nil
+	}
+	t.Cleanup(func() {
+		if err := clearFlag(); err != nil {
+			t.Error(err)
+		}
+	})
+	scope := fmt.Sprintf("%x", sha256.Sum256([]byte("exact action and context")))
+	body := "A decision on the exact action is required"
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	cmd := f.child(ctx, f.worker, "channel-report-heredoc", "--config", config,
+		"--to", request.ID, "--state", "pending", "--scope", scope)
+	cmd.Stdin = strings.NewReader(body)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	runErr := cmd.Run()
+	var result struct {
+		protocolOutput
+		MessageID   string `json:"message_id"`
+		ExchangeID  string `json:"exchange_id"`
+		Publication string `json:"publication"`
+	}
+	if ctx.Err() != nil || runErr == nil || json.Unmarshal(stdout.Bytes(), &result) != nil || result.Success || result.Reason == "" ||
+		result.MessageID == "" || result.ExchangeID != request.External.ExchangeID ||
+		!strings.HasPrefix(result.Instruction, "This pending external report requests an exact external decision") ||
+		!strings.Contains(result.Publication, "internal report committed; external outbox publication is unconfirmed") ||
+		!strings.Contains(result.Publication, "human receipt is unknown") {
+		t.Fatal("postcommit CLI result", stdout.String(), stderr.String(), runErr)
+	}
+	committed := readProtocolArchive(t, filepath.Join(f.box("worker", "sent"), result.MessageID+".md"))
+	if committed.ID != result.MessageID || committed.External == nil || committed.External.Direction != "out" ||
+		committed.External.State != "pending" || committed.External.Scope != scope || committed.Body != body {
+		t.Fatal("durable report differs from failed CLI result", committed)
+	}
+	if _, err := os.Stat(filepath.Join(outbox, result.MessageID+".md")); !os.IsNotExist(err) {
+		t.Fatal("outbox unexpectedly published", err)
+	}
+	if err := clearFlag(); err != nil {
+		t.Fatal(err)
+	}
+	if synced, err := f.run(f.worker, "", "channel-sync", "--config", config); err != nil || !synced.Success {
+		t.Fatal("sync did not recover projection", synced, err)
+	}
+	if _, err := os.Stat(filepath.Join(outbox, result.MessageID+".md")); err != nil {
+		t.Fatal("recovered report absent from outbox", err)
 	}
 }
 

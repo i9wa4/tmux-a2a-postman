@@ -14,5 +14,8 @@ action.
 JSON includes success/as_of/message_id/exchange_id/reason; after verified caller
 binding it also includes workspace/self and optional instruction. Durable mail
 precedes atomic outbox publication; channel-sync recovers the publication gap.
-Publication never proves external/human receipt. This command grants no
-execution approval.
+A failed report can carry a candidate message_id before validation; that ID
+alone does not prove durable mail or justify an exact-decision prompt. If mail
+commits but outbox publication fails, the command still fails and retains the
+pending decision guidance. Publication never proves external/human receipt.
+This command grants no execution approval.

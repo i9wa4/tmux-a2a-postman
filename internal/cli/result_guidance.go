@@ -14,12 +14,10 @@ func resultGuidance(self workspace.NodeStatus, operation string, success, claime
 	if existing != "" {
 		parts = append(parts, existing)
 	}
-	// A failed or empty POP is not a reason to immediately POP again, even
-	// when a concurrent snapshot still sees unread mail.
-	if operation == "pop" && (!success || !claimed) {
-		return strings.Join(parts, " ")
-	}
-	if self.UnreadCount != nil && *self.UnreadCount > 0 {
+	// A failed or empty POP must not prompt another POP based on a concurrent
+	// unread snapshot. It can still reveal an existing reply obligation.
+	suppressNextPop := operation == "pop" && (!success || !claimed)
+	if !suppressNextPop && self.UnreadCount != nil && *self.UnreadCount > 0 {
 		if operation == "pop" && claimed {
 			parts = append(parts, fmt.Sprintf("Remaining unread messages after this POP: %d (self.unread_count). After fully reading and handling this archive, run `tmux-a2a-postman pop` again without waiting for another notification. Continue only while the latest operation reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.", *self.UnreadCount))
 		} else {
@@ -35,7 +33,7 @@ func resultGuidance(self workspace.NodeStatus, operation string, success, claime
 	if operation == "channel-sync" && success && externalMore {
 		parts = append(parts, "Channel has more work (channel.more). After handling accepted mail, run `tmux-a2a-postman channel-sync` once for the next bounded scan, then reassess its result. Do not poll an empty POP.")
 	}
-	if self.OutboundCount != nil && *self.OutboundCount > 0 &&
+	if !suppressNextPop && self.OutboundCount != nil && *self.OutboundCount > 0 &&
 		self.UnreadCount != nil && *self.UnreadCount == 0 &&
 		self.InboundCount != nil && *self.InboundCount == 0 && !externalPending && !externalMore {
 		parts = append(parts, "Sent requests await responses (self.outbound_count). Wait for a genuine reply while continuing any other work; do not resend, request status, or poll merely to clear this count.")

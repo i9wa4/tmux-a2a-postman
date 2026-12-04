@@ -139,8 +139,20 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 	if msg.ID != "" {
 		out["message_id"] = msg.ID
 		out["exchange_id"] = msg.External.ExchangeID
-		pendingReport = *state == "pending"
 	}
-	out["publication"] = "local outbox availability; human receipt is unknown"
+	committed := err == nil
+	if !committed && msg.ID != "" {
+		readCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		committed, _ = c.mail.ExternalReportCommitted(readCtx, rt, b, msg)
+		cancel()
+	}
+	pendingReport = committed && *state == "pending"
+	if committed {
+		if err == nil {
+			out["publication"] = "local outbox availability; human receipt is unknown"
+		} else {
+			out["publication"] = "internal report committed; external outbox publication is unconfirmed; human receipt is unknown"
+		}
+	}
 	return err
 }
