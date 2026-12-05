@@ -30,6 +30,7 @@ var (
 	ErrTaskStale               = errors.New("task revision is stale")
 	ErrTaskInconsistent        = errors.New("task record is inconsistent")
 	ErrTaskNeedsReconciliation = errors.New("task intent needs reconciliation")
+	ErrTaskAlreadyExists       = errors.New("task ID is already registered")
 )
 
 // TaskStore composes the existing verified workspace lock with an independently
@@ -70,6 +71,7 @@ func (g TaskGrant) CurrentFor(parent TaskRecord) bool {
 
 type TaskRecord struct {
 	ID                 string      `json:"id"`
+	ParentID           string      `json:"parent_id,omitempty"`
 	Revision           uint64      `json:"revision"`
 	Lifecycle          string      `json:"lifecycle"`
 	Assignee           string      `json:"assignee"`
@@ -112,7 +114,9 @@ type taskSnapshot struct {
 
 type taskIntent struct {
 	Version        int         `json:"version"`
+	Kind           string      `json:"kind,omitempty"`
 	TaskID         string      `json:"task_id"`
+	ParentID       string      `json:"parent_id,omitempty"`
 	OperationID    string      `json:"operation_id"`
 	Expected       uint64      `json:"expected_revision"`
 	Target         uint64      `json:"target_revision"`
@@ -243,6 +247,15 @@ func (s TaskStore) UpdateBody(ctx context.Context, rt Runtime, id string, expect
 // It makes no metadata transition: it only proves a visible committed or
 // aborted outcome and durably removes the intent after that proof.
 func (s TaskStore) ReconcileBody(ctx context.Context, rt Runtime, id string, expected uint64) (TaskReconcileResult, error) {
+	return s.reconcileExisting(ctx, rt, id, expected, "")
+}
+
+// ReconcileGrants classifies an acceptor-issued grant replacement after restart.
+func (s TaskStore) ReconcileGrants(ctx context.Context, rt Runtime, id string, expected uint64) (TaskReconcileResult, error) {
+	return s.reconcileExisting(ctx, rt, id, expected, "grant")
+}
+
+func (s TaskStore) reconcileExisting(ctx context.Context, rt Runtime, id string, expected uint64, kind string) (TaskReconcileResult, error) {
 	var result TaskReconcileResult
 	if !validTaskOperationID(id) || expected == 0 {
 		return result, errors.New("invalid task reconciliation request")
@@ -260,7 +273,7 @@ func (s TaskStore) ReconcileBody(ctx context.Context, rt Runtime, id string, exp
 			ExpectedRevision: intent.Expected, TargetRevision: intent.Target,
 			Outcome: "unknown", Pending: true,
 		}
-		if intent.TaskID != id || intent.Expected != expected {
+		if intent.TaskID != id || intent.Expected != expected || intent.Kind != kind {
 			return ErrTaskStale
 		}
 		snapshot, err := readTaskSnapshot(ws)
@@ -271,7 +284,11 @@ func (s TaskStore) ReconcileBody(ctx context.Context, rt Runtime, id string, exp
 		if !ok || !validTaskRecord(id, record) {
 			return ErrTaskInconsistent
 		}
-		if err := verifyTaskBodyEditor(actor, record); err != nil {
+		if kind == "grant" {
+			if err := verifyTaskAcceptor(actor, record); err != nil {
+				return err
+			}
+		} else if err := verifyTaskBodyEditor(actor, record); err != nil {
 			return err
 		}
 		if err := syncDirectory(ws); err != nil {
@@ -358,18 +375,31 @@ func (s TaskStore) Inspect(ctx context.Context, rt Runtime, id string) (TaskInsp
 		}
 		if intent != nil {
 			current, ok := snapshot.Tasks[intent.TaskID]
-			if !ok {
-				return ErrTaskInconsistent
-			}
-			digest, err := taskRecordSHA256(current)
-			if err != nil {
-				return err
-			}
-			if digest == intent.TargetSHA256 && current.Revision == intent.Target && current.LastOperationID == intent.OperationID {
-				return ErrUnknown // visible target has not had its directory sync confirmed
-			}
-			if digest != intent.ExpectedSHA256 || current.Revision != intent.Expected {
-				return ErrTaskInconsistent
+			if intent.Kind == "register" && !ok {
+				parent, exists := snapshot.Tasks[intent.ParentID]
+				if !exists || parent.Revision != intent.Expected {
+					return ErrTaskInconsistent
+				}
+				digest, err := taskRecordSHA256(parent)
+				if err != nil || digest != intent.ExpectedSHA256 {
+					return ErrTaskInconsistent
+				}
+			} else {
+				if !ok {
+					return ErrTaskInconsistent
+				}
+				digest, err := taskRecordSHA256(current)
+				if err != nil {
+					return err
+				}
+				if digest == intent.TargetSHA256 && current.Revision == intent.Target && current.LastOperationID == intent.OperationID {
+					if id == intent.TaskID {
+						return ErrUnknown // visible target has not had its directory sync confirmed
+					}
+					// An unrelated committed record remains readable during recovery.
+				} else if intent.Kind == "register" || digest != intent.ExpectedSHA256 || current.Revision != intent.Expected {
+					return ErrTaskInconsistent
+				}
 			}
 			result.PendingIntent = true
 		}
@@ -455,6 +485,10 @@ func (s TaskStore) persistIntent(root *os.Root, encoded []byte) error {
 }
 
 func (s TaskStore) openTaskBodyDir(id string) (*os.Root, error) {
+	return s.taskBodyDir(id, false)
+}
+
+func (s TaskStore) taskBodyDir(id string, create bool) (*os.Root, error) {
 	if !filepath.IsAbs(s.LogbookRoot) || filepath.Clean(s.LogbookRoot) != s.LogbookRoot || !validTaskOperationID(id) {
 		return nil, ErrUnknown
 	}
@@ -476,7 +510,7 @@ func (s TaskStore) openTaskBodyDir(id string) (*os.Root, error) {
 		return nil, err
 	}
 	defer func() { _ = tasks.Close() }()
-	return privateDir(tasks, id, false)
+	return privateDir(tasks, id, create)
 }
 
 func taskBodyPath(id, name string) string { return path.Join(taskBodiesName, id, name) }
@@ -491,6 +525,7 @@ func readTaskBodyReference(root *os.Root, id string, ref TaskBodyRef) ([]byte, e
 
 func validTaskRecord(id string, rec TaskRecord) bool {
 	if rec.ID != id || !validTaskOperationID(id) || rec.Revision == 0 ||
+		(rec.ParentID != "" && (!validTaskOperationID(rec.ParentID) || rec.ParentID == id)) ||
 		(rec.Lifecycle != "open" && rec.Lifecycle != "closed") ||
 		!binding.ValidateNodeName(rec.Assignee) || !binding.ValidateNodeName(rec.Acceptor) ||
 		rec.Assignee == rec.Acceptor || rec.UpdatedAt.IsZero() || !validTaskOperationID(rec.LastOperationID) {
@@ -609,10 +644,22 @@ func readTaskIntent(root *os.Root) (*taskIntent, error) {
 		return nil, fmt.Errorf("%w: unreadable task intent: %v", ErrTaskInconsistent, err)
 	}
 	if intent.Version != 1 || !validTaskOperationID(intent.TaskID) || !validTaskOperationID(intent.OperationID) ||
-		intent.Expected == 0 || intent.Expected == ^uint64(0) || intent.Target != intent.Expected+1 ||
+		intent.Expected == 0 ||
 		!validTaskBodyName(path.Base(intent.Body.Path), intent.Body.SHA256) ||
 		intent.Body.Path != taskBodyPath(intent.TaskID, path.Base(intent.Body.Path)) ||
 		!validSHA256(intent.ExpectedSHA256) || !validSHA256(intent.TargetSHA256) {
+		return nil, ErrTaskInconsistent
+	}
+	switch intent.Kind {
+	case "", "grant":
+		if intent.ParentID != "" || intent.Expected == ^uint64(0) || intent.Target != intent.Expected+1 {
+			return nil, ErrTaskInconsistent
+		}
+	case "register":
+		if !validTaskOperationID(intent.ParentID) || intent.ParentID == intent.TaskID || intent.Target != 1 {
+			return nil, ErrTaskInconsistent
+		}
+	default:
 		return nil, ErrTaskInconsistent
 	}
 	return &intent, nil
