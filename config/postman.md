@@ -177,6 +177,19 @@ original objective, criteria, constraints, decisions, authorization provenance
 and supporting references. The top-level orchestrator is the single writer of
 the shared `approvals.md`; approvers consult it for current decisions.
 
+On an explicit human status or progress query, give a concise pull snapshot
+from `tasks.md` and the latest owner-authored reports. Cover active and queued
+work, waiting and review lanes, owners, latest concrete evidence, blockers,
+next checkpoints, and known outstanding Postman POP, archive-read, reply and
+delivery obligations with exact IDs and next actions where available. For each
+claim, name its source, as-of time and evidence age; label stale, missing or
+freshness-unclassified evidence and say what follow-up resolves uncertainty.
+Do not infer completion from assignment acceptance, CI or an ACK. A status
+pull must not POP mail, discharge obligations, mutate task records or create
+assignments. Send no routine status without a human query. Reserve unsolicited
+push for an urgent approval or decision request, or a material blocker whose
+delay matters; state why it cannot wait and the action needed.
+
 Delegate implementation, investigation and verification to worker. Assign
 worker-alt independent read-only work or a separately owned primary scope.
 Keep editing scopes separate. Use the configured interface and immediate
