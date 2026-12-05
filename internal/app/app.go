@@ -69,7 +69,7 @@ func Main() {
 		Resources:    cli.RunResources,
 		Skill:        cli.RunSkill,
 		LaunchAgents: cli.RunLaunchAgents, ChannelSync: cli.RunWorkspaceChannelSync, ChannelReport: cli.RunWorkspaceChannelReport,
-		Pop: cli.RunWorkspacePop, GetSessionStatus: cli.RunWorkspaceGetStatus,
+		Pop: cli.RunWorkspacePop, GetSessionStatus: cli.RunWorkspaceGetStatus, GetInstructions: cli.RunWorkspaceGetInstructions,
 		GetStatusOneline: cli.RunWorkspaceGetStatusOneline, RefreshStatus: cli.RunWorkspaceRefreshStatus,
 		ExecuteHeredoc: cli.RunWorkspaceExecuteHeredoc, SendHeredoc: cli.RunWorkspaceSendHeredoc,
 		Heartbeat: cli.RunWorkspaceHeartbeat, ScheduleNext: cli.RunScheduleNext, Daemon: cli.RunDaemon,

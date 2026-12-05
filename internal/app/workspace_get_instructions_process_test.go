@@ -1,0 +1,130 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
+	if _, err := exec.LookPath("tmux"); err != nil {
+		t.Skip("tmux unavailable")
+	}
+	dir, err := os.MkdirTemp("/tmp", "postman-own-role-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err = filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	home, state := filepath.Join(dir, "home"), filepath.Join(dir, "state")
+	if err := os.MkdirAll(home, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	config := filepath.Join(dir, "postman.md")
+	content := "## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `common_template`\nCOMMON_SCOPE\n## `worker`\n### `role`\nWorker.\n### Contract\nOWN_SCOPE\n## `peer`\n### `role`\nPeer summary.\n### Contract\nPEER_SECRET\n"
+	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	socket := filepath.Join(dir, "s")
+	tmux := func(args ...string) string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(ctx, "tmux", append([]string{"-S", socket}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("owned tmux %v: %v: %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	pane := tmux("-f", "/dev/null", "new-session", "-d", "-s", "solo", "-c", home, "-P", "-F", "#{pane_id}", "exec sleep 120")
+	t.Cleanup(func() { _ = exec.Command("tmux", "-S", socket, "kill-server").Run() })
+	tmux("select-pane", "-t", pane, "-T", "worker")
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) (string, string, error) {
+		t.Helper()
+		raw, _ := json.Marshal(args)
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, self, "-test.run=^TestIssue937PublicCLIChild$")
+		cmd.Dir = home
+		cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_STATE_HOME="+state, "TMUX_A2A_POSTMAN_CONFIG=", "TMUX="+socket+",0,0", "TMUX_PANE="+pane, "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
+		var out, diagnostic bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &out, &diagnostic
+		err := cmd.Run()
+		if ctx.Err() != nil {
+			t.Fatalf("CLI timed out: %v", args)
+		}
+		return out.String(), diagnostic.String(), err
+	}
+	before := statusTree(t, home)
+	got, diagnostic, err := run("get-instructions", "--config", config)
+	if err != nil || diagnostic != "" {
+		t.Fatalf("single pane failed: %s %s %v", got, diagnostic, err)
+	}
+	for _, want := range []string{"Configuration: `" + config + "`", "Session: `solo`", "Role: `worker`", "COMMON_SCOPE", "OWN_SCOPE", "Peer summary.", "not verified live peers"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q: %s", want, got)
+		}
+	}
+	for _, forbidden := range []string{"PEER_SECRET", "# Message", "Message ID:", "Reply required:", "## Sender Message", " --to "} {
+		if strings.Contains(got, forbidden) {
+			t.Fatalf("leaked %q: %s", forbidden, got)
+		}
+	}
+	if !reflect.DeepEqual(before, statusTree(t, home)) {
+		t.Fatal("role read changed home/config files")
+	}
+	if _, err := os.Stat(state); !os.IsNotExist(err) {
+		t.Fatal("role read created workspace state", err)
+	}
+	builtin, diagnostic, err := run("get-instructions")
+	if err != nil || diagnostic != "" || !strings.Contains(builtin, "Configuration: builtin default `postman.md`") || !strings.Contains(builtin, "Role: `worker`") {
+		t.Fatalf("builtin role read failed: %s %s %v", builtin, diagnostic, err)
+	}
+	if !reflect.DeepEqual(before, statusTree(t, home)) {
+		t.Fatal("builtin role read changed home/config files")
+	}
+	if _, err := os.Stat(state); !os.IsNotExist(err) {
+		t.Fatal("builtin role read created workspace state", err)
+	}
+	// The absent peer must not be treated as a verified live contact.
+	if strings.Contains(got, "live peer: peer") {
+		t.Fatal(got)
+	}
+	tmux("select-pane", "-t", pane, "-T", "unconfigured")
+	if out, _, err := run("get-instructions", "--config", config); err == nil || out != "" {
+		t.Fatal("wrong pane accepted", out, err)
+	}
+	tmux("select-pane", "-t", pane, "-T", "worker")
+	duplicate := tmux("split-window", "-d", "-t", pane, "-c", home, "-P", "-F", "#{pane_id}", "exec sleep 120")
+	tmux("select-pane", "-t", duplicate, "-T", "worker")
+	if out, _, err := run("get-instructions", "--config", config); err == nil || out != "" {
+		t.Fatal("ambiguous role accepted", out, err)
+	}
+	tmux("kill-pane", "-t", duplicate)
+	if out, _, err := run("get-instructions", "--config", filepath.Join(dir, "missing.md")); err == nil || out != "" {
+		t.Fatal("missing explicit config accepted", out, err)
+	}
+	if err := os.WriteFile(config, []byte("not valid postman configuration"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _, err := run("get-instructions", "--config", config); err == nil || out != "" {
+		t.Fatal("invalid config accepted", out, err)
+	}
+	if _, err := os.Stat(state); !os.IsNotExist(err) {
+		t.Fatal("failed role read created workspace state", err)
+	}
+}

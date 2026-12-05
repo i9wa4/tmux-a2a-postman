@@ -197,16 +197,7 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 		fmt.Fprintf(&text, "In reply to: `%s`\n", msg.ReplyTo)
 	}
 	text.WriteString("\n## Recipient Instructions\n\nThese instructions describe the intended recipient above. An archived sent copy does not change its reader's role or grant additional authority.\n")
-	if policy.Common != "" {
-		text.WriteString("\n### Common contract\n\n" + generatedSection(policy.Common) + "\n")
-	}
-	if policy.Catalog != "" {
-		catalog := strings.Replace(generatedSection(policy.Catalog), "#### Available Skills\n", "### Available Skills\n", 1)
-		text.WriteString("\n" + catalog + "\n")
-	}
-	if role := policy.Nodes[msg.To]; role.Instructions != "" {
-		text.WriteString("\n### " + msg.To + " instructions\n\n" + generatedSection(role.Instructions) + "\n")
-	}
+	renderRecipientPolicySections(&text, policy, msg.To)
 	addresses, labels := recipientDirectoryContacts(topology, session, msg.To, interfaces)
 	contacts := recipientContactsForAddresses(policy, addresses, labels)
 	mailGuidance := ""
@@ -289,6 +280,19 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 	}
 	text.WriteString("\n## Sender Message\n\n<!-- end postman recipient context v1 -->\n---\n\n")
 	return text.String()
+}
+
+func renderRecipientPolicySections(text *strings.Builder, policy config.RecipientPolicy, node string) {
+	if policy.Common != "" {
+		text.WriteString("\n### Common contract\n\n" + generatedSection(policy.Common) + "\n")
+	}
+	if policy.Catalog != "" {
+		catalog := strings.Replace(generatedSection(policy.Catalog), "#### Available Skills\n", "### Available Skills\n", 1)
+		text.WriteString("\n" + catalog + "\n")
+	}
+	if role := policy.Nodes[node]; role.Instructions != "" {
+		text.WriteString("\n### " + node + " instructions\n\n" + generatedSection(role.Instructions) + "\n")
+	}
 }
 
 func recipientAddresses(topology config.WorkspaceTopology, node string) []string {

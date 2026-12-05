@@ -11,7 +11,7 @@ func TestWorkspaceDefaultTopologyPathIsStableAcrossCWD(t *testing.T) {
 	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
 	want := filepath.Join(home, ".config", "tmux-a2a-postman", "postman.md")
-	for _, command := range []string{"send-heredoc", "pop", "get-status", "get-status-oneline", "execute-heredoc", "approve-execution", "decline-execution"} {
+	for _, command := range []string{"send-heredoc", "pop", "get-instructions", "get-status", "get-status-oneline", "execute-heredoc", "approve-execution", "decline-execution"} {
 		first, err := newWorkspaceFlags(command).parse(nil)
 		if err != nil || first != want {
 			t.Fatalf("%s default path: %q %v", command, first, err)

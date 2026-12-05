@@ -5,7 +5,28 @@ checkout, as shown in README (`README.md` in the source repository); check
 `version` and `help commands` before following instructions with an older
 release.
 
-## 1. Set up two consoles
+## 1. First prompt to your agent
+
+For a team, open the configured consoles and give the human-facing agent a
+first prompt such as:
+
+> Use the postman-send-message Skill to send this task to worker and continue
+> through Postman replies: [your task].
+
+The recipient learns its role from the real POP'd mail archive. No startup
+command is required for this path.
+
+For one agent in a configured tmux pane, use:
+
+> Use the postman-start Skill to retrieve and read your own Postman role and
+> operating instructions, then work on this request: [your task].
+
+The Skill calls `tmux-a2a-postman get-instructions`. Read all of its Markdown
+output before work. The command can also check the current role after context
+compaction; it does not restore the earlier conversation or create a task.
+See `tmux-a2a-postman help get-instructions` for the exact contract.
+
+## 2. Set up two consoles
 
 With no user configuration, Postman uses its builtin standard eight-role team.
 Read `tmux-a2a-postman skill postman-send-message` before first contact.
@@ -53,7 +74,7 @@ native pane cwd selects the workspace; a tool's temporary `cd` does not.
 Separate worktrees are separate workspaces. An independent live session cannot
 also own that same workspace; unknown ownership is not silently replaced.
 
-## 2. Send, POP, read, reply
+## 3. Send, POP, read, reply
 
 Have the orchestrator console run:
 
@@ -94,7 +115,7 @@ sender body. Sent copies describe the recipient; reading one never changes the
 reader's role or grants its authority. Existing archives keep the policy saved
 at delivery, even after the config changes.
 
-## 3. Customize the team
+## 4. Customize the team
 
 Add a role by adding its H2 section, native pane title and intended `---` edges.
 Change shared instructions in `common_template`; change a role's contract only
@@ -130,7 +151,7 @@ after publication and on reconnect. The interface POPs normally and reports
 actual results or exact pending decisions using `channel-report-heredoc`.
 There is no Postman polling service or native GitHub adapter.
 
-## 4. Observe without inventing progress
+## 5. Observe without inventing progress
 
 `refresh-status` attempts one finite server-wide collection. Busy refresh skips
 immediately. `get-status` reads its saved JSON unchanged; `get-status-oneline`
@@ -155,7 +176,7 @@ native ownership/geometry stop input. Human drafts and unrelated writers are
 not exclusively controlled. Read `tmux-a2a-postman help send-heredoc` for the
 current intervals and bounds.
 
-## 5. Review commands and recover context
+## 6. Review commands and recover context
 
 If a client shell hook denies a direct command, the complete quoted-heredoc
 example in `tmux-a2a-postman help execute-heredoc` shows how to submit that
@@ -175,13 +196,13 @@ rejection or timeout never turns into advisory permission. This is coordination,
 not sandbox enforcement. See command review (`tmux-a2a-postman help execution`)
 for environment, stream, timeout and uncertain-execution contracts.
 
-The six complete Skills are available through `tmux-a2a-postman skill`.
+The seven complete Skills are available through `tmux-a2a-postman skill`.
 Client-installed thin entries under `dist/skills/` provide discovery and read
 the same-revision binary. `postman-records` supports work continuity and
 read-only recall when needed; `subagent-review` owns coordinated artifact
 review. The default team needs no installed Skill tree.
 
-## 6. Documentation and evidence
+## 7. Documentation and evidence
 
 CLI specification (`tmux-a2a-postman help cli-spec`), configuration reference
 (`tmux-a2a-postman help postman-md`), command approval, notification,
