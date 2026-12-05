@@ -34,13 +34,13 @@ var (
 )
 
 // TaskStore composes the existing verified workspace lock with an independently
-// verified Logbook root. It implements only authored-body updates and inspect;
-// registration and other task transitions are separate operations.
+// verified Logbook root for internal task body, grant, and registration operations.
 type TaskStore struct {
 	Workspace        Store
 	LogbookRoot      string
 	checkpoint       func(string) error                  // deterministic interruption points for tests
 	writeIntentBytes func(*os.File, []byte) (int, error) // partial temp writes in tests
+	syncBodyParent   func(*os.Root) error                // injected directory sync failure in tests
 }
 
 type TaskBodyRef struct {
@@ -510,7 +510,21 @@ func (s TaskStore) taskBodyDir(id string, create bool) (*os.Root, error) {
 		return nil, err
 	}
 	defer func() { _ = tasks.Close() }()
-	return privateDir(tasks, id, create)
+	body, err := privateDir(tasks, id, create)
+	if err != nil {
+		return nil, err
+	}
+	if create {
+		sync := s.syncBodyParent
+		if sync == nil {
+			sync = syncDirectory
+		}
+		if err := sync(tasks); err != nil {
+			_ = body.Close()
+			return nil, err
+		}
+	}
+	return body, nil
 }
 
 func taskBodyPath(id, name string) string { return path.Join(taskBodiesName, id, name) }

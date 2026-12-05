@@ -317,3 +317,57 @@ func TestTaskRegistrationReconcileAfterRestart(t *testing.T) {
 		})
 	}
 }
+
+func TestTaskRegistrationParentDirectorySyncPrecedesMetadata(t *testing.T) {
+	store, worker, parent := seededTaskStore(t)
+	body := []byte("# Child\n")
+	spec := childSpec("child-b", body)
+	issued, err := store.IssueGrants(context.Background(), taskReviewerRuntime(), parent.ID, parent.Revision, []TaskGrantSpec{spec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	syncFailure := errors.New("task-bodies directory sync failed")
+	syncCalls := 0
+	metadataReached := false
+	store.checkpoint = func(point string) error {
+		if point == "metadata-temp-durable" || point == "metadata-renamed" {
+			metadataReached = true
+		}
+		return nil
+	}
+	store.syncBodyParent = func(root *os.Root) error {
+		syncCalls++
+		if info, err := root.Stat("."); err != nil || !info.IsDir() {
+			t.Fatalf("unexpected task-bodies root: %v", err)
+		}
+		return syncFailure
+	}
+	registered, err := store.RegisterChild(context.Background(), worker, parent.ID, issued.Record.Revision, spec.ChildID, body, spec.Assignee, spec.Acceptor)
+	if !errors.Is(err, ErrUnknown) || !registered.Pending || registered.Committed || syncCalls != 1 || metadataReached {
+		t.Fatalf("directory sync failure reached metadata publication: result=%+v err=%v sync calls=%d metadata reached=%t", registered, err, syncCalls, metadataReached)
+	}
+	if err := store.Workspace.WithVerified(context.Background(), worker, func(ws *os.Root, _ Snapshot) error {
+		snapshot, err := readTaskSnapshot(ws)
+		if err != nil {
+			return err
+		}
+		if _, exists := snapshot.Tasks[spec.ChildID]; exists {
+			t.Fatal("metadata refers to a child whose directory sync failed")
+		}
+		intent, err := readTaskIntent(ws)
+		if err != nil || intent == nil || intent.TaskID != spec.ChildID {
+			t.Fatalf("registration intent was not retained: %+v %v", intent, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(store.LogbookRoot, taskBodiesName, spec.ChildID)); err != nil {
+		t.Fatalf("new child directory was not created before sync: %v", err)
+	}
+	fresh := TaskStore{Workspace: store.Workspace, LogbookRoot: store.LogbookRoot}
+	result, err := fresh.ReconcileRegistration(context.Background(), worker, spec.ChildID, issued.Record.Revision)
+	if err != nil || result.Outcome != "aborted" || result.Pending {
+		t.Fatalf("failed parent sync did not reconcile as aborted: %+v %v", result, err)
+	}
+}

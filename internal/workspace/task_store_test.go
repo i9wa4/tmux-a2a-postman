@@ -33,11 +33,17 @@ func seededTaskStore(t *testing.T) (TaskStore, *storedRuntime, TaskRecord) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = tasks.Close() })
+	if err := syncDirectory(root); err != nil {
+		t.Fatal(err)
+	}
 	bodyDir, err := privateDir(tasks, "task-a", true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = bodyDir.Close() })
+	if err := syncDirectory(tasks); err != nil {
+		t.Fatal(err)
+	}
 	name, digest, err := writeTaskBodyRevision(bodyDir, "op-seed", []byte("# First\n"))
 	if err != nil {
 		t.Fatal(err)
