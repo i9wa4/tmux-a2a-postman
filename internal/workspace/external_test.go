@@ -16,7 +16,11 @@ func externalFixture(t *testing.T) (Mail, externalTestRuntime, ExternalBinding) 
 	t.Helper()
 	m := mailFixture(t)
 	rt := externalTestRuntime{storageRuntime()}
-	b := ExternalBinding{filepath.Join(t.TempDir(), "external"), "~/repo", "team", "worker"}
+	tempRoot, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := ExternalBinding{filepath.Join(tempRoot, "external"), "~/repo", "team", "worker"}
 	if _, err := m.SyncExternal(context.Background(), rt, b); err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +108,50 @@ func TestExternalDurableRoundTripRestartAndPublicationGap(t *testing.T) {
 				t.Fatal("changed-payload retry accepted")
 			}
 		})
+	}
+}
+
+func TestPendingReportCandidateAndCommittedPublicationGap(t *testing.T) {
+	ctx := context.Background()
+	m, rt, b := externalFixture(t)
+	publishExternal(t, b, "request.md", "exact request")
+	if _, err := m.SyncExternal(ctx, rt, b); err != nil {
+		t.Fatal(err)
+	}
+	claim := claimExternal(t, m, rt)
+	candidate, err := m.ReportExternal(ctx, rt, b, claim.Message.ID, "pending", "invalid", "invalid scope")
+	if err == nil || candidate.ID == "" {
+		t.Fatal("prevalidation did not return a candidate ID and error", candidate, err)
+	}
+	if committed, err := m.ExternalReportCommitted(ctx, rt, b, candidate); err != nil || committed {
+		t.Fatal("prevalidation candidate appeared committed", committed, err)
+	}
+
+	scope := externalHash("exact action and context")
+	m.afterStep = func(step string) error {
+		if step == "external-report-committed" {
+			return errors.New("crash before external outbox publication")
+		}
+		return nil
+	}
+	report, err := m.ReportExternal(ctx, rt, b, claim.Message.ID, "pending", scope, "decision on exact action")
+	if err == nil || report.ID == "" {
+		t.Fatal("postcommit fault not exercised", report, err)
+	}
+	if committed, err := m.ExternalReportCommitted(ctx, rt, b, report); err != nil || !committed {
+		t.Fatal("durable pending report not confirmed", committed, err)
+	}
+	if _, err := os.Stat(filepath.Join(b.Root, "outbox", report.ID+".md")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("outbox published before recovery", err)
+	}
+	m.afterStep = nil
+	synced, err := m.SyncExternal(ctx, rt, b)
+	if err != nil || len(synced.Published) != 1 || synced.Published[0] != report.ID ||
+		len(synced.Pending) != 1 || synced.Pending[0].DecisionID != report.ID || synced.Pending[0].Scope != scope {
+		t.Fatal("durable pending report not recovered exactly", synced, err)
+	}
+	if _, err := os.Stat(filepath.Join(b.Root, "outbox", report.ID+".md")); err != nil {
+		t.Fatal("outbox not recovered", err)
 	}
 }
 
