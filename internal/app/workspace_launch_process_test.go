@@ -261,7 +261,7 @@ func TestLaunchAgentsFromPaneCreatesWindowInInvokingSession(t *testing.T) {
 	}
 }
 
-func TestBuiltinPresetsLaunchFromPaneAndCloseOnlyTheirWindows(t *testing.T) {
+func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 	f := newPublicApprovalFixture(t)
 	// The owned tmux session predates the CLI child. Give that session the same
 	// private environment before it creates any preset pane, then verify the
