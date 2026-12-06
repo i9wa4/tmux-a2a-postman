@@ -1121,3 +1121,68 @@ func TestDirectoryViewReportsPaneSnapshotFailurePerPeer(t *testing.T) {
 		t.Fatalf("verified peers were not kept exactly: %v", listed)
 	}
 }
+
+// The single post-deadline listing may skip a group only when the old per-group
+// attribution read would have said "unregistered". Anything else, including a
+// failed listing, must stay unknown so it is reported as a timeout (#1080).
+func TestRegisteredWorkspaceNamesNeverTurnsUnknownIntoUnregistered(t *testing.T) {
+	ctx := context.Background()
+	home := t.TempDir()
+	state := filepath.Join(home, "state")
+	if err := os.Mkdir(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	store := Store{StateRoot: state}
+	roots := map[string]string{
+		"registered": "~/repo/reg", "unregistered": "~/repo/none",
+		"symlink": "~/repo/link", "file": "~/repo/file",
+	}
+	nameOf := func(root string) string {
+		t.Helper()
+		name, err := Name(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return name
+	}
+	if err := os.Mkdir(filepath.Join(state, nameOf(roots["registered"])), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(home, filepath.Join(state, nameOf(roots["symlink"]))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, nameOf(roots["file"])), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	owner := Owner{Server: "s", Incarnation: "1:1", Session: "$0"}
+	// skip reports the listing's decision, oldSays the old per-group read's.
+	check := func(label string, store Store, wantListError bool) {
+		t.Helper()
+		names, listErr := store.registeredWorkspaceNames()
+		if (listErr != nil) != wantListError {
+			t.Fatalf("%s: listing error %v, want error=%v", label, listErr, wantListError)
+		}
+		for kind, root := range roots {
+			_, _, _, readErr := store.readStatusAttribution(ctx, root, owner, nil)
+			oldSaysUnregistered := errors.Is(readErr, errUnregisteredWorkspace)
+			skip := listErr == nil && !names[nameOf(root)]
+			if skip && !oldSaysUnregistered {
+				t.Fatalf("%s/%s: listing would skip a group the old read reports as %v", label, kind, readErr)
+			}
+			if kind == "unregistered" && listErr == nil && !skip {
+				t.Fatalf("%s/%s: a never-registered group was not skipped", label, kind)
+			}
+		}
+	}
+	check("safe root", store, false)
+	// A root that is absent or unsafe is unknown for the old read; so is the listing.
+	check("absent root", Store{StateRoot: filepath.Join(home, "absent")}, true)
+	unsafe := filepath.Join(home, "unsafe")
+	if err := os.Mkdir(unsafe, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(unsafe, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	check("unsafe root", Store{StateRoot: unsafe}, true)
+}

@@ -389,11 +389,10 @@ func (s Store) registeredWorkspaceNames() (map[string]bool, error) {
 		s.onRegistrationScan()
 	}
 	names := map[string]bool{}
+	// Every failure here is "unknown", never "nothing registered": the caller may
+	// skip a group only when this listing positively shows no entry for it.
 	info, err := os.Lstat(s.StateRoot)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return names, nil
-		}
 		return nil, err
 	}
 	if !stateRootInfo(info) {
@@ -418,9 +417,9 @@ func (s Store) registeredWorkspaceNames() (map[string]bool, error) {
 		return nil, err
 	}
 	for _, entry := range entries {
-		if entry.IsDir() {
-			names[entry.Name()] = true
-		}
+		// Any entry counts, whatever its type: a symlink or file here is not
+		// "never registered", and the per-peer path reports it as unverified.
+		names[entry.Name()] = true
 	}
 	return names, nil
 }
