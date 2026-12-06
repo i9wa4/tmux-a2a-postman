@@ -134,7 +134,9 @@ There is no Postman polling service or native GitHub adapter.
 
 `refresh-status` attempts one finite server-wide collection. Busy refresh skips
 immediately. `get-status` reads its saved JSON unchanged; `get-status-oneline`
-renders the same snapshot using actual native numbers. Getters do not query
+renders the same snapshot using actual native numbers; `get-graph` shows it as
+a team graph of sessions and links, a non-authoritative derived view that never
+authorizes a send. Getters do not query
 tmux, scan mail or create state. The selected server comes from explicit native
 `TMUX`; an operator-wide snapshot does not grant access to all visible roles.
 

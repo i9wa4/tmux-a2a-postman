@@ -26,6 +26,7 @@ interface; ordinary send/POP shapes remain unchanged. Status follows §3.
 | `refresh-status`           | Collect one finite shared server snapshot                       |
 | `get-status`               | Read the saved explicit-server JSON snapshot                    |
 | `get-status-oneline`       | Render the same saved server snapshot as one human line         |
+| `get-graph`                | Render the saved snapshot as a team graph of sessions and links |
 | `pop`                      | Claim one own unread mail and return its final archive path     |
 | `send-heredoc`             | Send a new request or answer a claimed original request         |
 | `heartbeat`                | Send one reply-required request to the local verified interface |
@@ -97,7 +98,7 @@ execute. No daemon startup, registration, model API or recurring POP loop is
 required.
 
 Except for Markdown help, the `resources` path, execution's child streams and
-the human `get-status-oneline` view,
+the human `get-status-oneline` and `get-graph` text views,
 outputs are JSON. Times are UTC RFC3339.
 `as_of` is when mail facts were aggregated; it is not a capture timestamp.
 Missing or unverifiable values are `null` with a useful reason, never invented
@@ -150,9 +151,10 @@ each explicitly referenced request once and adds only one unread message.
 tmux-a2a-postman get-status
 ```
 
-Both getters read one saved whole-server snapshot. `get-status` returns the
+All getters read one saved whole-server snapshot. `get-status` returns the
 exact JSON bytes, preserving saved `as_of`; `get-status-oneline` renders that
-same document with the current clock for glyph aging. No native tmux query,
+same document with the current clock for glyph aging; `get-graph` projects it
+as a non-authoritative team graph. No native tmux query,
 configuration load, mailbox scan, mkdir, lock or persistent diagnostic write
 occurs. Missing/malformed/incompatible cache is explicitly unavailable/nonzero;
 valid stale evidence remains dated. A read never verifies live incarnation.
@@ -165,11 +167,12 @@ failure. No daemon, timer or hidden refresh occurs. External status integration
 must refresh then render even when refresh fails; preserve stderr diagnostics
 outside the bar.
 
-All three commands require explicit `TMUX=absolute-socket,PID,index`; PID 0 is
-unknown. Split at the last two commas. A known PID mismatch is rejected. They
-need no role/TMUX_PANE. `--config` is accepted but not read and cannot select
-server membership. Configuration attribution comes from provenance saved in
-verified normal operations, with conflicting/changed inputs explicitly unknown.
+All four status commands require explicit `TMUX=absolute-socket,PID,index`; PID
+0 is unknown. Split at the last two commas. A known PID mismatch is rejected.
+They need no role/TMUX_PANE. `--config` is accepted but not read and cannot
+select server membership. Configuration attribution comes from provenance saved
+in verified normal operations, with conflicting/changed inputs explicitly
+unknown.
 
 The versioned document has `server`, `started_at`, `as_of`, `coverage` and
 `sessions[].windows[].panes[]`. Native IDs/names/layout/processes are retained.
@@ -177,7 +180,8 @@ Each pane has capture/status/scope (nullable); status uses §2's node fields,
 scope records configured edges/interface/session relations. Select the assigned
 server, native session/pane and workspace before interpreting it. Operator-wide
 visibility never grants authority to manage/send/read every visible mailbox.
-There is no top-level workspace/nodes/parent/children projection.
+The saved document has no top-level workspace/nodes/parent/children projection.
+`get-graph` (§3.2, #1157) derives a separate non-authoritative view from it.
 
 See `tmux-a2a-postman help server-status` for schema,
 storage, attribution, failure/lock boundaries and the final writer/call-site
@@ -217,6 +221,16 @@ Configured titles alone grant no identity. Known summaries require matching
 saved bindings/config provenance and collection-time native process identity.
 Unknown/partial rows retain reasons on stderr. Current-clock colors do not
 update the saved collection or individual capture timestamps.
+
+### 3.2. get-graph
+
+`get-graph [--json]` renders the same saved whole-server snapshot as a team
+graph: sessions, nodes, configured in-session links and parent/child links. It
+is a non-authoritative derived view (#1157): it never queries tmux, refreshes or
+opens a mailbox, sees only the saved snapshot of the selected tmux server, and
+never authorizes a send. JSON carries `authorizes_send: false` and a note.
+States are `observed`, `unknown` (the saved row reason, verbatim) and
+`ambiguous`; `observed` is not verified. Details: `help get-graph`.
 
 ## 4. pop
 
@@ -522,20 +536,20 @@ peer guidance, next-action and activity labels. These are replaced with the
 common counts/timestamps documented above. The full immutable mail remains in
 its archive. A notification never exposes the body.
 
-| Output                                                              | Decision and reason                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `workspace`, `as_of`, operation `success`, common `self`            | Keep compact context and operation result on every mail outcome                                         |
-| `nodes`, interface `parent`/`children`                              | Removed projection; saved pane status/scope and declared relations replace it                           |
-| `markdown_absolute_path`                                            | Keep only POP's final archive path; empty is null                                                       |
-| Metadata/body/receipt echo, old status labels, next-action/activity | Remove redundant or inferred fields; archives and file facts are authoritative                          |
-| `notification`                                                      | Show only unavailable/unknown; never reverse delivery success                                           |
-| `reason`, `recovery_message_id`                                     | Keep failure diagnosis and stable recovery identity without a resend instruction                        |
-| `recovery_operation_id`                                             | Show for unknown execution outcomes to locate the exact audit without authorizing a retry               |
-| Null counts/times                                                   | Keep unknown distinct from zero; diagnostics cannot change operation success                            |
-| Child stdout/stderr and exit                                        | Keep distinct streams; only final execution JSON/progress uses stderr                                   |
-| `executed`, `exit_code`, `approval`                                 | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                         |
-| Emoji error prefix and repeated command error text                  | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output |
-| Help/error workflow dumps                                           | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them       |
+| Output                                                              | Decision and reason                                                                                                         |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`, `as_of`, operation `success`, common `self`            | Keep compact context and operation result on every mail outcome                                                             |
+| `nodes`, interface `parent`/`children`                              | Removed from mail outputs. `get-graph` (#1157) offers a separate non-authoritative derived view; it never authorizes a send |
+| `markdown_absolute_path`                                            | Keep only POP's final archive path; empty is null                                                                           |
+| Metadata/body/receipt echo, old status labels, next-action/activity | Remove redundant or inferred fields; archives and file facts are authoritative                                              |
+| `notification`                                                      | Show only unavailable/unknown; never reverse delivery success                                                               |
+| `reason`, `recovery_message_id`                                     | Keep failure diagnosis and stable recovery identity without a resend instruction                                            |
+| `recovery_operation_id`                                             | Show for unknown execution outcomes to locate the exact audit without authorizing a retry                                   |
+| Null counts/times                                                   | Keep unknown distinct from zero; diagnostics cannot change operation success                                                |
+| Child stdout/stderr and exit                                        | Keep distinct streams; only final execution JSON/progress uses stderr                                                       |
+| `executed`, `exit_code`, `approval`                                 | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                                             |
+| Emoji error prefix and repeated command error text                  | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output                     |
+| Help/error workflow dumps                                           | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them                           |
 
 ### 10.3. Every log and persisted record destination
 
@@ -549,7 +563,7 @@ boundaries, privacy, limits and measured cost.
 
 | Destination                                                                    | Purpose, audience and decision                                                                                                                                                |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| stdout, operational CLI                                                        | One compact JSON result for agents, except the human get-status-oneline view; no banners, raw mail or debug prose                                                             |
+| stdout, operational CLI                                                        | One compact JSON result for agents, except the human get-status-oneline and get-graph text views; no banners, raw mail or debug prose                                         |
 | stdout, execution child                                                        | Exact child stream for user pipelines; no Postman prose                                                                                                                       |
 | stderr, execution                                                              | Exact child stream plus short waiting notice and final JSON line; add only a necessary line boundary                                                                          |
 | stderr, global/help/output errors                                              | One human diagnostic when structured output cannot be emitted or parsing is global; no duplicate emoji/error line after JSON                                                  |

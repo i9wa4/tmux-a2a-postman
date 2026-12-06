@@ -3,6 +3,7 @@
 ```sh
 get-status         Read the saved whole-server JSON snapshot
 get-status-oneline Read a compact human overview of the selected tmux server
+get-graph          Read a non-authoritative team graph (sessions, links) as text or JSON
 pop                Claim one own unread message; return its archive path
 send-heredoc       Send a new request or reply to claimed message IDs
 heartbeat          Send one reply-required request to the verified interface

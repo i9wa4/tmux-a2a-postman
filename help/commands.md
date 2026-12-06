@@ -16,7 +16,9 @@ heredoc stdin; pending additionally requires --scope <action-context-SHA256>.
 refresh-status: finite whole-server collection; busy skips immediately.
 get-status: cached server JSON; no command-specific options or positional
 arguments. get-status-oneline: read-only operator overview; no command-specific
-arguments. pop: no command-specific options or positional arguments.
+arguments. get-graph [--json]: read-only team graph from the same saved
+snapshot; see help get-graph. pop: no command-specific options or positional
+arguments.
 send-heredoc --to <node|session:interface|POP'd-id[,POP'd-id...]>: heredoc stdin.
 heartbeat: send one verified interface request from literal heredoc or selected
 default. schedule-next heartbeat: query the current CLI's selected heartbeat

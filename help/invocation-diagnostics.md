@@ -39,11 +39,11 @@ checks and symlink refusal. A collision never truncates an existing file.
 Everything written remains until explicit user deletion. Date partitioning
 is discovery, not retention, and there is no pruning/cleanup task.
 
-`get-status`, `get-status-oneline`, help, version and bare usage create no
-logs/directories/state and scan no diagnostic history. External callers can
-measure their process wall time. `refresh-status` uses its private server
-owner/phase metadata and compact stdout/stderr outcome, without registering an
-agent diagnostic destination.
+`get-status`, `get-status-oneline`, `get-graph`, help, version and bare usage
+create no logs/directories/state and scan no diagnostic history. External
+callers can measure their process wall time. `refresh-status` uses its private
+server owner/phase metadata and compact stdout/stderr outcome, without
+registering an agent diagnostic destination.
 
 ## 2. JSONL envelope
 

@@ -30,6 +30,12 @@ func statusContext(command string, args []string) (workspace.Store, workspace.Se
 	if fs.NArg() != 0 {
 		return workspace.Store{}, workspace.ServerContext{}, "", errors.New(command + " takes no positional arguments")
 	}
+	return statusEnvironment()
+}
+
+// statusEnvironment resolves the saved-status store and selected tmux server
+// from HOME, XDG_STATE_HOME and TMUX, shared by every status reader.
+func statusEnvironment() (workspace.Store, workspace.ServerContext, string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return workspace.Store{}, workspace.ServerContext{}, "", err
