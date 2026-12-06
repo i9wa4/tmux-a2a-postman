@@ -4,9 +4,8 @@ daemon:
     heartbeat:
       every: 30m
       body: |
-        HEARTBEAT: Compare each open objective and its acceptance criteria with the last substantive evidence.
-        Distinguish expected waiting from stalled work, repeated failures, or lost ownership. Confirm ownership and prior outcomes, then recover, redirect, or escalate through existing routes when warranted.
-        A HEARTBEAT calls for reassessment without a routine status push. Communicate necessary recovery steps and evidenced final outcomes through existing routes; avoid duplicate work and unnecessary checks when progress is satisfactory.
+        HEARTBEAT: reassess open work against its acceptance criteria and last substantive evidence, as your role instructions describe.
+        Send no routine status. Report an evidenced result or a concrete blocker through existing routes.
 presets:
   dev:
     columns:
