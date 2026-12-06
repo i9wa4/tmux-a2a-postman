@@ -7,6 +7,9 @@ comment operation and inspect the resulting page or API response to confirm the
 published file/body and destination. Keep source revision and meaningful
 limitations with the result.
 
+For Issue sharing, select or summarize the intended artifact for review before
+publishing; do not automatically upload the full canonical work log.
+
 A secret or unlisted Gist is discoverable by anyone who has its URL; it is not
 access-controlled. Do not put credentials, private machine paths or personal
 destination settings in the public embedded Skill package. If authorization for
