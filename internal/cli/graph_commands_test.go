@@ -143,3 +143,26 @@ func TestRunWorkspaceGetGraphIsReadOnlyAndUnavailableWithoutTmux(t *testing.T) {
 		t.Fatalf("get-graph created state: %v", entries)
 	}
 }
+
+func TestRenderTeamGraphPrintsParentAndChildrenOnlyForObservedEdges(t *testing.T) {
+	scope := &workspace.StatusScope{Edges: map[string][]string{}, Interface: "i"}
+	scoped := func(id, name, root string) workspace.StatusSession {
+		return workspace.StatusSession{ID: id, Name: name, Windows: []workspace.StatusWindow{{Panes: []workspace.StatusPane{
+			{ID: "%" + id, Title: "i", Workspace: root, Scope: scope, Status: &workspace.NodeStatus{Node: "i"}},
+		}}}}
+	}
+	unattributed := workspace.StatusSession{ID: "$2", Name: "leaf", Windows: []workspace.StatusWindow{{Panes: []workspace.StatusPane{
+		{ID: "%2", Title: "sh", Workspace: "~/a/leaf", Reason: "context deadline exceeded"},
+	}}}}
+	g := workspace.BuildTeamGraph(workspace.ServerStatus{Sessions: []workspace.StatusSession{scoped("$0", "top", "~/a"), scoped("$1", "kid", "~/a/kid"), unattributed}})
+	out := RenderTeamGraph(g, time.Now())
+	if strings.Count(out, "    parent: top\n") != 1 || strings.Count(out, "    children: kid\n") != 1 {
+		t.Fatalf("observed edge not shown exactly once:\n%s", out)
+	}
+	if strings.Contains(out, "children: kid, leaf") || strings.Contains(out, "children: leaf") {
+		t.Fatalf("unknown edge printed in children:\n%s", out)
+	}
+	if !strings.Contains(out, "parent-child: top -> leaf [unknown] - leaf: context deadline exceeded") {
+		t.Fatalf("unknown link missing from links:\n%s", out)
+	}
+}

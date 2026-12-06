@@ -25,10 +25,11 @@ func TestTeamGraphKeepsUnattributedChildWithReason(t *testing.T) {
 		t.Fatalf("session dropped: %+v", g.Sessions)
 	}
 	leaf := g.Sessions[1]
-	if leaf.Interface != GraphInterfaceUnknown || leaf.Parent != "$0" || leaf.State != GraphUnknown {
+	// Parent/Children list observed edges only; the unknown edge lives in links[].
+	if leaf.Interface != GraphInterfaceUnknown || leaf.Parent != "" || leaf.State != GraphUnknown {
 		t.Fatalf("leaf = %+v", leaf)
 	}
-	if g.Sessions[0].State != GraphObserved || len(g.Sessions[0].Children) != 1 {
+	if g.Sessions[0].State != GraphObserved || len(g.Sessions[0].Children) != 0 {
 		t.Fatalf("parent = %+v", g.Sessions[0])
 	}
 	var pc, in *GraphLink
@@ -135,7 +136,7 @@ func TestTeamGraphUnattributedSessionIsNotAParent(t *testing.T) {
 		if s.Name == "low" && s.Parent != "" {
 			t.Fatalf("low skipped past unattributed mid to %q", s.Parent)
 		}
-		if s.Name == "top" && len(s.Children) != 1 {
+		if s.Name == "top" && len(s.Children) != 0 {
 			t.Fatalf("top children = %v", s.Children)
 		}
 	}
@@ -319,5 +320,30 @@ func TestTeamGraphRootlessPaneAtParentOrChildRootIsNeverObserved(t *testing.T) {
 				t.Fatalf("D got a parent despite the rootless session: %+v", g.Sessions)
 			}
 		})
+	}
+}
+
+// Parent and Children are observed edges only: an unknown or ambiguous parent
+// edge never appears there, and stays in links[] with its state and reason.
+func TestTeamGraphParentChildrenListOnlyObservedEdges(t *testing.T) {
+	const why = "configuration attribution unavailable: workspace owner liveness is unknown"
+	top := scopedSession("$0", "top", "~/a")
+	ok := scopedSession("$1", "ok", "~/a/ok")
+	unknown := graphSession("$2", "unk", graphPane("sh", "~/a/unk", nil, nil, why))
+	g := BuildTeamGraph(ServerStatus{Sessions: []StatusSession{top, ok, unknown}})
+	if got := sessionByName(t, g, "top").Children; len(got) != 1 || got[0] != "$1" {
+		t.Fatalf("top children = %v, want only the observed child $1", got)
+	}
+	if p := sessionByName(t, g, "ok").Parent; p != "$0" {
+		t.Fatalf("observed child parent = %q", p)
+	}
+	if p := sessionByName(t, g, "unk").Parent; p != "" {
+		t.Fatalf("unknown edge leaked into Parent: %q", p)
+	}
+	if l := linkFor(g, "unk"); l == nil || l.State != GraphUnknown || l.From != "top" || l.Reason != "unk: "+why {
+		t.Fatalf("unknown link = %+v", l)
+	}
+	if l := linkFor(g, "ok"); l == nil || l.State != GraphObserved {
+		t.Fatalf("observed link = %+v", l)
 	}
 }

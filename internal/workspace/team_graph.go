@@ -166,7 +166,8 @@ func BuildTeamGraph(status ServerStatus) TeamGraph {
 			link.State = GraphUnknown
 			link.Reason = "nearest enclosing session " + parent.session.Name + " has no attributed live interface, so it is not treated as a parent: " + parent.reasonOrDefault()
 		case !v.ifaceOK:
-			parents[v.session.ID] = parent.session.ID
+			// Parent/Children list observed edges only; this edge is unknown,
+			// so it appears only in links[] with its state and reason.
 			link.State = GraphUnknown
 			link.Reason = v.session.Name + ": " + v.reasonOrDefault()
 		default:

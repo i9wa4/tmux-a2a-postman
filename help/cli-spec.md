@@ -230,7 +230,9 @@ is a non-authoritative derived view (#1157): it never queries tmux, refreshes or
 opens a mailbox, sees only the saved snapshot of the selected tmux server, and
 never authorizes a send. JSON carries `authorizes_send: false` and a note.
 States are `observed`, `unknown` (the saved row reason, verbatim) and
-`ambiguous`; `observed` is not verified. Details: `help get-graph`.
+`ambiguous`; `observed` is not verified. Session `parent`/`children` list only
+observed edges; unknown and ambiguous edges appear only in `links[]`. Details:
+`help get-graph`.
 
 ## 4. pop
 
