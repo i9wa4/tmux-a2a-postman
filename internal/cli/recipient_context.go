@@ -25,6 +25,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 	}
 	name := caller.Name()
 	var interfaces []workspace.DirectoryInterface
+	var unverified []workspace.DirectoryPeerStatus
 	localDirectoryContacts := !crossSession && recipient == c.topology.InterfaceNode
 	c.mail.StageBeforeContext = localDirectoryContacts
 	if crossSession {
@@ -36,10 +37,12 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		} else {
 			advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
-			interfaces, err = c.mail.Store.VerifiedDirectoryInterfaces(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			var view workspace.DirectoryView
+			view, err = c.mail.Store.VerifiedDirectoryView(advisoryCtx, c.runtime, c.topology.InterfaceNode)
 			if err != nil {
 				return recipientDirectoryContactsError(advisoryCtx, err)
 			}
+			interfaces, unverified = view.Interfaces, view.Unverified
 		}
 	}
 	c.mail.Context = func(ctx context.Context, recipientSnapshot workspace.Snapshot, msg workspace.Message) (string, error) {
@@ -47,12 +50,15 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 			return "", err
 		}
 		currentInterfaces := interfaces
+		currentUnverified := unverified
 		directoryNotice := ""
 		if localDirectoryContacts {
 			advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
 			var err error
-			currentInterfaces, err = c.mail.Store.VerifiedDirectoryInterfaces(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			var view workspace.DirectoryView
+			view, err = c.mail.Store.VerifiedDirectoryView(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			currentInterfaces, currentUnverified = view.Interfaces, view.Unverified
 			if ctx.Err() != nil {
 				return "", ctx.Err()
 			}
@@ -62,7 +68,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 				return "", fmt.Errorf("verify local recipient after directory discovery: %w", err)
 			}
 			if err != nil {
-				currentInterfaces = nil
+				currentInterfaces, currentUnverified = nil, nil
 				directoryNotice = "Parent and child contacts are unavailable because the directory could not be verified. Verify those contacts before using parent or child routes."
 			}
 		}
@@ -72,13 +78,13 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		if msg.ToSession != "" && msg.ToSession != name {
 			// A cross-session archive belongs to its recipient. The source
 			// enumeration can omit another child of a parent recipient.
-			currentInterfaces = nil
+			currentInterfaces, currentUnverified = nil, nil
 			found := false
 			for _, candidate := range interfaces {
 				if candidate.Session == msg.ToSession && candidate.Role() == msg.To {
 					found = true
 					advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-					view, viewErr := c.mail.Store.VerifiedDirectoryInterfacesFrom(advisoryCtx, candidate.Runtime)
+					view, viewErr := c.mail.Store.VerifiedDirectoryViewFrom(advisoryCtx, candidate.Runtime)
 					cancel()
 					if err := ctx.Err(); err != nil {
 						return "", err
@@ -90,7 +96,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 						directoryNotice = "Parent and child contacts are unavailable because the directory could not be verified. Verify those contacts before using parent or child routes."
 						break
 					}
-					currentInterfaces = view
+					currentInterfaces, currentUnverified = view.Interfaces, view.Unverified
 					break
 				}
 			}
@@ -114,7 +120,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		if builtin {
 			path = ""
 		}
-		return renderRecipientContextDirectoryWithNotice(recipientPolicy, topology, path, name, msg, currentInterfaces, directoryNotice), nil
+		return renderRecipientContextDirectoryWithNotice(recipientPolicy, topology, path, name, msg, currentInterfaces, directoryNotice+unverifiedContactsNotice(currentUnverified)), nil
 	}
 	return nil
 }
@@ -153,6 +159,30 @@ func recipientDirectoryContactsError(ctx context.Context, err error) error {
 		return fmt.Errorf("verify complete recipient directory contacts timed out: %w; retry once when the native server is responsive, then inspect invocation diagnostics", ctx.Err())
 	}
 	return fmt.Errorf("verify complete recipient directory contacts: %w; retry after the interface registrations are current", err)
+}
+
+// unverifiedContactsNotice lists configured parents and children that could
+// not be verified. They are guidance only and never usable routes; a send still
+// verifies the native recipient.
+func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
+	if len(peers) == 0 {
+		return ""
+	}
+	var text strings.Builder
+	text.WriteString("Unverified contacts (not usable routes; a send still verifies the native recipient):\n")
+	for _, peer := range peers {
+		name := peer.Session
+		if name == "" {
+			name = "(unnamed session)"
+		}
+		fmt.Fprintf(&text, "- %s %s at %s: %s", peer.Relation, name, peer.Root, peer.State)
+		if peer.Reason != "" && peer.Reason != string(peer.State) {
+			fmt.Fprintf(&text, " (%s)", peer.Reason)
+		}
+		text.WriteString("\n")
+	}
+	text.WriteString("Contacts below an unverified contact are not listed.")
+	return text.String()
 }
 
 func contextShellWord(value string) string {

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -826,5 +827,127 @@ func TestDirectoryRouteRetainsRecoveryIdentityAfterStage(t *testing.T) {
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("recovery identity lacks durable artifact %s: %v", path, err)
 		}
+	}
+}
+
+// One unattested child must not hide the verified parent and other children.
+// The unverified peer is reported with a reason and is never a route (#1080).
+func TestDirectoryViewDegradesPerPeer(t *testing.T) {
+	f := newTmuxFixture(t)
+	roots := map[string]string{"parent": f.home}
+	for _, name := range []string{"c1", "c2", "c3"} {
+		roots[name] = filepath.Join(f.repo, name)
+		if err := os.Mkdir(roots[name], 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	panes := map[string]string{}
+	for name, root := range roots {
+		panes[name] = f.run(t, "new-session", "-d", "-s", name, "-c", root,
+			"-P", "-F", "#{pane_id}", "exec sleep 120")
+		f.run(t, "select-pane", "-t", panes[name], "-T", "worker")
+	}
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	for _, pane := range panes {
+		registerDirectoryPane(t, store, adapter, pane)
+	}
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil || len(view.Interfaces) != 5 || len(view.Unverified) != 0 {
+		t.Fatalf("fully attested view: %+v %v", view, err)
+	}
+	f.run(t, "respawn-pane", "-k", "-t", panes["c2"], "-c", roots["c2"], "exec sleep 120")
+	view, err = store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal("one unattested child wiped the whole view", err)
+	}
+	var verified []string
+	for _, candidate := range view.Interfaces {
+		verified = append(verified, candidate.Session)
+	}
+	sort.Strings(verified)
+	if strings.Join(verified, ",") != "c1,c3,one,parent" {
+		t.Fatal("verified peers were dropped", verified)
+	}
+	if len(view.Unverified) != 1 {
+		t.Fatalf("unverified peers: %+v", view.Unverified)
+	}
+	peer := view.Unverified[0]
+	if peer.Session != "c2" || peer.Relation != "child" || peer.State != DirectoryPeerNotAttested ||
+		!strings.Contains(peer.Reason, "not attested yet") {
+		t.Fatalf("unattested child not reported with its reason: %+v", peer)
+	}
+	// Send-time verification stays strict: the unverified child is not a route.
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "worker", "~/repo/c2"); err == nil {
+		t.Fatal("unverified child became a usable route")
+	}
+	strict, err := store.VerifiedDirectoryInterfaces(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, candidate := range strict {
+		if candidate.Session == "c2" {
+			t.Fatal("strict enumeration listed an unverified child")
+		}
+	}
+}
+
+// A peer that is still being verified when the advisory deadline passes is
+// reported as a timeout, and the peers verified before it stay listed (#1080).
+func TestDirectoryViewReportsTimeoutPerPeer(t *testing.T) {
+	f := newTmuxFixture(t)
+	panes, ids := map[string]string{}, map[string]string{}
+	for _, name := range []string{"c1", "c2", "c3"} {
+		root := filepath.Join(f.repo, name)
+		if err := os.Mkdir(root, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		panes[name] = f.run(t, "new-session", "-d", "-s", name, "-c", root,
+			"-P", "-F", "#{pane_id}", "exec sleep 120")
+		f.run(t, "select-pane", "-t", panes[name], "-T", "worker")
+		ids[name] = f.run(t, "display-message", "-p", "-t", name, "#{session_id}")
+	}
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	for _, pane := range panes {
+		registerDirectoryPane(t, store, adapter, pane)
+	}
+	realTmux, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shimDir := t.TempDir()
+	script := "#!/bin/sh\ncase \"$*\" in *display-message*\"-t $POSTMAN_TEST_SLOW\"*) sleep 4;; esac\nexec \"$POSTMAN_REAL_TMUX\" \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shimDir, "tmux"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POSTMAN_REAL_TMUX", realTmux)
+	t.Setenv("POSTMAN_TEST_SLOW", ids["c2"])
+	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	defer cancel()
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal("a slow peer wiped the whole view", err)
+	}
+	listed := map[string]bool{}
+	for _, candidate := range view.Interfaces {
+		listed[candidate.Session] = true
+	}
+	if !listed["c1"] || !listed["one"] || listed["c2"] || listed["c3"] {
+		t.Fatalf("peers verified before the deadline were not kept exactly: %v", listed)
+	}
+	timedOut := map[string]bool{}
+	for _, peer := range view.Unverified {
+		if peer.State != DirectoryPeerTimeout || peer.Relation != "child" {
+			t.Fatalf("unexpected unverified peer: %+v", peer)
+		}
+		timedOut[peer.Root] = true
+	}
+	if !timedOut["~/repo/c2"] || !timedOut["~/repo/c3"] {
+		t.Fatalf("slow and later peers were not reported as timeouts: %+v", view.Unverified)
 	}
 }
