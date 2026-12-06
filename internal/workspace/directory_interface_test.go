@@ -152,13 +152,13 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	record.Fingerprint = "sha256:819dd379f45c6df17bc9a2129648c769e68449804a73ff16a51f3f59052aa3e4"
 	write()
 	adapter.Pane = childPane
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil {
-		t.Fatal("prior v2 built-in registration was accepted without normal re-registration")
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+		t.Fatal("prior v2 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 	write()
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil {
-		t.Fatal("foreign v2 built-in registration was accepted")
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+		t.Fatal("foreign v2 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = legacyBuiltinStatusFingerprint(topology)
 	write()
@@ -182,8 +182,8 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	adapter.Pane = childPane
 	record.Fingerprint = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 	write()
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil {
-		t.Fatal("tampered v3 built-in registration was accepted")
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+		t.Fatal("tampered v3 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = StatusConfigFingerprint(topology)
 	write()
@@ -206,9 +206,11 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	if err == nil {
 		t.Fatal("stale parent pane provenance admitted")
 	}
-	// A pane with no current attestation is a new pane, not a dead owner (#1156).
-	if !errors.Is(err, ErrNotAttested) || !errors.Is(err, ErrUnknown) || !strings.Contains(err.Error(), "new pane, not attested yet") {
-		t.Fatal("unattested pane error does not name the condition or remedy", err)
+	// A provenance record whose PID does not match the live pane is reported as
+	// not attested yet: a forged or stale PID cannot be told from a restarted
+	// pane, and running pop once in that pane is the safe remedy (#1156).
+	if !errors.Is(err, ErrNotAttested) || !errors.Is(err, ErrUnknown) || !strings.Contains(err.Error(), "new pane, not attested yet") || !strings.Contains(err.Error(), "(root ~/repo)") {
+		t.Fatal("unattested pane error does not name the condition, root or remedy", err)
 	}
 }
 
@@ -376,6 +378,10 @@ func TestDirectoryRouteUnknownProvenanceIsScopedToAddressedCorridor(t *testing.T
 		rejected, err := m.SendCrossWithReply(ctx, parent, alpha.WithDirectoryRoute(), "shortcut", "", "", true)
 		if err == nil || rejected.ID != "" {
 			t.Fatal("unknown intermediate admitted route", rejected, err)
+		}
+		// The failing root is an intermediate, not the target: the error names it.
+		if !errors.Is(err, ErrNotAttested) || !strings.Contains(err.Error(), "(root ~/repo/middle)") {
+			t.Fatal("intermediate root not named in the not-attested error", err)
 		}
 		if after := directoryTestFiles(t, m.Store.StateRoot); !slices.Equal(before, after) {
 			t.Fatal("pre-stage rejection changed durable files", before, after)
@@ -836,7 +842,8 @@ func TestDirectoryRouteRetainsRecoveryIdentityAfterStage(t *testing.T) {
 
 // A restarted pane is a new process without attestation. The first send is
 // rejected as "not attested yet" (never delivered), and one side-effect-free
-// verified admission by that pane's owner makes the next send route (#1156).
+// verified normal operation (for example pop) by that pane's owner makes the
+// next send route (#1156).
 func TestDirectoryRouteRestartedPaneNeedsOnlyAttestation(t *testing.T) {
 	f := newTmuxFixture(t)
 	childRoot := filepath.Join(f.repo, "child")

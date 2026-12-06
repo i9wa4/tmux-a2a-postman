@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -169,7 +170,7 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 				continue // An old registration cannot turn ordinary ancestor panes into an interface.
 			}
 			if errors.Is(err, errMissingConfigProvenance) {
-				return nil, ErrNotAttested // Route mode: this root has no current attestation yet.
+				return nil, fmt.Errorf("%w (root %s)", ErrNotAttested, root) // Route mode: this root has no current attestation yet.
 			}
 			if err != nil || scope == nil || !binding.ValidateNodeName(scope.Interface) {
 				return nil, ErrUnknown
