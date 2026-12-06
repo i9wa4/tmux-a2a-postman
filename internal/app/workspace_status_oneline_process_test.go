@@ -249,6 +249,24 @@ func TestStatusOnelineExactOutputMatrix(t *testing.T) {
 		t.Fatalf("detailed getter changed: %v %s", detailErr, detail)
 	}
 
+	// A saved node reason alone marks the line partial, even with complete
+	// coverage and no pane reason (the Status.Reason rule).
+	nodeReason := baseline
+	nodeReason.Sessions = append([]workspace.StatusSession(nil), baseline.Sessions...)
+	nodeReason.Sessions[0].Windows = append([]workspace.StatusWindow(nil), baseline.Sessions[0].Windows...)
+	nodeReason.Sessions[0].Windows[0].Panes = append([]workspace.StatusPane(nil), panes...)
+	reasoned := *panes[0].Status
+	reasoned.Reason = "native process identity changed"
+	nodeReason.Sessions[0].Windows[0].Panes[0].Status = &reasoned
+	write(nodeReason)
+	check("node reason only", "[0]🟢🟢 [partial]\n", false)
+
+	// A saved snapshot with no sessions is unavailable: `?` only, nonzero, silent.
+	empty := baseline
+	empty.Sessions = nil
+	write(empty)
+	check("no sessions", "?\n", true)
+
 	if err := os.WriteFile(path, []byte("{\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -333,4 +351,30 @@ func TestStatusOnelineUnconfiguredSessionsStayVisibleAndConfigIsNotRead(t *testi
 	if err != nil || line != "[0] [partial]\n" || diagnostic != "" {
 		t.Fatal(line, diagnostic, err)
 	}
+}
+
+// Only an unavailable cache is silent. A bad flag or malformed TMUX is a caller
+// error: the visible line stays `?`, but the error is reported on stderr.
+func TestStatusOnelineUsageAndEnvironmentErrorsAreNotSilent(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	run := func(label string, mutate func(*exec.Cmd), args ...string) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		command := f.child(ctx, "", append([]string{"get-status-oneline"}, args...)...)
+		if mutate != nil {
+			mutate(command)
+		}
+		var out, diagnostic bytes.Buffer
+		command.Stdout, command.Stderr = &out, &diagnostic
+		err := command.Run()
+		if err == nil || out.String() != "?\n" || diagnostic.Len() == 0 {
+			t.Fatalf("%s stdout=%q stderr=%q err=%v", label, out.String(), diagnostic.String(), err)
+		}
+	}
+	run("bad flag", nil, "--no-such-flag")
+	run("positional argument", nil, "extra")
+	run("malformed TMUX", func(command *exec.Cmd) {
+		command.Env = append(command.Env, "TMUX=not-a-socket")
+	}, "--config", f.config)
 }

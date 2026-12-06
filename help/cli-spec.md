@@ -190,8 +190,9 @@ sorted, including gaps/two-digit IDs, independently of session names. Colons
 separate included agent windows, with panes in physical top/left order.
 Ordinary panes have no glyph; their native session label remains visible.
 Missing/incompatible cache emits `?` as the only visible line and exits nonzero.
-The getter emits no stderr; saved coverage, pane and node reasons are available
-in `get-status` JSON.
+The getter emits no stderr for an unavailable cache; a bad flag or malformed
+TMUX still reports on stderr. Saved coverage, pane and node reasons are
+available in `get-status` JSON.
 
 Shape uses the shared node summary: unread or inbound work produces a square,
 including when outbound waits also exist; otherwise an outbound wait produces

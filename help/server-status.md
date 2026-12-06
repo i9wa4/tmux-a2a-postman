@@ -48,10 +48,13 @@ array position. Empty/non-agent sessions retain their native `[N]` label in the
 oneline display; windows with no agent status have no glyph.
 
 Missing, unsafe, malformed or incompatible cache gives an explicit unavailable
-JSON (or `?` for oneline), nonzero exit and stderr. A known PID mismatch is
-rejected. A valid stale document remains dated: readers cannot discover a
-restart with unknown PID, nor same-PID reuse, without a refresh. Operators must
-not treat cached visibility as current liveness or permission.
+JSON (or `?` for oneline) and a nonzero exit. The JSON getter also writes
+stderr; oneline writes none for an unavailable cache (reasons stay in
+`get-status` JSON), but a bad flag or malformed TMUX still reports on stderr. A
+known PID mismatch is rejected. A valid stale document remains dated: readers
+cannot discover a restart with unknown PID, nor same-PID reuse, without a
+refresh. Operators must not treat cached visibility as current liveness or
+permission.
 
 ## 2. Attribution and authority
 

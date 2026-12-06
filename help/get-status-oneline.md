@@ -50,7 +50,8 @@ Rows with saved agent status produce glyphs. Unbound, dead, linked, renamed or
 ambiguous role panes have unknown counts. Ordinary panes add no glyph; every
 saved native session still displays its [N], including sessions without agents.
 Missing/malformed/incompatible cache emits `?` as its only line and exits
-nonzero without stderr. Incomplete saved coverage, failed workspace attribution
+nonzero without stderr; a bad flag or malformed TMUX still reports on stderr.
+Incomplete saved coverage, failed workspace attribution
 or a saved node reason appends `[partial]` to the line. Saved coverage, pane and
 node reasons remain in `get-status` JSON. Unknown counts and stale activity
 remain visible as unknown glyphs; neither asserts health. Activity color is
