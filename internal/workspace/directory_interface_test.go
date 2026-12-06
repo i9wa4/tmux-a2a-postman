@@ -202,8 +202,13 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	}
 	record.Binding.PanePID = "999999"
 	write()
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil {
+	_, err = store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo")
+	if err == nil {
 		t.Fatal("stale parent pane provenance admitted")
+	}
+	// A pane with no current attestation is a new pane, not a dead owner (#1156).
+	if !errors.Is(err, ErrNotAttested) || !errors.Is(err, ErrUnknown) || !strings.Contains(err.Error(), "new pane, not attested yet") {
+		t.Fatal("unattested pane error does not name the condition or remedy", err)
 	}
 }
 
@@ -826,5 +831,37 @@ func TestDirectoryRouteRetainsRecoveryIdentityAfterStage(t *testing.T) {
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("recovery identity lacks durable artifact %s: %v", path, err)
 		}
+	}
+}
+
+// A restarted pane is a new process without attestation. The first send is
+// rejected as "not attested yet" (never delivered), and one side-effect-free
+// verified admission by that pane's owner makes the next send route (#1156).
+func TestDirectoryRouteRestartedPaneNeedsOnlyAttestation(t *testing.T) {
+	f := newTmuxFixture(t)
+	childRoot := filepath.Join(f.repo, "child")
+	if err := os.Mkdir(childRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	childPane := f.run(t, "new-session", "-d", "-s", "child", "-c", childRoot,
+		"-P", "-F", "#{pane_id}", "exec sleep 120")
+	f.run(t, "select-pane", "-t", childPane, "-T", "worker")
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	for _, pane := range []string{f.pane, childPane} {
+		registerDirectoryPane(t, store, adapter, pane)
+	}
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "worker", "~/repo/child"); err != nil {
+		t.Fatal("attested child was not routable", err)
+	}
+	f.run(t, "respawn-pane", "-k", "-t", childPane, "-c", childRoot, "exec sleep 120")
+	_, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "worker", "~/repo/child")
+	if !errors.Is(err, ErrNotAttested) || !strings.Contains(err.Error(), "new pane, not attested yet") {
+		t.Fatal("restarted unattested child was not reported as not attested", err)
+	}
+	registerDirectoryPane(t, store, adapter, childPane)
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "worker", "~/repo/child"); err != nil {
+		t.Fatal("attestation did not make restarted child routable", err)
 	}
 }

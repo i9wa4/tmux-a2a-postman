@@ -16,6 +16,9 @@ import (
 var (
 	ErrOwned   = errors.New("workspace has another live owner")
 	ErrUnknown = errors.New("workspace owner liveness is unknown")
+	// ErrNotAttested is an ErrUnknown for a live addressed pane that has not yet
+	// recorded its own configuration provenance. It still fails closed.
+	ErrNotAttested = fmt.Errorf("%w: new pane, not attested yet; the recipient pane has no current configuration attestation for its running process (run `tmux-a2a-postman pop` once in that pane, or start it with launch-agents)", ErrUnknown)
 )
 
 // CanonicalRoot resolves a verified native pane directory without consulting

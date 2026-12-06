@@ -168,6 +168,9 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 				formerAncestorWithoutLiveRole(saved, native) {
 				continue // An old registration cannot turn ordinary ancestor panes into an interface.
 			}
+			if errors.Is(err, errMissingConfigProvenance) {
+				return nil, ErrNotAttested // Route mode: this root has no current attestation yet.
+			}
 			if err != nil || scope == nil || !binding.ValidateNodeName(scope.Interface) {
 				return nil, ErrUnknown
 			}
