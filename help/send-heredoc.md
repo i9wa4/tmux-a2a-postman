@@ -1,13 +1,13 @@
 # send-heredoc — publish mail and attempt a bounded input notification
 
-Invoke this Postman control command directly for ordinary native mail and
+Invoke this PanePals control command directly for ordinary native mail and
 exact-ID replies to ordinary messages. Do not wrap it in `execute-heredoc`;
 shell commands still use that approval entry point. Execution requests use
 `approve-execution` or `decline-execution`; external inbound requests use
 `channel-report-heredoc`, following their archive guidance.
 
 ```sh
-tmux-a2a-postman send-heredoc --to worker <<'POSTMAN_BODY_7f4c39b2'
+panepals send-heredoc --to builder <<'POSTMAN_BODY_7f4c39b2'
 Literal Markdown, including $HOME and `code`.
 POSTMAN_BODY_7f4c39b2
 ```
@@ -66,5 +66,5 @@ ownership/geometry stop input. Notification input has a five-second budget;
 total post-commit work remains bounded to eight seconds. A separate bounded
 session snapshot never changes delivery success. Send does not wait for a reply.
 
-For the operating procedure, run `tmux-a2a-postman skill postman-send-message`
+For the operating procedure, run `panepals skill panepals-send-message`
 and read the matching references.

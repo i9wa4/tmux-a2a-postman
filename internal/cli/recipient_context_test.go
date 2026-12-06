@@ -10,10 +10,10 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	helpdata "github.com/i9wa4/tmux-a2a-postman/help"
+	helpdata "github.com/i9wa4/tmux-panepals/help"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestLocalTimestampShowsOffsetAcrossDateAndDSTBoundaries(t *testing.T) {
@@ -104,7 +104,7 @@ func TestDirectoryContactLabelsUseVerifiedDirectRelationship(t *testing.T) {
 }
 
 func TestExecutionContextShowsFixedDecisionActionsAndNoOrdinaryReply(t *testing.T) {
-	msg := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "worker", To: "approver", Kind: "execution-request", NeedsReply: true, GuidanceVersion: 1}
+	msg := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "builder", To: "approver", Kind: "execution-request", NeedsReply: true, GuidanceVersion: 3}
 	text := renderRecipientContext(config.RecipientPolicy{}, config.WorkspaceTopology{}, "/tmp/config 'quoted'.md", "session", msg)
 	for _, want := range []string{"approve-execution --config '", "decline-execution --config '", " --to " + msg.ID, "The requesting CLI waits"} {
 		if !strings.Contains(text, want) {
@@ -131,7 +131,7 @@ func TestBuiltinCommonKeepsTypedResponsesSeparateFromOrdinaryMail(t *testing.T) 
 		!strings.Contains(policy.Common, "external inbound requests use") {
 		t.Fatal("bundled common contract does not scope direct sends", policy.Common)
 	}
-	base := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "worker", To: "approver", NeedsReply: true, GuidanceVersion: 2}
+	base := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "builder", To: "approver", NeedsReply: true, GuidanceVersion: 3}
 	for _, tc := range []struct {
 		name     string
 		message  workspace.Message
@@ -160,7 +160,7 @@ func TestConfiguredFooterUsesFreshRequestTargetAfterOrdinaryReply(t *testing.T) 
 	const id = "m-0123456789abcdef0123456789abcdef"
 	path := "/tmp/postman config 'quoted'.md"
 	policy := config.RecipientPolicy{Footer: "Continue with {reply_command} {reply_arguments}."}
-	base := workspace.Message{ID: id, From: "peer", To: "worker", CreatedAt: "2026-01-01T00:00:00Z", GuidanceVersion: 2}
+	base := workspace.Message{ID: id, From: "peer", To: "builder", CreatedAt: "2026-01-01T00:00:00Z", GuidanceVersion: 3}
 	for _, tc := range []struct {
 		name string
 		msg  workspace.Message
@@ -191,7 +191,7 @@ func TestConfiguredFooterUsesFreshRequestTargetAfterOrdinaryReply(t *testing.T) 
 	request.InputRequestID = "ireq_0123456789abcdef0123456789abcdef"
 	rendered := renderRecipientContext(policy, config.WorkspaceTopology{}, path, "session", request)
 	footer := strings.Split(rendered, "### Configured guidance\n\n")[1]
-	if !strings.Contains(strings.Join(strings.Fields(footer), " "), "Continue with tmux-a2a-postman send-heredoc --config "+contextShellWord(path)+" --to "+id) {
+	if !strings.Contains(strings.Join(strings.Fields(footer), " "), "Continue with panepals send-heredoc --config "+contextShellWord(path)+" --to "+id) {
 		t.Fatal("configured footer lost original request exact reply", rendered)
 	}
 }
@@ -204,8 +204,8 @@ func TestRecipientContextHeadingHierarchyPreservesTemplateSubsections(t *testing
 		Catalog: "### Available Skills\n\n- `postman-usage`: mailbox handling\n",
 		Nodes:   map[string]config.RecipientRole{"approver": {Instructions: role}},
 	}
-	msg := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "worker", To: "approver", Kind: "execution-request", NeedsReply: true, GuidanceVersion: 1}
-	text := renderRecipientContext(policy, config.WorkspaceTopology{}, "/tmp/postman.md", "session", msg)
+	msg := workspace.Message{ID: "m-0123456789abcdef0123456789abcdef", From: "builder", To: "approver", Kind: "execution-request", NeedsReply: true, GuidanceVersion: 3}
+	text := renderRecipientContext(policy, config.WorkspaceTopology{}, "/tmp/panepals.md", "session", msg)
 	want := []string{"# Message", "## Recipient Instructions", "### Common contract", "#### Core contract", "##### Exceptions", "### Available Skills", "### approver instructions", "#### `role`", "#### Contract", "##### Decision", "## Delivery and Reply Guidance", "## Sender Message"}
 	headings := recipientHeadingLines(text)
 	assertRecipientHeadingHierarchy(t, headings)

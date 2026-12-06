@@ -14,7 +14,7 @@ Read the repository's own instructions first. Identify the issue or PR, exact
 repository and relevant discussion, and the intended base before editing or
 reviewing. Preserve the caller's checkout and native pane binding. Work in an
 isolated, verified checkout whose directory hierarchy is suitable for the
-configured Postman parent and child route. Git ancestry and directory
+configured PanePals parent and child route. Git ancestry and directory
 containment are separate facts.
 
 Read [worktrees](references/worktrees.md) when selecting or refreshing a branch

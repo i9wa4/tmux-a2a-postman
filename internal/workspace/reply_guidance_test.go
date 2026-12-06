@@ -28,6 +28,12 @@ func TestReplyGuidanceV2ChecksDelimiterWithoutChangingV1(t *testing.T) {
 		t.Fatal("external report guidance lacks collision check", external)
 	}
 	msg.External = nil
+	msg.GuidanceVersion = 3
+	newGuidance := ReplyGuidance(msg)
+	if !strings.Contains(newGuidance, "postman reply guidance v3") || !strings.Contains(newGuidance, "panepals send-heredoc") || strings.Contains(newGuidance, "tmux-a2a-postman send-heredoc") {
+		t.Fatal("PanePals guidance not versioned separately", newGuidance)
+	}
+	msg.External = nil
 	msg.NeedsReply = false
 	optional := OptionalReplyGuidance(msg)
 	if !strings.Contains(optional, "<<'"+marker+"'") || !strings.Contains(optional, "check that no complete line") {

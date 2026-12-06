@@ -21,7 +21,7 @@ role = os.environ["POSTMAN_SMOKE_ROLE"]
 session = os.environ["POSTMAN_TEAM_SESSION"]
 evidence = pathlib.Path(os.environ["POSTMAN_SMOKE_EVIDENCE"])
 work = pathlib.Path.cwd().resolve()
-config = os.environ["POSTMAN_CONFIG"]
+config = os.environ["PANEPALS_CONFIG"]
 config_args = ["--config", config] if config else []
 postman = os.environ["POSTMAN_BIN"]
 state_path = evidence / (role + ".state.json")
@@ -50,7 +50,7 @@ def digest(value):
 
 def save():
     atomic(state_path, json.dumps(state, indent=2))
-    if role == "orchestrator" and state.get("index"):
+    if role == "coordinator" and state.get("index"):
         index = pathlib.Path(state["index"])
         if not index.exists():
             raise RuntimeError("canonical scope index disappeared; no replacement")
@@ -136,7 +136,7 @@ def interface_scope(snapshot):
 
 def own_sent(wire_nonce):
     files = workspace_files(
-        pathlib.Path(os.environ["XDG_STATE_HOME"]) / "tmux-a2a-postman",
+        pathlib.Path(os.environ["XDG_STATE_HOME"]) / "panepals",
         "agents/" + role + "/sent/*.md",
     )
     found = []
@@ -203,8 +203,8 @@ def index_for_scope():
         ):
             raise RuntimeError("scope mismatch; do not silently replace canonical SSOT")
         return
-    # This file is fixture evidence, not a Postman task store or Logbook API.
-    path = evidence / "orchestrator.scope.md"
+    # This file is fixture evidence, not a PanePals task store or Logbook API.
+    path = evidence / "coordinator.scope.md"
     if path.exists():
         raise RuntimeError("unowned fixture scope evidence already exists")
     state["index"], state["scope_identity"] = str(path), identity
@@ -243,7 +243,7 @@ def maybe_review(task):
     task["status"] = "reviewing"
     save()
     send(
-        "guardian",
+        "review-lead",
         packet(task, "review", artifact=state["index"]),
         {"stage": "review", "root_id": task["root_id"]},
     )
@@ -253,11 +253,11 @@ def start_children(task, scope):
     task["scope"] = scope
     children = [row["session"] for row in scope["children"]]
     if not children:
-        task["children"]["local-worker"] = {"status": "waiting"}
+        task["children"]["local-builder"] = {"status": "waiting"}
         send(
-            "worker",
+            "builder",
             packet(task, "work"),
-            {"stage": "child", "root_id": task["root_id"], "child": "local-worker"},
+            {"stage": "child", "root_id": task["root_id"], "child": "local-builder"},
         )
     else:
         for child in children:
@@ -334,7 +334,7 @@ def handle(msg, body):
             # An old exact reply is history, never a fresh task/authorization.
             if role == "messenger" and body["kind"] == "result":
                 # The builtin fixture is root-only; Messenger is its relay,
-                # while orchestrator owns the interface scope.
+                # while coordinator owns the interface scope.
                 if not config or interface_scope(cli(["get-status"])).get("parent") is None:
                     state.setdefault("outcomes", {})[root_id] = {
                         "message": msg,
@@ -366,7 +366,7 @@ def handle(msg, body):
             task = state["tasks"][root_id]
             task["reviewed"] = body.get("verdict") == "approved"
             finish_task(task)
-        elif stage == "guardian":
+        elif stage == "review-lead":
             answer(pending["request_id"], body)
         elif stage == "question":
             if body.get("decision") is not True:
@@ -408,11 +408,11 @@ def handle(msg, body):
                 )
         else:
             send(
-                "orchestrator",
+                "coordinator",
                 body,
                 {"stage": "forward", "root_id": root_id, "request_id": msg["id"]},
             )
-    elif role == "orchestrator":
+    elif role == "coordinator":
         if body["kind"] == "task":
             index_for_scope()
             if root_id in state["tasks"]:
@@ -433,7 +433,7 @@ def handle(msg, body):
                     {"stage": "scope", "root_id": root_id},
                 )
             else:
-                # In the builtin team, orchestrator owns the interface scope.
+                # In the builtin team, coordinator owns the interface scope.
                 status = interface_scope(cli(["get-status"]))
                 start_children(task, {
                     "parent": status.get("parent"),
@@ -450,7 +450,7 @@ def handle(msg, body):
                 )
             else:
                 answer(msg["id"], packet(task, "decision", decision=True))
-    elif role == "worker" and body["kind"] == "work":
+    elif role == "builder" and body["kind"] == "work":
         if root_id in state["work"]:
             raise RuntimeError("a possibly executed source cannot be replayed")
         if body["goal"].get("inject_late"):
@@ -477,7 +477,7 @@ def handle(msg, body):
         state["work"][root_id] = {**body, "request_id": msg["id"], "phase": "question"}
         save()
         send(
-            "orchestrator",
+            "coordinator",
             packet(
                 body,
                 "question",
@@ -485,13 +485,13 @@ def handle(msg, body):
             ),
             {"stage": "question", "root_id": root_id},
         )
-    elif role == "guardian" and body["kind"] == "review":
+    elif role == "review-lead" and body["kind"] == "review":
         send(
-            "critic",
+            "review-peer",
             packet(body, "review", artifact=body["artifact"]),
-            {"stage": "guardian", "root_id": root_id, "request_id": msg["id"]},
+            {"stage": "review-lead", "root_id": root_id, "request_id": msg["id"]},
         )
-    elif role == "critic" and body["kind"] == "review":
+    elif role == "review-peer" and body["kind"] == "review":
         path = pathlib.Path(body["artifact"])
         full = path.read_text()
         data = json.loads(full.split("```json\n", 1)[1].split("\n```", 1)[0])

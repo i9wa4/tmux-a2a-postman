@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/cli"
+	"github.com/i9wa4/tmux-panepals/internal/cli"
 )
 
 func TestSplitCommand_RequiresExplicitSubcommand(t *testing.T) {
@@ -41,7 +41,7 @@ func TestPrintUsage_ShowsReducedPublicSurface(t *testing.T) {
 		t.Fatalf("usage should be the help overview SSOT\nusage:\n%s\nhelp:\n%s", got, helpOverview.String())
 	}
 	for _, want := range []string{
-		"Bare tmux-a2a-postman prints usage.",
+		"Bare panepals prints usage.",
 		"send-heredoc", "pop", "get-status", "execute-heredoc", "approve-execution", "decline-execution", "version",
 	} {
 		if !strings.Contains(got, want) {
@@ -53,7 +53,7 @@ func TestPrintUsage_ShowsReducedPublicSurface(t *testing.T) {
 			t.Fatalf("usage exposes hidden surface %q: %q", hidden, got)
 		}
 	}
-	if strings.Contains(got, "Start tmux-a2a-postman daemon (default)") {
+	if strings.Contains(got, "Start panepals daemon (default)") {
 		t.Fatalf("usage still claims start is the default: %q", got)
 	}
 	if strings.Contains(got, "--context-id") {

@@ -1,7 +1,7 @@
 # pop — claim one own unread message
 
 ```sh
-tmux-a2a-postman pop [--config <absolute-path>]
+panepals pop [--config <absolute-path>]
 ```
 
 No message ID, capture toggle or other positional argument is accepted.

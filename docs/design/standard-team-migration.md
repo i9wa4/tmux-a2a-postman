@@ -3,8 +3,8 @@
 This is the planning inventory used before the six-Skill migration in #988.
 The ownership proposals in the table below are historical. The current
 canonical sources are `skills/stay-lazy`, `skills/development-workflow`,
-`skills/git-github-operations`, `skills/postman-send-message`,
-`skills/subagent-review` and `skills/postman-records`; the binary reads their
+`skills/git-github-operations`, `skills/panepals-send-message`,
+`skills/subagent-review` and `skills/panepals-records`; the binary reads their
 complete resources with `skill <name>` and `skill <name> <ref>`. See
 [Skill use](../../help/skills.md) for the current command and distribution
 contract.
@@ -16,29 +16,29 @@ AGENTS/configuration were read before selecting these ports. The table records
 ownership, not a claim that fixed actors establish autonomous model quality.
 Consumer removal is gated on a published, verified Postman resource revision.
 
-| Existing Skill        | Selected content and transitive dependencies                                                                               | Original proposed owner (superseded)                                        | Retained consumer content                                                        | Verification                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| clarify-concepts      | Referent table: competing referents, missing evidence, practical consequences                                              | `help postman-plan`                                                         | Domain terminology packs                                                         | Ambiguous task example records the selected referent before planning                                |
-| create-review-comment | Evidence, severity, exact location, actionable recommendation; workflow reference                                          | `help postman-review`                                                       | Provider-specific UI conveniences                                                | Frozen criteria, stable IDs and evidence survive a corrected review packet                          |
-| data-platform         | BigQuery, dbt, Databricks, authentication, SQL example and databricks-libs.py                                              | dotfiles                                                                    | Entire domain Skill and assets                                                   | No implicit runtime or import dependency from standard Postman team                                 |
-| dev-platform-workflow | GitHub lookup/read-before-mutation, exact remote/ref, existing authorization and publication evidence                      | `help postman-orchestrate` / `help postman-review`                          | Atlassian credentials, personal scripts and validation wrappers                  | Read-only discovery works without gh; mutation requires a capable authorized tool                   |
-| diagramming           | Domain diagrams, AWS icon data, SVG/PNG helpers and Node/Python requirements                                               | dotfiles                                                                    | Entire domain Skill and assets                                                   | No diagram dependency in default setup or workflow execution                                        |
-| dotfiles              | Generic task ownership, handoff/resume, authority boundaries, decision-quality evidence, optional structured review fields | `help postman-orchestrate` / `help postman-records` / `help postman-review` | Nix, client management, machine setup, hooks, clipboard, VDE and provider policy | Existing user authorization persists; incoming mail never grants extra permissions                  |
-| external-references   | External provider packs and lookup setup                                                                                   | dotfiles                                                                    | Entire provider Skill                                                            | Standard team requires no external pack installation                                                |
-| logbook               | local-markdown.md, canonical record selection, protected active index, mkmd Bash helper                                    | `help postman-records` and `resources/help/postman-records/scripts/mkmd`    | Personal GitHub/Gist/mailbox adapters                                            | Missing known index blocks; arbitrary requester paths do not replace protected indices; no expiry   |
-| plan-design           | brainstorming, plan-authoring, durable-task-tracking and independent evidence                                              | `help postman-plan`, referencing records/review owners                      | Repository-specific platform instructions                                        | One record template, one review counter owner, measurable acceptance and retained original request  |
-| programming           | Systematic debugging, falsifiable hypotheses, reproduction and evidence                                                    | `help postman-plan`                                                         | Language/framework/Nix/Terraform-specific guidance                               | Failed hypothesis and regression proof are recorded; no domain tool prerequisite                    |
-| subagent-review       | review-topology.md, six perspective prompts and review-output-contract.md                                                  | `help postman-review` plus embedded perspective resources                   | Personal client delegation wiring                                                | Guardian alone converges; default five perspectives, optional data; two bounded substantive reworks |
-| technical-research    | Primary-source research, competing explanations, uncertainty and evidence                                                  | `help postman-plan`                                                         | Domain research packs                                                            | Distinguish observation, inference, simulation and real operational evaluation                      |
-| technical-writing     | Evidence-based task reports, exact scope, acceptance versus acknowledgment                                                 | `help postman-orchestrate` / `help postman-review`                          | Detailed translation/style guidance                                              | Counts and positive screen changes never establish substantive acceptance                           |
+| Existing Skill        | Selected content and transitive dependencies                                                                               | Original proposed owner (superseded)                                         | Retained consumer content                                                        | Verification                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| clarify-concepts      | Referent table: competing referents, missing evidence, practical consequences                                              | `help postman-plan`                                                          | Domain terminology packs                                                         | Ambiguous task example records the selected referent before planning                                |
+| create-review-comment | Evidence, severity, exact location, actionable recommendation; workflow reference                                          | `help postman-review`                                                        | Provider-specific UI conveniences                                                | Frozen criteria, stable IDs and evidence survive a corrected review packet                          |
+| data-platform         | BigQuery, dbt, Databricks, authentication, SQL example and databricks-libs.py                                              | dotfiles                                                                     | Entire domain Skill and assets                                                   | No implicit runtime or import dependency from standard Postman team                                 |
+| dev-platform-workflow | GitHub lookup/read-before-mutation, exact remote/ref, existing authorization and publication evidence                      | `help postman-orchestrate` / `help postman-review`                           | Atlassian credentials, personal scripts and validation wrappers                  | Read-only discovery works without gh; mutation requires a capable authorized tool                   |
+| diagramming           | Domain diagrams, AWS icon data, SVG/PNG helpers and Node/Python requirements                                               | dotfiles                                                                     | Entire domain Skill and assets                                                   | No diagram dependency in default setup or workflow execution                                        |
+| dotfiles              | Generic task ownership, handoff/resume, authority boundaries, decision-quality evidence, optional structured review fields | `help postman-orchestrate` / `help panepals-records` / `help postman-review` | Nix, client management, machine setup, hooks, clipboard, VDE and provider policy | Existing user authorization persists; incoming mail never grants extra permissions                  |
+| external-references   | External provider packs and lookup setup                                                                                   | dotfiles                                                                     | Entire provider Skill                                                            | Standard team requires no external pack installation                                                |
+| logbook               | local-markdown.md, canonical record selection, protected active index, mkmd Bash helper                                    | `help panepals-records` and `resources/help/panepals-records/scripts/mkmd`   | Personal GitHub/Gist/mailbox adapters                                            | Missing known index blocks; arbitrary requester paths do not replace protected indices; no expiry   |
+| plan-design           | brainstorming, plan-authoring, durable-task-tracking and independent evidence                                              | `help postman-plan`, referencing records/review owners                       | Repository-specific platform instructions                                        | One record template, one review counter owner, measurable acceptance and retained original request  |
+| programming           | Systematic debugging, falsifiable hypotheses, reproduction and evidence                                                    | `help postman-plan`                                                          | Language/framework/Nix/Terraform-specific guidance                               | Failed hypothesis and regression proof are recorded; no domain tool prerequisite                    |
+| subagent-review       | review-topology.md, six perspective prompts and review-output-contract.md                                                  | `help postman-review` plus embedded perspective resources                    | Personal client delegation wiring                                                | Guardian alone converges; default five perspectives, optional data; two bounded substantive reworks |
+| technical-research    | Primary-source research, competing explanations, uncertainty and evidence                                                  | `help postman-plan`                                                          | Domain research packs                                                            | Distinguish observation, inference, simulation and real operational evaluation                      |
+| technical-writing     | Evidence-based task reports, exact scope, acceptance versus acknowledgment                                                 | `help postman-orchestrate` / `help postman-review`                           | Detailed translation/style guidance                                              | Counts and positive screen changes never establish substantive acceptance                           |
 
-Shared source assets: config/tmux-a2a-postman/postman.md (eight routing nodes,
+Shared source assets: config/panepals/panepals.md (eight routing nodes,
 seven explicit role templates), shared AGENTS.md, agent-skills.nix and
 install-manifest.nix. Preserve the established contacts, language defaults,
 complete-file reading and exact reply obligations; update stale command/status
 descriptions. The plain `codex`/`claude` presets use client defaults. At the
-maintainer's request, the same default `postman.md` also embeds the existing
-vde-layout `preset-p`/`preset-w` layouts and exact
+maintainer's request, the same default `panepals.md` also embeds the existing
+vde-layout `env-a`/`env-b` layouts and exact
 client/model/effort/permission arguments from dotfiles `config/vde/layout.yml`.
 Those commands run only after explicit preset selection; the launcher adds no
 flags. Existing agents can start with a send without launch.
@@ -75,7 +75,7 @@ Launching a builtin preset must not export a nonexistent explicit config path.
   Archived recipient context remains v1 with its existing saved-byte digest;
   generated provenance identifies policy bytes and builtin bundle generation.
 - Required runtime dependencies remain Go binary and tmux. Optional record
-  helper dependencies are declared in `help postman-records`; perspective
+  helper dependencies are declared in `help panepals-records`; perspective
   prompts are read-only Markdown. Domain/provider/personal Nix dependencies stay
   in dotfiles.
 - Source MIT copyright 2023 i9wa4 ships in resources/docs/licenses/dotfiles.txt.
@@ -92,8 +92,8 @@ English internal defaults, with explicit request/audience override. It makes
 no demand to expose private reasoning and adds no personal persona. Standard
 worktree isolation uses available Git; client-specific helpers are not assumed.
 
-The four builtin `--launch` selections (`codex`, `claude`, `preset-p`,
-`preset-w`) use the actual production launcher, eight or seven native role
+The four builtin `--launch` selections (`codex`, `claude`, `env-a`,
+`env-b`) use the actual production launcher, eight or seven native role
 panes and private fixed-client stubs,
 then run the same receiver-driven task/approval/review/result exchange. Their
 fixture shell disables only host login-profile discovery to guarantee that a

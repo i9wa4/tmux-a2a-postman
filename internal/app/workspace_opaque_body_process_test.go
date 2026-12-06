@@ -20,7 +20,7 @@ func TestQuotedHeredocOpaqueBodyPreservesReviewerRouteAndArchiveBytes(t *testing
 		t.Fatal(err)
 	}
 	f.tmux("select-pane", "-t", f.peer, "-T", "reviewer")
-	const directive = "$postman-send-message to reviewer:"
+	const directive = "$panepals-send-message to reviewer:"
 	const prompt = directive + "\n$postman-recall\n/review\n"
 	body := prompt[len(directive):]
 	const wantSHA = "350d12599a23a02c113cc248fd793e9e36816116b37e8bf9a48b677e1a88e7a2"

@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 type mailOutput struct {
@@ -61,7 +61,7 @@ func finishMail(c *workspaceCommand, out *mailOutput, operationErr error) (retEr
 		out.Reason = operationErr.Error()
 	}
 	if out.Success && out.MarkdownPath != nil && *out.MarkdownPath != nil && out.Self.UnreadCount != nil && *out.Self.UnreadCount > 0 {
-		out.Instruction += fmt.Sprintf(" Remaining unread messages after this POP: %d (self.unread_count). After fully reading and handling this archive, run `tmux-a2a-postman pop` again without waiting for another notification. Continue only while the latest operation reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.", *out.Self.UnreadCount)
+		out.Instruction += fmt.Sprintf(" Remaining unread messages after this POP: %d (self.unread_count). After fully reading and handling this archive, run `panepals pop` again without waiting for another notification. Continue only while the latest operation reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.", *out.Self.UnreadCount)
 	}
 	outputSpan := trace.Start("result_output")
 	writeErr := json.NewEncoder(os.Stdout).Encode(out)
