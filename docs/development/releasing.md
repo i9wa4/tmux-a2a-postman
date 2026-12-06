@@ -10,14 +10,15 @@ or `gh skill publish dist/skills --dry-run`.
 
 ### 1.1. Pre-merge review and enforcement
 
-Before merging a release candidate PR, its orchestrator sends the exact head and
-base SHAs, acceptance criteria, checks, and open findings through the verified
-parent route for upper-session Guardian and independent Critic review. Hold the
-merge if either review is missing or has an unresolved material finding. Their
-reports are evidence for the human decision; they are not GitHub approving
-reviews. The candidate also needs an eligible independent GitHub approval and
-the required `ci` check on the exact PR head before merge. Recheck both after a
-new push. A passing check or a review of an earlier head does not carry forward.
+Before merging a release candidate PR, send the exact head and base SHAs,
+acceptance criteria, checks and open findings through the verified parent route
+for Guardian and independent Critic review. The roles and routing are defined in
+[config/postman.md](../../config/postman.md). Hold the merge if either review is
+missing or has an unresolved material finding. Their reports are evidence for
+the human decision; they are not GitHub approving reviews. The candidate also
+needs an eligible independent GitHub approval and the required `ci` check on the
+exact PR head before merge. Recheck both after a new push. A passing check or a
+review of an earlier head does not carry forward.
 
 This repository's current `main` ruleset does **not** yet enforce that approval:
 its required approving review count is zero, code-owner review has no
@@ -41,7 +42,10 @@ credentials need an effective separately approved control for those historical
 refs. Do not infer safety from branch currency, an earlier PR-head check, or a
 documentation change.
 
+### 1.2. Release steps
+
 1. Merge the reviewed PR into main after the safeguards above are effective.
+
 2. Run local pre-release checks:
 
    ```bash
@@ -51,9 +55,12 @@ documentation change.
    nix develop .#cd --command goreleaser check
    ```
 
-3. From the reviewed release commit, create and push only its annotated tag
-   (must match `v[0-9]*`). Confirm `HEAD` and the freshly fetched
-   `FETCH_HEAD` both match that commit before tagging:
+3. **Held while the
+   [#1112](https://github.com/i9wa4/tmux-a2a-postman/issues/1112) hold is
+   active: do not run this step.** When the hold is lifted, from the reviewed
+   release commit, create and push only its annotated tag (must match
+   `v[0-9]*`). Confirm `HEAD` and the freshly fetched `FETCH_HEAD` both match
+   that commit before tagging:
 
    ```bash
    git fetch origin main &&
@@ -63,6 +70,7 @@ documentation change.
    ```
 
 4. GitHub Actions validates the skills with `nix run '.#skill-check'`
+
 5. GoReleaser creates the GitHub Release and uploads binary archives and
    checksums
 
@@ -87,8 +95,11 @@ tag ruleset for `v*` with:
 
 - `Restrict updates`: enabled
 - `Restrict deletions`: enabled
-- `Restrict creations`: disabled unless tag creators are explicitly listed as
-  bypass actors
+- `Restrict creations`: enabled while the
+  [#1112](https://github.com/i9wa4/tmux-a2a-postman/issues/1112) hold in section
+  1.1 is active, so that only a separately approved control can create tags.
+  After the hold is lifted, disabled unless tag creators are explicitly listed
+  as bypass actors
 
 ## 4. Manual Release Trigger
 

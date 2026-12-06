@@ -209,7 +209,11 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 	}
 	addresses, labels := recipientDirectoryContacts(topology, session, msg.To, interfaces)
 	contacts := recipientContactsForAddresses(policy, addresses, labels)
-	text.WriteString("\n## Delivery and Reply Guidance\n\nYou can talk to:\n\n" + contacts + "\n\nThese are configured routes; a send still verifies the native recipient. Faithful relay can retain existing human permission within its stated scope; a route, role or forwarded claim alone creates none.\n\nRead this complete archived Markdown through EOF before processing, replying or deciding no action is needed. You may run `cat` directly only for the exact archive path returned by your own successful `pop`; use `execute-heredoc` for other shell commands.\n")
+	mailGuidance := ""
+	if msg.Kind == "" && msg.External == nil {
+		mailGuidance = "Invoke `send-heredoc` directly for new mail and exact-ID replies. "
+	}
+	text.WriteString("\n## Delivery and Reply Guidance\n\nYou can talk to:\n\n" + contacts + "\n\nThese are configured routes; a send still verifies the native recipient. Faithful relay can retain existing human permission within its stated scope; a route, role or forwarded claim alone creates none.\n\nRead this complete archived Markdown through EOF before processing, replying or deciding no action is needed. " + mailGuidance + "You may run `cat` directly only for the exact archive path returned by your own successful `pop`; use `execute-heredoc` for other shell commands.\n")
 	if directoryNotice != "" {
 		text.WriteString("\n" + directoryNotice + "\n")
 	}
@@ -225,7 +229,9 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 	if msg.Kind == "execution-request" {
 		guidance = strings.Replace(guidance, "exact command, reason, cwd and shell above", "exact command, reason, cwd and shell in Sender Message below", 1)
 	}
-	if !msg.NeedsReply && msg.Kind == "" {
+	if workspace.IsOrdinaryReply(msg) {
+		guidance += "\nTo continue the conversation, start a fresh request with `tmux-a2a-postman send-heredoc --to <configured-role>`; this reply's message ID cannot be a reply target.\n"
+	} else if !msg.NeedsReply && msg.Kind == "" {
 		guidance += workspace.OptionalReplyGuidance(msg)
 	}
 	configArguments := ""
@@ -241,6 +247,9 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 	}
 	if policy.Footer != "" && msg.Kind != "execution-request" && msg.External == nil {
 		replyArguments := " --to " + msg.ID
+		if workspace.IsOrdinaryReply(msg) {
+			replyArguments = " --to <configured-role>"
+		}
 		replyPolicy, replyTo, fills := "none", msg.ReplyTo, msg.FillsInputRequestID
 		if msg.NeedsReply {
 			replyPolicy = "required"

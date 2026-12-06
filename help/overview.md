@@ -12,7 +12,7 @@ execute-heredoc    Run source in an initialized shell after needed approval
 approve-execution  Approve one own POP'd execution request, with a reason
 decline-execution  Decline one own POP'd execution request, with a reason
 help [topic [ref]] Read embedded Markdown commands and workflows
-skill <name> [ref] Read a complete embedded Skill or reference
+skill [<name> [ref]] Browse embedded Skills or read an entry/reference
 resources          Explicitly materialize the offline helper bundle
 version            Print build version JSON
 ```

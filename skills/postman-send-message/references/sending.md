@@ -5,6 +5,7 @@
 1. Resolve the sender and intended recipient against the current workspace,
    verified binding, configured edges, and return route. A footer is a hint;
    it does not authorize a route or override a role contract.
+
 2. Use quoted heredoc stdin; keep Markdown headings and literal body text.
    Before constructing the shell command, choose a fresh delimiter and verify
    that no complete line of the body equals it. Quote that same delimiter at
@@ -27,11 +28,15 @@
 
    The marker above is illustrative. Replace it with a fresh value checked
    against the actual body before sending.
+
 3. Address a configured node for a new request; every new request requires a
-   reply. Address your actual POP'd message ID to reply. The tool recovers its
+   reply. Address your actual POP'd request ID to reply. The tool recovers its
    exact correlation and authorized return route; never copy another request's
    ID because its text looks similar. The generated archive footer shows the
-   exact command. A reply does not open another reply obligation.
+   exact command. A reply does not open another reply obligation. Do not address
+   an ordinary reply's message ID; to continue, start a fresh request to a
+   configured role.
+
 4. Combine IDs only when they are all your claimed mail from the same sender
    and return route, and one response actually resolves all of them. Otherwise
    reply separately. Consult installed help for syntax and limits.

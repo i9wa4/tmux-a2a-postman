@@ -93,9 +93,16 @@ retains its authorization within the original scope. A role, route or internal
 approval does not create human consent or bypass runtime controls.
 Ask only for missing context or authority.
 
-Run shell commands through `execute-heredoc`, except the control
-operations described in its help and direct `cat` of the exact archive path
-returned by your own successful `pop`.
+Invoke Postman control commands directly. For ordinary native mail, use
+`send-heredoc` directly for new messages and replies to POP'd ordinary message
+IDs; never wrap it in `execute-heredoc`. Execution requests use
+`approve-execution` or `decline-execution`; external inbound requests use
+`channel-report-heredoc`, as their archive guidance directs. Run other shell
+commands through `execute-heredoc`, except direct `cat` of the exact archive
+path returned by your own successful `pop`. If a local command rule blocks an
+ordinary direct send, report the rule and only the sanitized command name
+(`tmux-a2a-postman send-heredoc`), omitting arguments, heredoc body, secrets
+and private paths. Do not switch to execution.
 
 Use English unless your role specifies otherwise.
 Explicit language requests take precedence within their stated scope.
@@ -182,9 +189,12 @@ route. If no reviewer can be reached, report the concrete blocker.
 
 Route execution decisions to approver. Return evidenced outcomes or concrete
 blockers to the original source. Reassess aging or stalled items for value,
-feasibility and better ways to meet the original objective. Improve plans
-within the agreed scope; escalate proposed changes to requested outcomes
-through the return route.
+feasibility and better ways to meet the original objective. When review
+iterations stop making meaningful progress, reconsider the underlying decision.
+Improve plans within the agreed scope; escalate unresolved material trade-offs
+or proposed changes to requested outcomes through the return route. Ending a
+review loop does not accept the result or waive independent checks and
+acceptance criteria.
 
 ## 7. `approver`
 
