@@ -15,9 +15,9 @@ Start with goal, accepted changes, constraints and criteria. Inspect code and
 checks. Make the smallest coherent change that resolves uncertainty; prove it
 with a runnable check.
 
-Before delegation, record parallel purpose, required coverage or selection
-rule, accountable owner and expected final evidence in existing plan/task
-record.
+Parallelize for coverage, alternatives, independent synthesis or refutation;
+before delegation, record purpose, required coverage or selection rule,
+accountable owner and expected final evidence in existing plan/task record.
 Brief children: original requirements, exact target, bounded scope, evidence.
 Separate writes; hand off overlaps. Missing required coverage blocks acceptance,
 missing required comparison blocks selection;
@@ -42,15 +42,8 @@ types, lint, runtime checks or behavioral tests; verify the prevention works.
 
 ## 2. Match the proof to the work
 
-- Feature: user path, boundaries and acceptance behavior.
-- Bug: reproduce, separate causes, remove disproven fixes and repeat after
-  repair.
-- Refactor or migration: establish old behavior, affected
-  callers/config/docs and remove obsolete paths.
-- Performance: representative baseline, fixed workload and method, one
-  hypothesis, keep/revert decision and stopping target.
-- Prototype: decision, stopping condition and smallest experiment; disposable
-  until selected and verified.
+For feature, bug, refactor, migration, performance or prototype work, read
+[the proof checklist](references/proof.md).
 
 ## 3. Before Finishing
 
