@@ -935,11 +935,18 @@ func TestDirectoryViewReportsTimeoutPerPeer(t *testing.T) {
 	t.Setenv("POSTMAN_REAL_TMUX", realTmux)
 	t.Setenv("POSTMAN_TEST_SLOW", ids["c2"])
 	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	scans := 0
+	store.onRegistrationScan = func() { scans++ }
 	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer cancel()
 	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
 	if err != nil {
 		t.Fatal("a slow peer wiped the whole view", err)
+	}
+	// Several groups are left after the deadline (c2, c3 and the never-registered
+	// c4), yet the registration state is read at most once for all of them.
+	if scans != 1 {
+		t.Fatalf("post-deadline registration scans: got %d want exactly 1", scans)
 	}
 	listed := map[string]bool{}
 	for _, candidate := range view.Interfaces {

@@ -30,6 +30,8 @@ type Runtime interface {
 type Store struct {
 	StateRoot     string
 	beforePublish func() error
+	// onRegistrationScan lets a test count post-deadline registration scans.
+	onRegistrationScan func()
 }
 
 type workspaceRecord struct {

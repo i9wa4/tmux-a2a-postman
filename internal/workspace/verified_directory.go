@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -165,6 +166,8 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 	var childFrontier []string
 	parentFrontier := ""
 	var unverified []DirectoryPeerStatus
+	var registered map[string]bool
+	var registeredErr error
 	// markUnverified records a nearby peer that cannot be verified, only for the
 	// advisory view. It applies the same frontier a verified peer would, so a
 	// blocked intermediate still hides deeper descendants.
@@ -206,11 +209,14 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 				continue
 			}
 			if degrade && ctx.Err() != nil {
-				// Registration is read from files, so check it without the expired
-				// deadline: a never-registered pane group is not a peer to report.
-				_, _, _, regErr := s.readStatusAttribution(context.WithoutCancel(ctx), root,
-					Owner{Server: origin.Caller.Owner.Server, Incarnation: origin.Caller.Owner.Incarnation, Session: sessionID}, native)
-				if errors.Is(regErr, errUnregisteredWorkspace) {
+				// After the deadline no per-peer work remains: one directory listing
+				// of the state root (read at most once) tells which roots were ever
+				// registered, and everything else is an in-memory lookup. A group that
+				// was never registered is not a peer to report.
+				if registered == nil {
+					registered, registeredErr = s.registeredWorkspaceNames()
+				}
+				if name, nameErr := Name(root); registeredErr == nil && nameErr == nil && !registered[name] {
 					continue
 				}
 				if markUnverified(sessionID, root, DirectoryPeerTimeout, "", ctx.Err()) {
@@ -373,4 +379,48 @@ func (s Store) VerifiedDirectoryViewFrom(ctx context.Context, source NamedRuntim
 		return DirectoryView{}, err
 	}
 	return s.VerifiedDirectoryView(ctx, source.tmux, source.role)
+}
+
+// registeredWorkspaceNames lists the workspace directories under the state
+// root in one bounded read, with the same root safety checks as an attribution
+// read. It performs no per-workspace file access.
+func (s Store) registeredWorkspaceNames() (map[string]bool, error) {
+	if s.onRegistrationScan != nil {
+		s.onRegistrationScan()
+	}
+	names := map[string]bool{}
+	info, err := os.Lstat(s.StateRoot)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return names, nil
+		}
+		return nil, err
+	}
+	if !stateRootInfo(info) {
+		return nil, ErrUnknown
+	}
+	base, err := os.OpenRoot(s.StateRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = base.Close() }()
+	opened, err := base.Stat(".")
+	if err != nil || !os.SameFile(info, opened) {
+		return nil, ErrUnknown
+	}
+	dir, err := base.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = dir.Close() }()
+	entries, err := dir.ReadDir(-1)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			names[entry.Name()] = true
+		}
+	}
+	return names, nil
 }
