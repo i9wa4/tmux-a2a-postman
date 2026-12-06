@@ -16,8 +16,9 @@ checks. Make the smallest coherent change that resolves uncertainty; prove it
 with a runnable check.
 
 Parallelize for coverage, alternatives, independent synthesis or refutation;
-before delegation, record purpose, required coverage or selection rule,
-accountable owner and expected final evidence in existing plan/task record.
+before delegation, record parallel purpose, required coverage or selection
+rule, accountable owner and expected final evidence in existing plan/task
+record.
 Brief children: original requirements, exact target, bounded scope, evidence.
 Separate writes; hand off overlaps. Missing required coverage blocks acceptance,
 missing required comparison blocks selection;
