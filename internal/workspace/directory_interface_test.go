@@ -909,6 +909,14 @@ func TestDirectoryViewReportsTimeoutPerPeer(t *testing.T) {
 		f.run(t, "select-pane", "-t", panes[name], "-T", "worker")
 		ids[name] = f.run(t, "display-message", "-p", "-t", name, "#{session_id}")
 	}
+	// A pane that was never registered is not a peer, even after the deadline.
+	plainRoot := filepath.Join(f.repo, "c4")
+	if err := os.Mkdir(plainRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	plainPane := f.run(t, "new-session", "-d", "-s", "plain", "-c", plainRoot,
+		"-P", "-F", "#{pane_id}", "exec sleep 120")
+	f.run(t, "select-pane", "-t", plainPane, "-T", "shell")
 	adapter := directoryConfiguredAdapter(t, f)
 	store := Store{StateRoot: filepath.Join(f.home, "state")}
 	registerDirectoryPane(t, store, adapter, f.pane)
@@ -947,7 +955,162 @@ func TestDirectoryViewReportsTimeoutPerPeer(t *testing.T) {
 		}
 		timedOut[peer.Root] = true
 	}
+	if timedOut["~/repo/c4"] {
+		t.Fatal("a never-registered pane group was reported as a timeout", view.Unverified)
+	}
 	if !timedOut["~/repo/c2"] || !timedOut["~/repo/c3"] {
 		t.Fatalf("slow and later peers were not reported as timeouts: %+v", view.Unverified)
+	}
+}
+
+// viewChild starts a registered child interface under the fixture repository.
+func viewChild(t *testing.T, f tmuxFixture, adapter Tmux, store Store, name, rel string) (root, pane string) {
+	t.Helper()
+	root = filepath.Join(f.repo, filepath.FromSlash(rel))
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	pane = f.run(t, "new-session", "-d", "-s", name, "-c", root,
+		"-P", "-F", "#{pane_id}", "exec sleep 120")
+	f.run(t, "select-pane", "-t", pane, "-T", "worker")
+	registerDirectoryPane(t, store, adapter, pane)
+	return root, pane
+}
+
+func unverifiedPeer(view DirectoryView, root string) (DirectoryPeerStatus, bool) {
+	for _, peer := range view.Unverified {
+		if peer.Root == root {
+			return peer, true
+		}
+	}
+	return DirectoryPeerStatus{}, false
+}
+
+// A child whose registration is stale (its team exited) is shown as unverified
+// and still hides its subtree: a live grandchild is not offered as a route (#1080).
+func TestDirectoryViewStaleChildStillHidesLiveGrandchild(t *testing.T) {
+	f := newTmuxFixture(t)
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	childRoot, _ := viewChild(t, f, adapter, store, "child", "c")
+	viewChild(t, f, adapter, store, "grandchild", "c/g")
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil || len(view.Unverified) != 0 {
+		t.Fatalf("registered tree: %+v %v", view, err)
+	}
+	// The child team exits; an ordinary shell now runs in its directory.
+	f.run(t, "kill-session", "-t", "child")
+	f.run(t, "new-session", "-d", "-s", "ordinary", "-c", childRoot, "exec sleep 120")
+	f.run(t, "select-pane", "-t", "ordinary", "-T", "shell")
+	view, err = store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal("a stale child wiped the view", err)
+	}
+	peer, ok := unverifiedPeer(view, "~/repo/c")
+	if !ok || peer.Relation != "child" || peer.Reason != "registration stale" {
+		t.Fatalf("stale child not shown as unverified: %+v", view.Unverified)
+	}
+	for _, candidate := range view.Interfaces {
+		if candidate.Session == "grandchild" {
+			t.Fatal("grandchild below a stale child was offered as a route")
+		}
+	}
+	if _, ok := unverifiedPeer(view, "~/repo/c/g"); ok {
+		t.Fatal("grandchild below an unverified child was listed")
+	}
+}
+
+func TestDirectoryViewReportsAmbiguousRoleAndUnverifiableRegistration(t *testing.T) {
+	f := newTmuxFixture(t)
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	ambiguousRoot, ambiguousPane := viewChild(t, f, adapter, store, "ambiguous", "a")
+	tamperedRoot, tamperedPane := viewChild(t, f, adapter, store, "tampered", "t")
+	viewChild(t, f, adapter, store, "good", "g")
+	// A second pane takes the interface role after registration.
+	extra := f.run(t, "split-window", "-d", "-t", ambiguousPane, "-c", ambiguousRoot, "-P", "-F", "#{pane_id}", "exec sleep 120")
+	f.run(t, "select-pane", "-t", extra, "-T", "worker")
+	canonical, err := CanonicalRoot(tamperedRoot, f.home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, err := Name(canonical)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(store.StateRoot, name, "runtime", "status-config-p"+strings.TrimPrefix(tamperedPane, "%")+".json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var record map[string]any
+	if err := json.Unmarshal(raw, &record); err != nil {
+		t.Fatal(err)
+	}
+	record["fingerprint"] = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+	if raw, err = json.Marshal(record); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal("unverifiable peers wiped the view", err)
+	}
+	if peer, ok := unverifiedPeer(view, "~/repo/a"); !ok || peer.Reason != "more than one pane holds the interface role" {
+		t.Fatalf("ambiguous role not reported: %+v", view.Unverified)
+	}
+	if peer, ok := unverifiedPeer(view, "~/repo/t"); !ok || peer.State != DirectoryPeerUnknown || peer.Reason != "registration cannot be verified" {
+		t.Fatalf("unverifiable registration not reported: %+v", view.Unverified)
+	}
+	listed := map[string]bool{}
+	for _, candidate := range view.Interfaces {
+		listed[candidate.Session] = true
+	}
+	if !listed["good"] || !listed["one"] || listed["ambiguous"] || listed["tampered"] {
+		t.Fatalf("verified peers were not kept exactly: %v", listed)
+	}
+}
+
+func TestDirectoryViewReportsPaneSnapshotFailurePerPeer(t *testing.T) {
+	f := newTmuxFixture(t)
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	_, brokenPane := viewChild(t, f, adapter, store, "broken", "b")
+	viewChild(t, f, adapter, store, "good", "g")
+	realTmux, err := exec.LookPath("tmux")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shimDir := t.TempDir()
+	// Only calls that name the broken pane fail: enumeration and the other peers
+	// are unaffected, so this isolates the per-peer pane identity check.
+	script := "#!/bin/sh\ncase \"$*\" in *\" $POSTMAN_TEST_FAIL \"*|*\" $POSTMAN_TEST_FAIL\") exit 1;; esac\nexec \"$POSTMAN_REAL_TMUX\" \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shimDir, "tmux"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POSTMAN_REAL_TMUX", realTmux)
+	t.Setenv("POSTMAN_TEST_FAIL", brokenPane)
+	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal("one peer's pane failure wiped the view", err)
+	}
+	if peer, ok := unverifiedPeer(view, "~/repo/b"); !ok || peer.State != DirectoryPeerUnknown || peer.Reason != "pane identity cannot be verified" {
+		t.Fatalf("pane identity failure not reported: %+v", view.Unverified)
+	}
+	listed := map[string]bool{}
+	for _, candidate := range view.Interfaces {
+		listed[candidate.Session] = true
+	}
+	if !listed["good"] || listed["broken"] {
+		t.Fatalf("verified peers were not kept exactly: %v", listed)
 	}
 }

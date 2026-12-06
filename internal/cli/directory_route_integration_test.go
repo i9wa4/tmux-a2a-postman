@@ -106,7 +106,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 		}
 		if body == "exact alpha reply with beta unknown\n" &&
 			(!strings.Contains(string(archive), "Unverified contacts (not usable routes") ||
-				!strings.Contains(string(archive), "child beta at ~/parent/beta: liveness unknown") ||
+				!strings.Contains(string(archive), "child beta at ` ~/parent/beta `: liveness unknown") ||
 				strings.Contains(string(archive), "Parent and child contacts are unavailable") ||
 				strings.Contains(string(archive), "beta:orchestrator (child)")) {
 			// Per-peer degradation (#1080): the verified contacts stay listed and the

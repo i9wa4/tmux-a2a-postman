@@ -175,7 +175,7 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 		if name == "" {
 			name = "(unnamed session)"
 		}
-		fmt.Fprintf(&text, "- %s %s at %s: %s", peer.Relation, name, peer.Root, peer.State)
+		fmt.Fprintf(&text, "- %s %s at %s: %s", peer.Relation, name, contactCodeSpan(peer.Root), peer.State)
 		if peer.Reason != "" && peer.Reason != string(peer.State) {
 			fmt.Fprintf(&text, " (%s)", peer.Reason)
 		}
@@ -183,6 +183,37 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 	}
 	text.WriteString("Contacts below an unverified contact are not listed.")
 	return text.String()
+}
+
+// contactCodeSpan renders an untrusted native path as a Markdown code span.
+// Control characters and bidirectional controls are escaped, and the fence is
+// longer than any backtick run in the text, so the path cannot add structure.
+func contactCodeSpan(value string) string {
+	var text strings.Builder
+	for _, r := range value {
+		switch {
+		case r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) ||
+			r == 0x061c || r == 0x200e || r == 0x200f ||
+			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069):
+			fmt.Fprintf(&text, "\\u{%04X}", r)
+		default:
+			text.WriteRune(r)
+		}
+	}
+	escaped := text.String()
+	longest, run := 0, 0
+	for _, r := range escaped {
+		if r == '`' {
+			run++
+			if run > longest {
+				longest = run
+			}
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("`", longest+1)
+	return fence + " " + escaped + " " + fence
 }
 
 func contextShellWord(value string) string {

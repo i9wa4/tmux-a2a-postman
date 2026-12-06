@@ -205,8 +205,17 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 			if blocked {
 				continue
 			}
-			if degrade && ctx.Err() != nil && markUnverified(sessionID, root, DirectoryPeerTimeout, "", ctx.Err()) {
-				continue
+			if degrade && ctx.Err() != nil {
+				// Registration is read from files, so check it without the expired
+				// deadline: a never-registered pane group is not a peer to report.
+				_, _, _, regErr := s.readStatusAttribution(context.WithoutCancel(ctx), root,
+					Owner{Server: origin.Caller.Owner.Server, Incarnation: origin.Caller.Owner.Incarnation, Session: sessionID}, native)
+				if errors.Is(regErr, errUnregisteredWorkspace) {
+					continue
+				}
+				if markUnverified(sessionID, root, DirectoryPeerTimeout, "", ctx.Err()) {
+					continue
+				}
 			}
 		}
 		role := sourceRole
@@ -223,10 +232,6 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 				}
 				continue // An ordinary pane without registration is not an interface.
 			}
-			if targetRoot == "" && degrade && err != nil && !errors.Is(err, errMissingConfigProvenance) &&
-				formerAncestorWithoutLiveRole(saved, native) {
-				continue // A registration left by an exited team is not a configured peer.
-			}
 			if targetRoot == "" && errors.Is(err, errMissingConfigProvenance) {
 				if liveSavedRole(saved, native) && markUnverified(sessionID, root, DirectoryPeerNotAttested, "new pane, not attested yet", nil) {
 					continue
@@ -241,6 +246,11 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 			if targetRoot == "" && root == "~" && err != nil && directoryContains(root, origin.Root) &&
 				formerAncestorWithoutLiveRole(saved, native) {
 				continue // An old registration cannot turn ordinary ancestor panes into an interface.
+			}
+			if degrade && err != nil && !errors.Is(err, errMissingConfigProvenance) &&
+				formerAncestorWithoutLiveRole(saved, native) &&
+				markUnverified(sessionID, root, DirectoryPeerUnknown, "registration stale", nil) {
+				continue // Shown as unverified, with the same frontier as any other unverified peer.
 			}
 			if err != nil || scope == nil || !binding.ValidateNodeName(scope.Interface) {
 				if markUnverified(sessionID, root, DirectoryPeerUnknown, "registration cannot be verified", err) {
