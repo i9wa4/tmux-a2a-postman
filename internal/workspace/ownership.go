@@ -32,6 +32,10 @@ type Store struct {
 	beforePublish func() error
 	// onRegistrationScan lets a test count post-deadline registration scans.
 	onRegistrationScan func()
+	// afterAttribution lets a test replace the result of one peer's saved
+	// attribution read, for example with a deadline error. It is nil outside
+	// tests and changes nothing when unset.
+	afterAttribution func(root string, err error) error
 }
 
 type workspaceRecord struct {

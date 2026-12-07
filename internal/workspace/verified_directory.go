@@ -232,6 +232,9 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 			var roles []string
 			saved, scope, roles, err = s.readStatusAttribution(ctx, root,
 				Owner{Server: origin.Caller.Owner.Server, Incarnation: origin.Caller.Owner.Incarnation, Session: sessionID}, native)
+			if s.afterAttribution != nil {
+				err = s.afterAttribution(root, err)
+			}
 			if errors.Is(err, errUnregisteredWorkspace) {
 				if root == targetRoot {
 					return DirectoryView{}, ErrUnknown // An addressed interface must be registered.

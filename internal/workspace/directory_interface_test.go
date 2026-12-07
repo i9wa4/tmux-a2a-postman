@@ -1029,6 +1029,44 @@ func TestDirectoryViewStaleChildStillHidesLiveGrandchild(t *testing.T) {
 	}
 }
 
+// A former-ancestor peer whose verification hits a deadline is reported as a
+// timeout, not as "registration stale": the real cause must reach the report.
+func TestDirectoryViewStaleChildDeadlineReadsAsTimeout(t *testing.T) {
+	f := newTmuxFixture(t)
+	ctx := context.Background()
+	adapter := directoryConfiguredAdapter(t, f)
+	store := Store{StateRoot: filepath.Join(f.home, "state")}
+	registerDirectoryPane(t, store, adapter, f.pane)
+	childRoot, _ := viewChild(t, f, adapter, store, "child", "c")
+	f.run(t, "kill-session", "-t", "child")
+	f.run(t, "new-session", "-d", "-s", "ordinary", "-c", childRoot, "exec sleep 120")
+	f.run(t, "select-pane", "-t", "ordinary", "-T", "shell")
+
+	// Without the hook the same state is the stale registration of the test above.
+	view, err := store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if peer, ok := unverifiedPeer(view, "~/repo/c"); !ok || peer.Reason != "registration stale" {
+		t.Fatalf("baseline is not a stale registration: %+v", view.Unverified)
+	}
+
+	store.afterAttribution = func(root string, err error) error {
+		if root == "~/repo/c" && err != nil {
+			return context.DeadlineExceeded
+		}
+		return err
+	}
+	view, err = store.VerifiedDirectoryView(ctx, adapter, "worker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	peer, ok := unverifiedPeer(view, "~/repo/c")
+	if !ok || peer.State != DirectoryPeerTimeout || peer.Reason != "timed out while verifying this peer" || peer.Relation != "child" {
+		t.Fatalf("deadline on a stale peer = %+v, want timeout", view.Unverified)
+	}
+}
+
 func TestDirectoryViewReportsAmbiguousRoleAndUnverifiableRegistration(t *testing.T) {
 	f := newTmuxFixture(t)
 	ctx := context.Background()
