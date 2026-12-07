@@ -126,9 +126,9 @@ func loadSkillCatalog(markdownPath, skillPath string) ([]skillCatalogEntry, stri
 		entry, err := parseSkillCatalogEntry(skillFile)
 		if err != nil {
 			// A single unparseable SKILL.md must not abort the whole catalog —
-			// and with it the entire postman.md config load (issue #612). Warn
+			// and with it the entire panepals.md config load (issue #612). Warn
 			// and skip just this skill so edges/nodes still load.
-			log.Printf("postman: WARNING: skipping skill %s: %v\n", dirEntry.Name(), err)
+			log.Printf("panepals: WARNING: skipping skill %s: %v\n", dirEntry.Name(), err)
 			continue
 		}
 		if entry.Name == "" {

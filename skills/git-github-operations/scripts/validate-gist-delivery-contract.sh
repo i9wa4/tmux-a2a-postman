@@ -266,7 +266,7 @@ ARTIFACTS_GIST_RG_MODE=real assert_success public-url-nix-store-path run_verifie
 printf '%s\n' 'docs/nix/store/reference.md' >"$source_file"
 ARTIFACTS_GIST_RG_MODE=real assert_success repository-relative-nix-store-path run_verifier_fixture
 
-printf '%s\n' 'tmux-a2a-postman is a public project name' >"$source_file"
+printf '%s\n' 'panepals is a public project name' >"$source_file"
 ARTIFACTS_GIST_RG_MODE=real assert_success public-product-name run_verifier_fixture
 
 echo "gist delivery contract: OK"

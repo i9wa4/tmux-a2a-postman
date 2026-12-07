@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // RunWorkspaceHeartbeat sends one durable, reply-required request through the
@@ -53,7 +53,7 @@ func RunWorkspaceHeartbeat(args []string) (retErr error) {
 		body = c.topology.HeartbeatBody
 	}
 	if body == "" {
-		return errors.New("heartbeat default body is absent from selected postman.md")
+		return errors.New("heartbeat default body is absent from selected panepals.md")
 	}
 	to := c.topology.InterfaceNode
 	if to == "" || !c.permits(to) || to == c.caller.Caller.Role {
@@ -110,7 +110,7 @@ func RunScheduleNext(args []string) error {
 		return err
 	}
 	if topology.HeartbeatEvery == "" {
-		return errors.New("heartbeat interval is absent from selected postman.md")
+		return errors.New("heartbeat interval is absent from selected panepals.md")
 	}
 	every, err := time.ParseDuration(topology.HeartbeatEvery)
 	if err != nil || every < minimumDaemonInterval {

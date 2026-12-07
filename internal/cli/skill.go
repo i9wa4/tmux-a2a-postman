@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/helpdocs"
+	"github.com/i9wa4/tmux-panepals/internal/helpdocs"
 )
 
 // RunSkill reads only embedded content; it needs no workspace or configuration.
@@ -23,7 +23,7 @@ func WriteSkill(out io.Writer, args []string) error {
 		return err
 	}
 	if len(args) > 2 {
-		return fmt.Errorf("usage: tmux-a2a-postman skill [<name> [reference]]")
+		return fmt.Errorf("usage: panepals skill [<name> [reference]]")
 	}
 	data, err := helpdocs.ReadSkill(args[0], args[1:]...)
 	if err != nil {

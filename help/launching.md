@@ -9,7 +9,7 @@ loop.
 
 ## 1. Configuration and preview
 
-The default `postman.md` contains startup commands in its YAML `presets`,
+The default `panepals.md` contains startup commands in its YAML `presets`,
 alongside routing edges and Markdown cooperation policy in the same file. Each
 preset has ordered `columns`, each containing top-to-bottom `panes`. An agent
 pane has an existing `role` and explicit shell `command`. A title-only pane has
@@ -21,9 +21,9 @@ roles, titles or commands are rejected. Commands are not rendered into
 recipient policy or evaluated by config readers.
 
 ```sh
-tmux-a2a-postman launch-agents --list
-tmux-a2a-postman launch-agents dev --dry-run
-tmux-a2a-postman launch-agents preset-p \
+panepals launch-agents --list
+panepals launch-agents dev --dry-run
+panepals launch-agents env-a \
   --socket /absolute/private/tmux.sock --cwd /absolute/team-directory --dry-run
 ```
 
@@ -46,9 +46,9 @@ Without `--cwd`, the invocation directory is used. It must resolve below
 `HOME` and is the exact cwd for every new pane; its canonical HOME-relative
 root identifies the workspace.
 
-The consoles inherit **`TMUX_A2A_POSTMAN_CONFIG`**, the absolute selected config
+The consoles inherit **`PANEPALS_CONFIG`**, the absolute selected config
 path. Operational CLI selection is explicit `--config`, then that inherited
-variable, then `$XDG_CONFIG_HOME/tmux-a2a-postman/postman.md` (or the HOME
+variable, then `$XDG_CONFIG_HOME/panepals/panepals.md` (or the HOME
 default). The existing server's global environment is unchanged. A child command
 that clears its environment must preserve the variable or pass `--config`
 itself. Both status getters remain cache-only and ignore config selection.
@@ -60,7 +60,7 @@ and interactive initialization runs, including aliases and functions defined
 there. A title-only pane starts `shell -il` with no declared command.
 First-prompt-only hooks and a running shell's private state are not reproduced.
 For environment loading that needs a prompt hook, declare an explicit command,
-for example `direnv exec . codex`; Postman never approves `.envrc` itself.
+for example `direnv exec . codex`; PanePals never approves `.envrc` itself.
 Client/model/permission arguments are the exact declared preset commands. The
 launcher adds no credentials or provider flags.
 
@@ -102,31 +102,31 @@ reading, correlated replies, and execution approval. Additional tests cover
 quoting, non-default config continuity, concurrent setup, native collisions,
 cancellation, lost creation responses, and partial starts without replay. They
 use no model credentials or live user sessions. See
-[contributor checks](https://github.com/i9wa4/tmux-a2a-postman/blob/main/docs/development/contributing.md).
+[contributor checks](https://github.com/i9wa4/tmux-panepals/blob/main/docs/development/contributing.md).
 
-For filesystem references, explicitly run `tmux-a2a-postman resources` once
-and use the returned absolute directory as `postman_resources`. See
-`tmux-a2a-postman help resources` for offline prerequisites and integrity.
+For filesystem references, explicitly run `panepals resources` once
+and use the returned absolute directory as `panepals_resources`. See
+`panepals help resources` for offline prerequisites and integrity.
 
 ## 5. Builtin presets
 
 When no automatic user configuration exists, `launch-agents --list` lists three
-presets from the embedded default `postman.md`:
+presets from the embedded default `panepals.md`:
 
 - `dev`: the original two equal-width columns, with a focused `editor` shell
   on the left and one `agent` role on the right. Only the right pane runs the
   original explicit Codex command. `editor` is a native title, not a message
   recipient.
-- `preset-p`: the existing vde-layout Codex team in two columns of four and
+- `env-a`: the existing vde-layout Codex team in two columns of four and
   three roles.
-- `preset-w`: the same seven-role layout with the existing mixed Codex/Claude
+- `env-b`: the same seven-role layout with the existing mixed Codex/Claude
   command mapping.
 
-The original VDE `dev` uses `current-window`; Postman creates a new window in
+The original VDE `dev` uses `current-window`; PanePals creates a new window in
 the verified invoking session, or a dedicated session outside tmux. It never
 rewrites an arbitrary existing window. The seven-role presets preserve their
 original model, effort and permission arguments. Preview with `--dry-run` to
 inspect the exact declared commands. All presets are in that one default file;
-no separate preset configuration is needed. A custom `postman.md` remains a
+no separate preset configuration is needed. A custom `panepals.md` remains a
 complete replacement. See `help config` to inspect/export the default and
-`skill postman-send-message` for first contact.
+`skill panepals-send-message` for first contact.

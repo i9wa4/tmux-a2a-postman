@@ -1,4 +1,4 @@
-# heartbeat [--config <absolute-postman.md>]
+# heartbeat [--config <absolute-panepals.md>]
 
 Send one reply-required request to the selected workspace's verified
 `interface_node`. A manual quoted heredoc supplies the exact UTF-8 body.

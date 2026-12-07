@@ -6,13 +6,13 @@ URL can read them.
 
 For AI/agent-facing working memory kept locally (for example, a handoff memo
 to resume tomorrow's work), use
-`tmux-a2a-postman skill postman-records` instead. A Gist is
+`panepals skill panepals-records` instead. A Gist is
 also not claude.ai's rendered Artifact/canvas feature.
 
 Use this reference for an authorized Gist delivery. Existing scoped
 authorization applies. A request for human-readable Markdown alone does not
 request publication. `MKMD_ARTIFACT` below may point to any existing reviewed
-file; creating a Postman task record is not a prerequisite.
+file; creating a PanePals task record is not a prerequisite.
 
 ## 1. Approval And Source
 
@@ -46,7 +46,7 @@ copy; do not overwrite unrelated material.
 Verify with the executable operator path before handing off the URL:
 
 ```sh
-export POSTMAN_GIT_SKILL_ROOT="$(tmux-a2a-postman resources)/skills/git-github-operations"
+export POSTMAN_GIT_SKILL_ROOT="$(panepals resources)/skills/git-github-operations"
 export MKMD_ARTIFACT=/absolute/path/to/local-artifact.md
 export GIST_ID=<gist-id>
 export GIST_OWNER=<owner>
@@ -58,7 +58,7 @@ export GIST_EXPECTED_FILES="$GIST_FILENAME"
 
 Required result:
 
-- `POSTMAN_GIT_SKILL_ROOT` is set to the extracted Postman Skill resource
+- `POSTMAN_GIT_SKILL_ROOT` is set to the extracted PanePals Skill resource
   directory, so the verifier is reachable from any target repository or current
   working directory;
 - the verifier exits nonzero unless the API reports `public=false`;
@@ -91,7 +91,7 @@ issues, PRs, commits, reviews, or logs without separate approval.
 
 ## 4. Contract Validator
 
-Run the Postman-owned contract check after editing this reference:
+Run the PanePals-owned contract check after editing this reference:
 
 ```sh
 "$POSTMAN_GIT_SKILL_ROOT/scripts/validate-gist-delivery-contract.sh"

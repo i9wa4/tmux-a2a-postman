@@ -24,7 +24,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--postman", required=True)
 parser.add_argument("--postman-md", type=pathlib.Path,
                     help="read an optional consumer policy into the private fixture")
-parser.add_argument("--launch", choices=["preset-p", "preset-w"], help="start a seven-role builtin preset using private fixed-client stubs")
+parser.add_argument("--launch", choices=["env-a", "env-b"], help="start a seven-role builtin preset using private fixed-client stubs")
 parser.add_argument("--builtin", action="store_true", help="exercise the absent-user-config standard root team")
 parser.add_argument("--skill-root", type=pathlib.Path, action="append", default=[],
                     help="explicit metadata source for optional consumer skills")
@@ -50,9 +50,9 @@ if args.builtin and (args.case != "root" or args.postman_md or args.skill_root):
 repo = pathlib.Path(__file__).resolve().parents[2]
 terminal = repo / "scripts/validation/recursive_team/terminal.py"
 template = (args.postman_md or repo / "testdata/config/recursive.md").resolve()
-roles = ["messenger", "orchestrator", "worker", "approver", "guardian", "critic"]
+roles = ["messenger", "coordinator", "builder", "approver", "review-lead", "review-peer"]
 if args.launch:
-    roles += ["worker-alt"]
+    roles += ["builder-alt"]
 postman = str(pathlib.Path(args.postman).resolve())
 skill_roots = [path.resolve() for path in args.skill_root] + [repo / "skills"]
 
@@ -100,7 +100,7 @@ def run_case(case):
             }) + '\n{"hint":'
         )
     # Copy only explicitly selected source metadata into this owned HOME.
-    # The default policy and skills are entirely Postman-owned.
+    # The default policy and skills are entirely PanePals-owned.
     catalog = home / ".codex/skills"
     if not args.builtin:
         catalog.mkdir(parents=True, mode=0o700)
@@ -119,7 +119,7 @@ def run_case(case):
     socket = str(root / "s")
     parents = case_tree(case)
     active = [name for name in parents if name != "team-missing"]
-    config, tree_file = root / "postman.md", root / "tree.json"
+    config, tree_file = root / "panepals.md", root / "tree.json"
     tree_file.write_text(
         json.dumps(
             {
@@ -145,8 +145,7 @@ def run_case(case):
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
         "POSTMAN_BIN": postman,
-        "POSTMAN_CONFIG": "" if args.builtin else str(config),
-        "TMUX_A2A_POSTMAN_CONFIG": "",
+        "PANEPALS_CONFIG": "" if args.builtin else str(config),
         "POSTMAN_BUILTIN_POLICY": "",
         "POSTMAN_SMOKE_CASE": "recursive-team",
         "POSTMAN_TEAM_DIRECTORY": "1" if len(active) > 1 else "0",
@@ -157,7 +156,7 @@ def run_case(case):
     config_args = [] if args.builtin else ["--config", str(config)]
     if args.builtin:
         resources = subprocess.check_output([postman, "resources"], env=env, text=True, timeout=10).strip()
-        env["POSTMAN_BUILTIN_POLICY"] = str(pathlib.Path(resources) / "config/postman.md")
+        env["POSTMAN_BUILTIN_POLICY"] = str(pathlib.Path(resources) / "config/panepals.md")
     panes, commands, nonces, roots = {}, {}, {}, {}
     report = {
         "case": case,
@@ -199,7 +198,7 @@ def run_case(case):
                 )
                 submitted += sum(
                     json.loads(line)["text"].count(
-                        "You've got mail. Run `tmux-a2a-postman pop`"
+                        "You've got mail. Run `panepals pop`"
                     )
                     for line in path.read_text().splitlines()
                 )
@@ -257,7 +256,7 @@ def run_case(case):
             "goal_sha256": digest(goal),
         }
         result = subprocess.run(
-            [postman, "send-heredoc", *config_args, "--to", "orchestrator"],
+            [postman, "send-heredoc", *config_args, "--to", "coordinator"],
             check=False,
             input=json.dumps(body),
             text=True,
@@ -273,7 +272,7 @@ def run_case(case):
             )
         matches = []
         for path in workspace_files(
-            root / "state" / "tmux-a2a-postman", "agents/messenger/sent/*.md"
+            root / "state" / "panepals", "agents/messenger/sent/*.md"
         ):
             msg = read_archive(path)
             try:
@@ -293,7 +292,7 @@ def run_case(case):
     def scope_indexes():
         result = {}
         for session in active:
-            path = evidence / session / "orchestrator.state.json"
+            path = evidence / session / "coordinator.state.json"
             if path.exists():
                 item = json.loads(path.read_text())
                 if item.get("index"):
@@ -312,7 +311,7 @@ def run_case(case):
                 return False
             try:
                 inputs = [json.loads(line) for line in path.read_text().splitlines()]
-                submitted = sum(item["text"].count("You've got mail. Run `tmux-a2a-postman pop`") for item in inputs)
+                submitted = sum(item["text"].count("You've got mail. Run `panepals pop`") for item in inputs)
                 completed = len(actions.read_text().splitlines())
                 current = json.loads(progress.read_text())
             except json.JSONDecodeError:
@@ -448,7 +447,7 @@ def run_case(case):
                                  + " --noprofile --norc \"$@\"\n")
                 shell.chmod(0o700)
                 tmux("set-option", "-g", "default-shell", str(shell))
-                tmux("set-environment", "-g", "TMUX_A2A_POSTMAN_CONFIG", "/stale/server/postman.md")
+                tmux("set-environment", "-g", "PANEPALS_CONFIG", "/stale/server/panepals.md")
                 tmux("set-environment", "-g", "XDG_CONFIG_HOME", "/stale/server/xdg")
                 launched = subprocess.run(
                     [postman, "launch-agents", args.launch, "--socket", socket,
@@ -525,7 +524,7 @@ def run_case(case):
         tmux("kill-session", "-t", "numbering-gap")
         native = tmux("display-message", "-p", "-t", "team-root:", "#{session_id}")
         label = "[" + native[1:] + "]"
-        state = pathlib.Path(env["XDG_STATE_HOME"]) / "tmux-a2a-postman"
+        state = pathlib.Path(env["XDG_STATE_HOME"]) / "panepals"
         existed = state.exists()
         status_env = {**env, "TMUX": socket + ",0,0"}
         cold = subprocess.run([postman, "get-status-oneline"], env=status_env,
@@ -546,7 +545,7 @@ def run_case(case):
             env=status_env, text=True, capture_output=True, check=True, timeout=5,
         )
         if label == "[0]" or not overview.stdout.startswith(label):
-            raise RuntimeError("Postman overview lost its native session ID")
+            raise RuntimeError("PanePals overview lost its native session ID")
         if not existed and (
             any(char not in "[]0123456789?: \n" for char in overview.stdout)
             or any(path.name != "%status" for path in state.iterdir())
@@ -558,7 +557,7 @@ def run_case(case):
 
         # Initial negative sends exercise the actual parser/route admission.
         # The controller never supplies a recipient POP, read, reply or decision.
-        probes = [("team-root", "worker", "critic")]
+        probes = [("team-root", "builder", "review-peer")]
         if case == "missing":
             probes += [("team-root", "messenger", "team-missing:messenger")]
         if len(active) > 2:
@@ -601,7 +600,7 @@ def run_case(case):
                 ],
                 "acceptance": [
                     "leaf command decided by local approver",
-                    "guardian/critic route",
+                    "review-lead/review-peer route",
                     "child evidence retained",
                 ],
             }
@@ -629,7 +628,7 @@ def run_case(case):
             wait_for("terminal tools complete before planned restart", actors_finished)
             mark("restart_started")
             leaf = active[-1]
-            for role in ["messenger", "orchestrator", "worker"]:
+            for role in ["messenger", "coordinator", "builder"]:
                 ready = evidence / leaf / (role + ".ready.json")
                 ready.unlink()
                 tmux(
@@ -661,7 +660,7 @@ def run_case(case):
             if scope_indexes() != indexes_before:
                 raise RuntimeError("restart replaced a canonical index")
             worker_state = json.loads(
-                (evidence / leaf / "worker.state.json").read_text()
+                (evidence / leaf / "builder.state.json").read_text()
             )
             if not worker_state.get("late_replies"):
                 raise RuntimeError("late-response control was not exercised")
