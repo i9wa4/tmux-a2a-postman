@@ -40,9 +40,16 @@ without one cannot be detected here.
 
 - `observed`: both endpoints are attributed and have a live status row in this
   snapshot. Observed is not verified and never authorizes a send; routes are
-  verified only at send time.
+  verified only at send time. When coverage is partial (`complete=false`), a
+  session that was not captured can sit between two sessions that look
+  directly linked, so an `observed` link and the `parent`/`children` lists
+  can be incomplete or wrong; read the coverage line first.
 - `unknown`: attribution or a live row is missing; the reason says why.
 - `ambiguous`: the snapshot cannot select one answer; the reason says why.
+
+Each session row carries a `state` from the same words (`observed`,
+`unknown` or `ambiguous`) for how that session's own interface was attributed;
+its `reason` says why when it is not `observed`.
 
 ## 3. Output
 

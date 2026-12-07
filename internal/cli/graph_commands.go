@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
@@ -73,17 +74,25 @@ func runGraph(w io.Writer, args []string, read func() (workspace.ServerStatus, e
 	return err
 }
 
-// safeText escapes control characters, so names or reasons read from saved
-// status cannot inject terminal escape sequences into text output.
+// safeText escapes control characters, invalid bytes and invisible format
+// characters, so names or reasons read from saved status cannot inject
+// terminal escape sequences, reorder text with bidirectional controls or split
+// a line with a line or paragraph separator.
 func safeText(s string) string {
 	var b strings.Builder
-	for _, r := range s {
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
 		switch {
-		case r == utf8.RuneError, r < 0x20, r == 0x7f, r >= 0x80 && r < 0xa0:
+		case r == utf8.RuneError && size == 1:
+			fmt.Fprintf(&b, "\\x%02x", s[i]) // An invalid byte keeps its own value.
+		case r < 0x20, r == 0x7f, r >= 0x80 && r < 0xa0:
 			fmt.Fprintf(&b, "\\x%02x", r&0xff)
+		case unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp):
+			fmt.Fprintf(&b, "\\u{%04X}", r)
 		default:
 			b.WriteRune(r)
 		}
+		i += size
 	}
 	return b.String()
 }

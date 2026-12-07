@@ -76,6 +76,26 @@ func TestRenderTeamGraphEscapesControlCharacters(t *testing.T) {
 	}
 }
 
+func TestSafeTextEscapesBidiSeparatorsAndInvalidBytes(t *testing.T) {
+	// A right-to-left override, line and paragraph separators and zero-width
+	// characters can reorder, split or hide a session name; an invalid byte
+	// must keep its own value rather than print as U+FFFD's low byte.
+	got := safeText("a" + string(rune(0x202e)) + "b" + string(rune(0x2028)) + "c" + string(rune(0x2029)) + "d" + string(rune(0x200b)) + "e\xfdf")
+	for _, bad := range []rune{0x202e, 0x2028, 0x2029, 0x200b} {
+		if strings.ContainsRune(got, bad) {
+			t.Fatalf("raw character U+%04X survived: %q", bad, got)
+		}
+	}
+	for _, want := range []string{"\\u{202E}", "\\u{2028}", "\\u{2029}", "\\u{200B}", "e\\xfdf"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("escape %q missing: %q", want, got)
+		}
+	}
+	if safeText("Zoë-東京_1") != "Zoë-東京_1" {
+		t.Fatal("ordinary names must pass through unchanged")
+	}
+}
+
 func TestRunGraphJSONAndTextWriters(t *testing.T) {
 	status := workspace.ServerStatus{AsOf: "2026-12-06T09:00:00Z", Server: workspace.StatusServer{PID: 42}, Coverage: workspace.StatusCoverage{Complete: true, Enumerated: 1}}
 	read := func() (workspace.ServerStatus, error) { return status, nil }
