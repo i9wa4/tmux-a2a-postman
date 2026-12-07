@@ -20,7 +20,7 @@ func TestStdinHasDataReturnsForOpenSilentPipe(t *testing.T) {
 	if err != nil || got {
 		t.Fatalf("silent open pipe = (%v, %v), want (false, nil)", got, err)
 	}
-	if elapsed := time.Since(start); elapsed > 10*time.Second {
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
 		t.Fatalf("probe blocked for %v", elapsed)
 	}
 }

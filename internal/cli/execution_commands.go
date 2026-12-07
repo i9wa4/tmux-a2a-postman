@@ -242,10 +242,10 @@ func runExecutionDecision(args []string, approve bool) (retErr error) {
 	if err != nil || !isReply || len(ids) != 1 || f.fs.NArg() != 0 || strings.TrimSpace(*reason) == "" {
 		return errors.New(name + " requires --to <one POP'd execution request ID> and --reason")
 	}
-	ctx, cancel := context.WithTimeout(diagnostic.With(context.Background(), trace), 10*time.Second)
-	defer cancel()
+	// Probe before the command deadline starts, so a silent pipe never spends
+	// the budget used by the admission and decision steps below.
 	if !defaultStdinIsTerminal(os.Stdin) {
-		hasData, err := stdinHasData(ctx, os.Stdin, stdinProbeWait)
+		hasData, err := stdinHasData(context.Background(), os.Stdin, stdinProbeWait)
 		if err != nil {
 			return err
 		}
@@ -253,6 +253,8 @@ func runExecutionDecision(args []string, approve bool) (retErr error) {
 			return errors.New(name + " does not accept stdin; use --reason")
 		}
 	}
+	ctx, cancel := context.WithTimeout(diagnostic.With(context.Background(), trace), 10*time.Second)
+	defer cancel()
 	opened, err := openWorkspaceCommand(ctx, path)
 	if err != nil {
 		return err
