@@ -17,6 +17,10 @@ instructions, and configured contacts. Contacts are possible routes, not proof
 that peers are live or that a send is authorized. The output contains no sender,
 message ID, reply target, approval or task. It does not restore a conversation.
 
+The caller's identity is the native pane environment (`TMUX` and `TMUX_PANE`).
+An unset, malformed, nonexistent or foreign-server pane is refused with no
+output and no saved state. The view grants no authority and is not secret.
+
 This is a read-only Markdown command: it does not create a mailbox, claim mail,
 send a notification, launch agents or change saved state. To start a
 conversation with another configured agent, use the existing

@@ -119,7 +119,9 @@ After opening the agent terminal, start with one of these prompts:
 > role and operating instructions, then work on this request: [your task].
 
 The team path starts with a real send; the lone-agent path reads
-`tmux-a2a-postman get-instructions` without creating mail. See the
+`tmux-a2a-postman get-instructions` without creating mail. Without the Skill
+installed, ask the agent to run `tmux-a2a-postman get-instructions` in its own
+pane and read all of its Markdown output. See the
 [first-exchange guide](help/quickstart.md) for complete steps.
 
 Start with the [builtin standard team](config/postman.md) and

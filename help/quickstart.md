@@ -21,8 +21,9 @@ For one agent in a configured tmux pane, use:
 > Use the postman-start Skill to retrieve and read your own Postman role and
 > operating instructions, then work on this request: [your task].
 
-The Skill calls `tmux-a2a-postman get-instructions`. Read all of its Markdown
-output before work. The command can also check the current role after context
+The Skill calls `tmux-a2a-postman get-instructions`. Without the Skill, ask the
+agent to run that command in its own pane. Read all of its Markdown output
+before work. The command can also check the current role after context
 compaction; it does not restore the earlier conversation or create a task.
 See `tmux-a2a-postman help get-instructions` for the exact contract.
 
