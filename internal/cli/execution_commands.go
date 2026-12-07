@@ -192,6 +192,36 @@ func RunWorkspaceExecuteHeredoc(args []string) (retErr error) {
 func RunWorkspaceApproveExecution(args []string) error { return runExecutionDecision(args, true) }
 func RunWorkspaceDeclineExecution(args []string) error { return runExecutionDecision(args, false) }
 
+// stdinProbeWait bounds how long a decision command waits for piped stdin to
+// show a byte. Real piped input is readable at once; an open pipe that stays
+// silent is treated as empty so the command never blocks on it.
+const stdinProbeWait = time.Second
+
+// stdinHasData reports whether r yields at least one byte within wait or until
+// ctx ends. A read that is still pending then is abandoned (its goroutine ends
+// with the process) and r counts as empty.
+func stdinHasData(ctx context.Context, r io.Reader, wait time.Duration) (bool, error) {
+	type result struct {
+		n   int
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		data, err := io.ReadAll(io.LimitReader(r, 1))
+		done <- result{len(data), err}
+	}()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case res := <-done:
+		return res.n > 0, res.err
+	case <-timer.C:
+		return false, nil
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+}
+
 func runExecutionDecision(args []string, approve bool) (retErr error) {
 	name := "decline-execution"
 	if approve {
@@ -215,11 +245,11 @@ func runExecutionDecision(args []string, approve bool) (retErr error) {
 	ctx, cancel := context.WithTimeout(diagnostic.With(context.Background(), trace), 10*time.Second)
 	defer cancel()
 	if !defaultStdinIsTerminal(os.Stdin) {
-		data, err := io.ReadAll(io.LimitReader(os.Stdin, 1))
+		hasData, err := stdinHasData(ctx, os.Stdin, stdinProbeWait)
 		if err != nil {
 			return err
 		}
-		if len(data) > 0 {
+		if hasData {
 			return errors.New(name + " does not accept stdin; use --reason")
 		}
 	}
