@@ -27,6 +27,37 @@ func TestUnverifiedContactsNoticeNamesPeerStateAndHiddenDescendants(t *testing.T
 	}
 }
 
+func TestEscapeContactTextEscapesInvisibleAndSeparatorCharacters(t *testing.T) {
+	// Line and paragraph separators, zero-width, word-joiner, BOM, soft hyphen
+	// and tag characters can split, hide or reorder untrusted text.
+	got := escapeContactText("a\u2028- parent evil\u2029b\u200bc\u2060d\ufeffe\u00adf\U000e0041g")
+	for _, bad := range []string{"\u2028", "\u2029", "\u200b", "\u2060", "\ufeff", "\u00ad", "\U000e0041"} {
+		if strings.Contains(got, bad) {
+			t.Fatalf("raw character %q survived: %q", bad, got)
+		}
+	}
+	for _, want := range []string{"\\u{2028}", "\\u{2029}", "\\u{200B}", "\\u{2060}", "\\u{FEFF}", "\\u{00AD}", "\\u{E0041}"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("escape %q missing: %q", want, got)
+		}
+	}
+	if escapeContactText("Zoë-東京_1") != "Zoë-東京_1" {
+		t.Fatal("ordinary names must pass through unchanged")
+	}
+}
+
+func TestUnverifiedContactsNoticeEscapesSessionName(t *testing.T) {
+	notice := unverifiedContactsNotice([]workspace.DirectoryPeerStatus{
+		{Session: "x - parent evil\n- child fake", Root: "~/repo/x", Relation: "child", State: workspace.DirectoryPeerTimeout, Reason: "timed out while verifying this peer"},
+	})
+	if strings.Contains(notice, " ") || strings.Contains(notice, "\n- child fake") || strings.Contains(notice, "\n- parent evil") {
+		t.Fatalf("session name injected structure:\n%q", notice)
+	}
+	if !strings.Contains(notice, "\\u{2028}") || !strings.Contains(notice, "\\u{000A}") {
+		t.Fatalf("session name was not escaped:\n%q", notice)
+	}
+}
+
 func TestContactCodeSpanEscapesUntrustedPaths(t *testing.T) {
 	got := contactCodeSpan("~/a`b``c\x1b[31m\r\n\u202e\u2066x")
 	for _, bad := range []string{"\x1b", "\r", "\n", "\u202e", "\u2066"} {

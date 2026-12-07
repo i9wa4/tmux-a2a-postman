@@ -255,7 +255,7 @@ func (s Store) verifiedDirectoryInterfaces(ctx context.Context, t Tmux, sourceRo
 			}
 			if degrade && err != nil && !errors.Is(err, errMissingConfigProvenance) &&
 				formerAncestorWithoutLiveRole(saved, native) &&
-				markUnverified(sessionID, root, DirectoryPeerUnknown, "registration stale", nil) {
+				markUnverified(sessionID, root, DirectoryPeerUnknown, "registration stale", err) {
 				continue // Shown as unverified, with the same frontier as any other unverified peer.
 			}
 			if err != nil || scope == nil || !binding.ValidateNodeName(scope.Interface) {

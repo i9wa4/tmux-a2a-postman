@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/i9wa4/tmux-a2a-postman/internal/displaytime"
 
@@ -173,7 +174,7 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 	var text strings.Builder
 	text.WriteString("Unverified contacts (not usable routes; a send still verifies the native recipient):\n")
 	for _, peer := range peers {
-		name := peer.Session
+		name := escapeContactText(peer.Session)
 		if name == "" {
 			name = "(unnamed session)"
 		}
@@ -187,22 +188,28 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 	return text.String()
 }
 
+// escapeContactText escapes characters that could reorder, hide or split
+// untrusted text: C0/C1 controls, every Unicode format character (bidi
+// controls, zero-width and soft-hyphen characters, tag characters), and line
+// and paragraph separators.
+func escapeContactText(value string) string {
+	var text strings.Builder
+	for _, r := range value {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) ||
+			unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
+			fmt.Fprintf(&text, "\\u{%04X}", r)
+			continue
+		}
+		text.WriteRune(r)
+	}
+	return text.String()
+}
+
 // contactCodeSpan renders an untrusted native path as a Markdown code span.
 // Control characters and bidirectional controls are escaped, and the fence is
 // longer than any backtick run in the text, so the path cannot add structure.
 func contactCodeSpan(value string) string {
-	var text strings.Builder
-	for _, r := range value {
-		switch {
-		case r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) ||
-			r == 0x061c || r == 0x200e || r == 0x200f ||
-			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069):
-			fmt.Fprintf(&text, "\\u{%04X}", r)
-		default:
-			text.WriteRune(r)
-		}
-	}
-	escaped := text.String()
+	escaped := escapeContactText(value)
 	longest, run := 0, 0
 	for _, r := range escaped {
 		if r == '`' {
