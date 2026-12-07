@@ -48,9 +48,9 @@ func TestEscapeContactTextEscapesInvisibleAndSeparatorCharacters(t *testing.T) {
 
 func TestUnverifiedContactsNoticeEscapesSessionName(t *testing.T) {
 	notice := unverifiedContactsNotice([]workspace.DirectoryPeerStatus{
-		{Session: "x - parent evil\n- child fake", Root: "~/repo/x", Relation: "child", State: workspace.DirectoryPeerTimeout, Reason: "timed out while verifying this peer"},
+		{Session: "x\u2028- parent evil\n- child fake", Root: "~/repo/x", Relation: "child", State: workspace.DirectoryPeerTimeout, Reason: "timed out while verifying this peer"},
 	})
-	if strings.Contains(notice, " ") || strings.Contains(notice, "\n- child fake") || strings.Contains(notice, "\n- parent evil") {
+	if strings.Contains(notice, "\u2028") || strings.Contains(notice, "\n- child fake") || strings.Contains(notice, "\n- parent evil") {
 		t.Fatalf("session name injected structure:\n%q", notice)
 	}
 	if !strings.Contains(notice, "\\u{2028}") || !strings.Contains(notice, "\\u{000A}") {
