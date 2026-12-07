@@ -20,7 +20,8 @@ updates:
   - package-ecosystem: "nix"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
     cooldown:
       default-days: 7
     groups:
