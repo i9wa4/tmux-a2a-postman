@@ -174,9 +174,11 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 	var text strings.Builder
 	text.WriteString("Unverified contacts (not usable routes; a send still verifies the native recipient):\n")
 	for _, peer := range peers {
-		name := escapeContactText(peer.Session)
-		if name == "" {
-			name = "(unnamed session)"
+		// The session name is untrusted: a code span keeps it from opening
+		// links, emphasis or a fake "at ... verified" tail on this line.
+		name := "(unnamed session)"
+		if peer.Session != "" {
+			name = contactCodeSpan(peer.Session)
 		}
 		fmt.Fprintf(&text, "- %s %s at %s: %s", peer.Relation, name, contactCodeSpan(peer.Root), peer.State)
 		if peer.Reason != "" && peer.Reason != string(peer.State) {
@@ -191,7 +193,9 @@ func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
 // escapeContactText escapes characters that could reorder, hide or split
 // untrusted text: C0/C1 controls, every Unicode format character (bidi
 // controls, zero-width and soft-hyphen characters, tag characters), and line
-// and paragraph separators.
+// and paragraph separators. Unicode space characters and invisible characters
+// outside the format category are accepted as cosmetic: none of them can end a
+// line or reorder text.
 func escapeContactText(value string) string {
 	var text strings.Builder
 	for _, r := range value {

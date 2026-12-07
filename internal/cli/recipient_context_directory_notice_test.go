@@ -17,7 +17,7 @@ func TestUnverifiedContactsNoticeNamesPeerStateAndHiddenDescendants(t *testing.T
 	})
 	for _, want := range []string{
 		"not usable routes",
-		"- child alpha at ` ~/repo/alpha `: not attested yet (new pane, not attested yet)",
+		"- child ` alpha ` at ` ~/repo/alpha `: not attested yet (new pane, not attested yet)",
 		"- child (unnamed session) at ` ~/repo/beta `: timeout (timed out while verifying this peer)",
 		"Contacts below an unverified contact are not listed.",
 	} {
@@ -43,6 +43,32 @@ func TestEscapeContactTextEscapesInvisibleAndSeparatorCharacters(t *testing.T) {
 	}
 	if escapeContactText("Zoë-東京_1") != "Zoë-東京_1" {
 		t.Fatal("ordinary names must pass through unchanged")
+	}
+}
+
+func TestEscapeContactTextEscapesNextLineAndPageControls(t *testing.T) {
+	got := escapeContactText("a" + string(rune(0x85)) + "b\vc\fd")
+	for _, bad := range []string{string(rune(0x85)), "\v", "\f"} {
+		if strings.Contains(got, bad) {
+			t.Fatalf("raw character %q survived: %q", bad, got)
+		}
+	}
+	for _, want := range []string{"\\u{0085}", "\\u{000B}", "\\u{000C}"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("escape %q missing: %q", want, got)
+		}
+	}
+}
+
+func TestUnverifiedContactsNoticeRendersSessionNameAsCodeSpan(t *testing.T) {
+	notice := unverifiedContactsNotice([]workspace.DirectoryPeerStatus{
+		{Session: "x` at `~/trusted`: verified [link](http://example.invalid)", Root: "~/repo/x", Relation: "child", State: workspace.DirectoryPeerTimeout, Reason: "timed out while verifying this peer"},
+	})
+	// The name sits inside a code span whose fence is longer than any backtick
+	// run in it, so it cannot open links, emphasis or a fake verified tail.
+	want := "- child `` x` at `~/trusted`: verified [link](http://example.invalid) `` at ` ~/repo/x `: timeout"
+	if !strings.Contains(notice, want) {
+		t.Fatalf("session name is not a code span:\n%s", notice)
 	}
 }
 
