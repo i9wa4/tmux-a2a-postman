@@ -87,8 +87,8 @@ delete them.
 
 ## 3. Install and try
 
-Requires Go (the version specified in [go.mod](go.mod)), tmux and an agent
-console able to run shell tools. Install the latest release:
+Requires tmux and an agent console able to run shell tools. To install with Go
+(the version specified in [go.mod](go.mod)):
 
 ```sh
 go install github.com/i9wa4/tmux-panepals/cmd/panepals@latest
@@ -100,8 +100,8 @@ page and put `panepals` on your `PATH`. This README tracks `main` and can be
 ahead of the latest release, so the Help and Skills embedded in the installed
 binary are the reference for that version.
 
-Add Go's install directory (`GOBIN`, or `GOPATH/bin` when `GOBIN` is unset) to
-your consoles' `PATH`, then check the installed version:
+With `go install`, add Go's install directory (`GOBIN`, or `GOPATH/bin` when
+`GOBIN` is unset) to your consoles' `PATH`. Then check the installed version:
 
 ```sh
 panepals version
