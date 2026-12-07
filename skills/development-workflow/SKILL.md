@@ -16,17 +16,16 @@ checks. Make the smallest coherent change that resolves uncertainty; prove it
 with a runnable check.
 
 Parallelize for coverage, alternatives, independent synthesis or refutation;
-before delegation, record parallel purpose, required coverage or selection
-rule, accountable owner and expected final evidence in existing plan/task
-record.
-Brief children: original requirements, exact target, bounded scope, evidence.
-Separate writes; hand off overlaps. Missing required coverage blocks acceptance,
-missing required comparison blocks selection;
-failed alternatives do not block qualifying candidates. Verify
-selected/integrated results against original criteria. Track pending replies,
-missing reports and unknown external effects via recovery/correlation rules;
-selection keeps child obligations. Children report risks, not new gates,
-requirements or review rounds.
+before delegation, define completion and selection criteria and record parallel
+purpose, required coverage or selection rule, accountable owner and expected
+final evidence in existing plan/task record. Brief children: original
+requirements, exact target, bounded scope, evidence. Separate writes; hand off
+overlaps. Missing required coverage blocks acceptance, missing required
+comparison blocks selection; once fully compared, failed alternatives do not
+block qualifying candidates. Verify selected/integrated results against original
+criteria. Track pending replies, missing reports and unknown external effects
+via recovery/correlation rules; selection keeps child obligations. Children
+report risks, not new gates, requirements or review rounds.
 
 For running behavior, launch the correct build to readiness. Verify
 prerequisites and instance identity; reproduce user actions, observe state and
