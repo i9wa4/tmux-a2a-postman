@@ -80,19 +80,39 @@ func TestSafeTextEscapesBidiSeparatorsAndInvalidBytes(t *testing.T) {
 	// A right-to-left override, line and paragraph separators and zero-width
 	// characters can reorder, split or hide a session name; an invalid byte
 	// must keep its own value rather than print as U+FFFD's low byte.
-	got := safeText("a" + string(rune(0x202e)) + "b" + string(rune(0x2028)) + "c" + string(rune(0x2029)) + "d" + string(rune(0x200b)) + "e\xfdf")
+	// \xff and \xc3 differ from the low byte of U+FFFD (0xfd), so the old
+	// handling, which printed 0xfd for every invalid byte, fails this test.
+	got := safeText("a" + string(rune(0x202e)) + "b" + string(rune(0x2028)) + "c" + string(rune(0x2029)) + "d" + string(rune(0x200b)) + "e\xfff\xc3")
 	for _, bad := range []rune{0x202e, 0x2028, 0x2029, 0x200b} {
 		if strings.ContainsRune(got, bad) {
 			t.Fatalf("raw character U+%04X survived: %q", bad, got)
 		}
 	}
-	for _, want := range []string{"\\u{202E}", "\\u{2028}", "\\u{2029}", "\\u{200B}", "e\\xfdf"} {
+	for _, want := range []string{"\\u{202E}", "\\u{2028}", "\\u{2029}", "\\u{200B}", "e\\xfff\\xc3"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("escape %q missing: %q", want, got)
 		}
 	}
+	// A real U+FFFD in the text is valid UTF-8 and must stay U+FFFD.
+	if replacement := string(rune(0xfffd)); safeText("x"+replacement+"y") != "x"+replacement+"y" {
+		t.Fatalf("a real U+FFFD was rewritten: %q", safeText("x"+replacement+"y"))
+	}
 	if safeText("Zoë-東京_1") != "Zoë-東京_1" {
 		t.Fatal("ordinary names must pass through unchanged")
+	}
+}
+
+func TestRenderTeamGraphSaysWhenAgeIsUnknown(t *testing.T) {
+	now := time.Date(2026, 12, 6, 9, 0, 30, 0, time.UTC)
+	for _, asOf := range []string{"not-a-time", "", "2026-12-06T10:00:00Z"} {
+		g := workspace.TeamGraph{AsOf: asOf, Coverage: workspace.StatusCoverage{Complete: true}}
+		if out := RenderTeamGraph(g, now); !strings.Contains(out, "(age unknown)") {
+			t.Fatalf("as_of %q: age not marked unknown:\n%s", asOf, out)
+		}
+	}
+	g := workspace.TeamGraph{AsOf: "2026-12-06T09:00:00Z", Coverage: workspace.StatusCoverage{Complete: true}}
+	if out := RenderTeamGraph(g, now); !strings.Contains(out, "(30s ago)") || strings.Contains(out, "age unknown") {
+		t.Fatalf("a valid past as_of must show its age:\n%s", out)
 	}
 }
 

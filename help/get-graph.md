@@ -53,7 +53,9 @@ its `reason` says why when it is not `observed`.
 
 ## 3. Output
 
-The header shows `as_of` (with age in text) and coverage. Partial coverage
+The header shows `as_of` (with age in text; `(age unknown)` when `as_of` cannot
+be parsed or is in the future) and coverage. Read the coverage line first.
+Partial coverage
 prints `PARTIAL (complete=false)` with its reason, so stale or partial data
 never looks complete. Text output escapes control characters. `--json=false` is
 accepted.

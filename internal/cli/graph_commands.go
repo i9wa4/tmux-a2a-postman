@@ -102,7 +102,8 @@ func safeText(s string) string {
 // string is escaped with safeText.
 func RenderTeamGraph(g workspace.TeamGraph, now time.Time) string {
 	var b strings.Builder
-	age := ""
+	// An unparseable or future as_of must not look like a fresh snapshot.
+	age := " (age unknown)"
 	if at, err := time.Parse(time.RFC3339Nano, g.AsOf); err == nil && !at.After(now) {
 		age = fmt.Sprintf(" (%s ago)", now.Sub(at).Round(time.Second))
 	}
