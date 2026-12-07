@@ -11,6 +11,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	// Embed zone data in the test binary. Process tests re-run this binary as the
+	// CLI child with TZ=Asia/Tokyo, so they must not depend on host zoneinfo.
+	_ "time/tzdata"
 
 	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
 	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
