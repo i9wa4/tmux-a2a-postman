@@ -35,6 +35,10 @@ path. During a repeated wall hour, `2026-11-01T01:30:00-04:00` and
 reply target and path remain canonical; readers must not derive ordering or
 identity from the displayed local date.
 
+If the stored `created_at` is empty, the visible `Timestamp` reads
+`unavailable`. If it is present but not a valid RFC 3339 timestamp, it reads
+`invalid timestamp`. Malformed text is never shown as a local time.
+
 Old context IDs and removed flags are represented by current native workspace,
 session and exact reply references. A typed execution request presents the
 fixed approve-execution/decline-execution actions; it does not invite a
