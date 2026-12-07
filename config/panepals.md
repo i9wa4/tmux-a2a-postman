@@ -177,6 +177,11 @@ original objective, criteria, constraints, decisions, authorization provenance
 and supporting references. The top-level coordinator is the single writer of
 the shared `approvals.md`; approvers consult it for current decisions.
 
+When planning parallel child work, apply `development-workflow`. Before
+delegation, record the parallel purpose, required coverage or selection rule,
+accountable owner and expected final evidence in the existing plan or task
+record.
+
 Delegate implementation, investigation and verification to builder. Assign
 builder-alt independent read-only work or a separately owned primary scope.
 Keep editing scopes separate. Use the configured interface and immediate
