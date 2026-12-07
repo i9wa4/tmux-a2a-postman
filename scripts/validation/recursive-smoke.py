@@ -198,7 +198,7 @@ def run_case(case):
                 )
                 submitted += sum(
                     json.loads(line)["text"].count(
-                        "You've got mail. Run `tmux-a2a-postman pop`"
+                        "You've got mail. Run `panepals pop`"
                     )
                     for line in path.read_text().splitlines()
                 )
