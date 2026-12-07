@@ -12,8 +12,8 @@ func TestStdinHasDataReturnsForOpenSilentPipe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
-	defer w.Close() // never closed before the probe returns: stdin stays open and silent
+	t.Cleanup(func() { _ = r.Close() })
+	t.Cleanup(func() { _ = w.Close() }) // not closed before the probe returns: stdin stays open and silent
 
 	start := time.Now()
 	got, err := stdinHasData(context.Background(), r, 50*time.Millisecond)
@@ -30,8 +30,8 @@ func TestStdinHasDataStopsAtContextDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
-	defer w.Close()
+	t.Cleanup(func() { _ = r.Close() })
+	t.Cleanup(func() { _ = w.Close() })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
@@ -46,11 +46,13 @@ func TestStdinHasDataDetectsPipedInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	t.Cleanup(func() { _ = r.Close() })
 	if _, err := w.WriteString("x"); err != nil {
 		t.Fatal(err)
 	}
-	w.Close()
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	got, err := stdinHasData(context.Background(), r, time.Minute)
 	if err != nil || !got {
 		t.Fatalf("piped byte = (%v, %v), want (true, nil)", got, err)
@@ -62,8 +64,10 @@ func TestStdinHasDataEmptyClosedPipe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
-	w.Close()
+	t.Cleanup(func() { _ = r.Close() })
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
 	got, err := stdinHasData(context.Background(), r, time.Minute)
 	if err != nil || got {
 		t.Fatalf("closed empty pipe = (%v, %v), want (false, nil)", got, err)
