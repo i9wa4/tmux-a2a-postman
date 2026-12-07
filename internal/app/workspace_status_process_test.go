@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,6 +60,34 @@ func TestWorkspaceStatusProcessIsReadOnlyAndReportsSavedFacts(t *testing.T) {
 	peer := findStatusPane(t, status.Sessions, f.peer).StatusValue()
 	if peer.OutboundCount == nil || *peer.OutboundCount != 1 {
 		t.Fatal("damage contaminated another node", peer)
+	}
+}
+
+func TestWorkspaceRefreshStatusDisplaysLocalInstantWithoutChangingSavedStatus(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	f.timeZone = "Asia/Tokyo"
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	output, err := f.child(ctx, "", "refresh-status").Output()
+	var result struct {
+		workspace.RefreshResult
+		DisplayAsOf string `json:"display_as_of"`
+	}
+	if json.Unmarshal(output, &result) != nil || result.AsOf == "" || (err != nil && result.Status != "partial") {
+		t.Fatalf("refresh result: %v %s", err, output)
+	}
+	canonical, err := time.Parse(time.RFC3339Nano, result.AsOf)
+	if err != nil || !strings.HasSuffix(result.AsOf, "Z") {
+		t.Fatalf("canonical as_of: %q %v", result.AsOf, err)
+	}
+	displayed, err := time.Parse(time.RFC3339Nano, result.DisplayAsOf)
+	if err != nil || !displayed.Equal(canonical) || !strings.HasSuffix(result.DisplayAsOf, "+09:00") {
+		t.Fatalf("local display differs from canonical instant: %q %q %v", result.AsOf, result.DisplayAsOf, err)
+	}
+	saved, err := f.child(ctx, "", "get-status").Output()
+	var status workspace.ServerStatus
+	if err != nil || json.Unmarshal(saved, &status) != nil || status.AsOf != result.AsOf || strings.Contains(string(saved), "display_as_of") {
+		t.Fatalf("saved status changed display contract: %v %s", err, saved)
 	}
 }
 
