@@ -183,15 +183,66 @@ def run_case(case):
             ["tmux", "-S", socket, *values], env=env, text=True, timeout=5
         ).strip()
 
-    deadline = time.monotonic() + args.timeout
+    deadline_started = time.monotonic()
+    deadline = deadline_started + args.timeout
 
-    def wait_for(label, condition):
+    def scope_progress():
+        # Terminal notices submitted and completed (the same counts that
+        # actors_finished compares) and archived claims, per scope.
+        rows = []
+        for session in active:
+            submitted = completed = 0
+            for path in sorted((evidence / session).glob("*.input.jsonl")):
+                actions = path.with_name(
+                    path.name.replace(".input.jsonl", ".actions.jsonl")
+                )
+                submitted += sum(
+                    json.loads(line)["text"].count(
+                        "You've got mail. Run `tmux-a2a-postman pop`"
+                    )
+                    for line in path.read_text().splitlines()
+                )
+                if actions.exists():
+                    completed += len(actions.read_text().splitlines())
+            claims = len(list((evidence / session).glob("*.claim.*.json")))
+            rows.append(
+                f"{session} pending {max(submitted - completed, 0)} "
+                f"(submitted {submitted}, completed {completed}), claims {claims}"
+            )
+        return "; ".join(rows)
+
+    def stall_detail(missing):
+        # Explain where a timed-out case stood. Every part that reads evidence
+        # files is best effort: a half-written evidence file must never replace
+        # the timeout itself.
+        parts = [
+            f"elapsed {time.monotonic() - deadline_started:.1f} s "
+            f"of the {args.timeout} s case deadline"
+        ]
+        if missing is not None:
+            try:
+                ids = missing()
+                parts.append("missing root ids: " + (", ".join(ids) or "none"))
+            except Exception as error:  # noqa: BLE001
+                parts.append("missing root ids unavailable: " + type(error).__name__)
+        recent = report["milestones"][-3:]
+        parts.append(
+            "last milestones: "
+            + (", ".join(f"{m['event']}={m['elapsed_seconds']}" for m in recent) or "none")
+        )
+        try:
+            parts.append("scopes: " + scope_progress())
+        except Exception as error:  # noqa: BLE001
+            parts.append("scopes unavailable: " + type(error).__name__)
+        return " (" + "; ".join(parts) + ")"
+
+    def wait_for(label, condition, missing=None):
         while not condition():
             errors = list(evidence.glob("*/*.error.txt"))
             if errors:
                 raise RuntimeError(errors[0].read_text())
             if time.monotonic() >= deadline:
-                raise RuntimeError("timed out: " + label)
+                raise RuntimeError("timed out: " + label + stall_detail(missing))
             time.sleep(0.05)
 
     def caller_env(session, role):
@@ -561,7 +612,9 @@ def run_case(case):
             )
         mark("initial_requests_sent")
         wait_for(
-            "root outcomes", lambda: all(root_id in outcomes() for root_id in goals)
+            "root outcomes",
+            lambda: all(root_id in outcomes() for root_id in goals),
+            missing=lambda: [root_id for root_id in goals if root_id not in outcomes()],
         )
         mark("first_root_results")
         report["flows"] = [
@@ -597,7 +650,11 @@ def run_case(case):
             }
             request = send_initial(root_id, goal)
             mark("fresh_request_sent")
-            wait_for("fresh post-restart outcome", lambda: root_id in outcomes())
+            wait_for(
+                "fresh post-restart outcome",
+                lambda: root_id in outcomes(),
+                missing=lambda: [] if root_id in outcomes() else [root_id],
+            )
             mark("fresh_root_result")
             report["flows"].append(verify_flow(root_id, goal, request))
             if scope_indexes() != indexes_before:
