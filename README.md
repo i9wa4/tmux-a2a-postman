@@ -88,11 +88,17 @@ delete them.
 ## 3. Install and try
 
 Requires Go (the version specified in [go.mod](go.mod)), tmux and an agent
-console able to run shell tools. Install from `main` to match these docs:
+console able to run shell tools. Install the latest release:
 
 ```sh
-go install github.com/i9wa4/tmux-panepals/cmd/panepals@main
+go install github.com/i9wa4/tmux-panepals/cmd/panepals@latest
 ```
+
+Without Go, download a prebuilt macOS or Linux archive (`amd64` or `arm64`)
+from the [GitHub Releases](https://github.com/i9wa4/tmux-panepals/releases)
+page and put `panepals` on your `PATH`. This README tracks `main` and can be
+ahead of the latest release, so the Help and Skills embedded in the installed
+binary are the reference for that version.
 
 Add Go's install directory (`GOBIN`, or `GOPATH/bin` when `GOBIN` is unset) to
 your consoles' `PATH`, then check the installed version:
