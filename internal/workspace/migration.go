@@ -100,11 +100,12 @@ func migratedConfig(value string) string {
 			body = match[1] + migratedRole(match[2]) + match[3]
 		} else if inEdges {
 			trimmed := strings.TrimSpace(body)
-			if trimmed == "```mermaid" {
+			switch {
+			case trimmed == "```mermaid":
 				inMermaid = true
-			} else if trimmed == "```" {
+			case trimmed == "```":
 				inMermaid = false
-			} else if inMermaid && trimmed != "" && !strings.HasPrefix(trimmed, "%%") && !strings.HasPrefix(trimmed, "graph ") && !strings.HasPrefix(trimmed, "flowchart ") && !strings.HasPrefix(trimmed, "classDef ") {
+			case inMermaid && trimmed != "" && !strings.HasPrefix(trimmed, "%%") && !strings.HasPrefix(trimmed, "graph ") && !strings.HasPrefix(trimmed, "flowchart ") && !strings.HasPrefix(trimmed, "classDef "):
 				body = migrationNode.ReplaceAllStringFunc(body, migratedRole)
 			}
 		}
@@ -193,15 +194,16 @@ func privateMigrationEntry(path string, info fs.FileInfo) error {
 	if !ok || stat.Uid != uint32(os.Geteuid()) {
 		return fmt.Errorf("migration entry is not owned by caller: %s", path)
 	}
-	if info.Mode().IsRegular() {
+	switch {
+	case info.Mode().IsRegular():
 		if info.Mode().Perm() != 0o600 || stat.Nlink != 1 {
 			return fmt.Errorf("migration file must be private and single-link: %s", path)
 		}
-	} else if info.IsDir() {
+	case info.IsDir():
 		if info.Mode().Perm() != 0o700 {
 			return fmt.Errorf("migration directory must be private: %s", path)
 		}
-	} else if info.Mode()&os.ModeSymlink == 0 {
+	case info.Mode()&os.ModeSymlink == 0:
 		return fmt.Errorf("unsupported migration entry: %s", path)
 	}
 	return nil
@@ -737,7 +739,7 @@ func rollbackLegacyOffline(p MigrationPaths, removeConfig func(string) error) er
 		}
 		if record.ConfigDestination != "" {
 			raw, err := os.ReadFile(p.Config)
-			if err != nil && !(record.ConfigCreated && errors.Is(err, os.ErrNotExist)) {
+			if err != nil && (!record.ConfigCreated || !errors.Is(err, os.ErrNotExist)) {
 				return err
 			}
 			if err == nil {
