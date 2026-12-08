@@ -36,7 +36,7 @@ def receive():
     message = read_archive(archive)
     proof = {"archive": path, "message": message,
              "sha256": hashlib.sha256(full).hexdigest(), "nonce": nonce,
-             "selected_config": os.environ.get("TMUX_A2A_POSTMAN_CONFIG")}
+             "selected_config": os.environ.get("PANEPALS_CONFIG")}
     if "LAUNCH_SELECTED_COMMON_POLICY" not in full.decode():
         raise RuntimeError("wrong selected common policy")
     if message.get("kind") == "execution-request":
@@ -59,7 +59,7 @@ def receive():
 
 if phase == "setup":
     (evidence / (role + ".ready.json")).write_text(json.dumps({
-        "nonce": nonce, "config": os.environ.get("TMUX_A2A_POSTMAN_CONFIG")}))
+        "nonce": nonce, "config": os.environ.get("PANEPALS_CONFIG")}))
     print("LAUNCH_RECIPIENT_READY", role)
 else:
     remaining = 1

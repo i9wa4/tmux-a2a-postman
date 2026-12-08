@@ -21,7 +21,7 @@ func TestRecipientPolicyRestoresOrdinaryCatalogWithoutOpeningPingOnlyRoots(t *te
 	content := "---\nskill_path:\n  - path: catalog\n    skills: [example]\n  - path: /nonexistent/ping-only-catalog\n    inject: [ping, compaction_ping]\n---\n" +
 		"## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `common_template`\nCommon policy\n" +
 		"## `worker`\n### 3.1. `role`\nExecutor description.\n### Contract\nFull worker policy\n"
-	path := filepath.Join(directory, "postman.md")
+	path := filepath.Join(directory, "panepals.md")
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestMissingOrdinaryCatalogLeavesEmptyCatalog(t *testing.T) {
 
 func TestSkillCatalogSkipsMissingRootsAndMergesPresentRoots(t *testing.T) {
 	directory := t.TempDir()
-	markdownPath := filepath.Join(directory, "postman.md")
+	markdownPath := filepath.Join(directory, "panepals.md")
 	for _, root := range []string{"first", "second"} {
 		for _, skill := range []string{"shared", root} {
 			path := filepath.Join(directory, root, skill)
@@ -145,7 +145,7 @@ func TestSkillCatalogSkipsMissingRootsAndMergesPresentRoots(t *testing.T) {
 }
 
 func TestSelectedSkillNamesAreValidatedWhenRootIsMissing(t *testing.T) {
-	markdownPath := filepath.Join(t.TempDir(), "postman.md")
+	markdownPath := filepath.Join(t.TempDir(), "panepals.md")
 	for _, tc := range []struct {
 		name, selector, wantError string
 	}{

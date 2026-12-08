@@ -16,10 +16,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 // Mail performs synchronous local-workspace file operations. Callers enforce
@@ -97,7 +97,7 @@ func validateMessage(msg Message) error {
 	if msg.Kind != "" && msg.Kind != "execution-request" && msg.Kind != "execution-decision" {
 		return errors.New("invalid message kind")
 	}
-	if !utf8.ValidString(msg.Body) || (msg.GuidanceVersion != 0 && msg.GuidanceVersion != 1 && msg.GuidanceVersion != 2) {
+	if !utf8.ValidString(msg.Body) || (msg.GuidanceVersion != 0 && msg.GuidanceVersion != 1 && msg.GuidanceVersion != 2 && msg.GuidanceVersion != 3) {
 		return errors.New("invalid message text or guidance version")
 	}
 	if len(msg.Replies) > MaxCombinedReplies || (len(msg.Replies) > 0 && (msg.ReplyTo != "" || msg.FillsInputRequestID != "")) {
@@ -329,7 +329,7 @@ func (m Mail) sendWithKind(ctx context.Context, rt Runtime, to, body, replyTo, f
 			Kind: kind,
 			ID:   identity.ID, From: s.Caller.Role, To: to,
 			ReplyTo: replyTo, NeedsReply: needsReply, CreatedAt: identity.CreatedAt, Body: body,
-			GuidanceVersion: 2,
+			GuidanceVersion: 3,
 		}
 		msg.FillsInputRequestID = fills
 		if needsReply {

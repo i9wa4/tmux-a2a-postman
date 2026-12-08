@@ -3,8 +3,8 @@ skill_path:
   - path: ../../skills
     skills:
       - stay-lazy
-      - postman-send-message
-      - postman-records
+      - panepals-send-message
+      - panepals-records
       - development-workflow
 ---
 

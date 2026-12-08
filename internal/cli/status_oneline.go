@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // Capture freshness is independent of the 1/5/15-minute screen-change bands.

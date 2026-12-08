@@ -28,18 +28,18 @@ def bench(binary, samples, history, concurrency):
         work = home / "work"
         work.mkdir(parents=True, mode=0o700)
         socket = str(root / "s")
-        config = root / "postman.md"
-        config.write_text("## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `worker`\nWorker\n## `peer`\nPeer\n")
+        config = root / "panepals.md"
+        config.write_text("## `edges`\n```mermaid\ngraph LR\nbuilder --- peer\n```\n## `builder`\nWorker\n## `peer`\nPeer\n")
         def tmux(*args):
             return subprocess.check_output(["tmux", "-S", socket, *args], text=True, timeout=5).strip()
         try:
-            worker = tmux("-f", "/dev/null", "new-session", "-d", "-s", "work", "-c", str(work), "-P", "-F", "#{pane_id}", "exec sleep 180")
-            peer = tmux("split-window", "-d", "-t", worker, "-c", str(work), "-P", "-F", "#{pane_id}", "exec sleep 180")
-            tmux("select-pane", "-t", worker, "-T", "worker")
+            builder = tmux("-f", "/dev/null", "new-session", "-d", "-s", "work", "-c", str(work), "-P", "-F", "#{pane_id}", "exec sleep 180")
+            peer = tmux("split-window", "-d", "-t", builder, "-c", str(work), "-P", "-F", "#{pane_id}", "exec sleep 180")
+            tmux("select-pane", "-t", builder, "-T", "builder")
             tmux("select-pane", "-t", peer, "-T", "peer")
             env = {**os.environ, "HOME": str(home), "ZDOTDIR": str(home), "XDG_STATE_HOME": str(root / "state"),
                    "XDG_CONFIG_HOME": str(home / ".config"), "TMUX": socket + ",0,0"}
-            def invoke(command, pane=worker, body="", extra=()):
+            def invoke(command, pane=builder, body="", extra=()):
                 started = time.perf_counter_ns()
                 result = subprocess.run([str(binary), command, "--config", str(config), *extra], input=body,
                                         text=True, capture_output=True, env={**env, "TMUX_PANE": pane}, cwd=work, timeout=15)
@@ -59,7 +59,7 @@ def bench(binary, samples, history, concurrency):
                 # or a public force-capture option. Age just the saved clocks to
                 # make each measured sweep due without 30-second sleeps.
                 def due_refresh():
-                    paths = list((root / "state" / "tmux-a2a-postman" / "%status").glob("*/status.json"))
+                    paths = list((root / "state" / "panepals" / "%status").glob("*/status.json"))
                     if len(paths) != 1:
                         raise RuntimeError("benchmark server cache unavailable")
                     snapshot = json.loads(paths[0].read_text())
@@ -86,7 +86,7 @@ def bench(binary, samples, history, concurrency):
                         list(pool.map(lambda _: invoke("pop"), range(concurrency)))
                     batches.append((time.perf_counter_ns() - started) / 1e6)
                 groups[f"parallel_{concurrency}_history_{retained}"] = distribution(batches)
-            files = sorted(workspace_files(root / "state" / "tmux-a2a-postman", "agents/*/logs/*/inv-*.jsonl"))
+            files = sorted(workspace_files(root / "state" / "panepals", "agents/*/logs/*/inv-*.jsonl"))
             incomplete, outcomes, captures = 0, {}, {}
             for path in files:
                 events = [json.loads(line) for line in path.read_text().splitlines()]
@@ -97,8 +97,8 @@ def bench(binary, samples, history, concurrency):
                 capture = end.get("facts", {}).get("capture_result", "not_attempted")
                 captures[capture] = captures.get(capture, 0) + 1
             state_files = [path for path in (root / "state").rglob("*") if path.is_file()]
-            history_files = (list((root / "state" / "tmux-a2a-postman" / "%status").glob("*/history/*.json")) +
-                             list(workspace_files(root / "state" / "tmux-a2a-postman", "runtime/observations/*-p*.json")))
+            history_files = (list((root / "state" / "panepals" / "%status").glob("*/history/*.json")) +
+                             list(workspace_files(root / "state" / "panepals", "runtime/observations/*-p*.json")))
             return {"supports_refresh": supports_refresh, "state_files": len(state_files),
                     "state_bytes": sum(path.stat().st_size for path in state_files),
                     "raw_capture_files": len(history_files),

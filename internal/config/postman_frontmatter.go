@@ -33,7 +33,7 @@ func parsePostmanFrontmatter(content string) (map[string]string, []skillCatalogS
 	var document yaml.Node
 	yamlInput := strings.Repeat("\n", start+1) + raw
 	if err := yaml.Unmarshal([]byte(yamlInput), &document); err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("parse postman.md frontmatter: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("parse panepals.md frontmatter: %w", err)
 	}
 	if len(document.Content) == 0 || document.Content[0].Kind == yaml.ScalarNode && document.Content[0].Tag == "!!null" {
 		return scalars, nil, nil, nil, nil
@@ -41,7 +41,7 @@ func parsePostmanFrontmatter(content string) (map[string]string, []skillCatalogS
 
 	root := document.Content[0]
 	if root.Kind != yaml.MappingNode {
-		return nil, nil, nil, nil, frontmatterNodeError(root, "postman.md frontmatter must be a YAML mapping")
+		return nil, nil, nil, nil, frontmatterNodeError(root, "panepals.md frontmatter must be a YAML mapping")
 	}
 
 	var skillSpecs []skillCatalogSpec
@@ -60,7 +60,7 @@ func parsePostmanFrontmatter(content string) (map[string]string, []skillCatalogS
 			// Legacy key (#764): only its presence is recorded so the loader can warn
 			// and ignore it. The value may be any YAML kind (scalar, sequence,
 			// mapping, null); it is never parsed, so it cannot make the whole
-			// postman.md overlay fail to load and drop interface_node, edges or
+			// panepals.md overlay fail to load and drop interface_node, edges or
 			// skill_path.
 			scalars[key] = ""
 		case "interface_node", "reply_command", "external_mailbox_root", "external_workspace", "external_session":
@@ -356,7 +356,7 @@ func parseYAMLScalarString(node *yaml.Node) (string, error) {
 
 func frontmatterNodeError(node *yaml.Node, message string) error {
 	if node != nil && node.Line > 0 {
-		return fmt.Errorf("unsupported postman.md frontmatter at line %d: %s", node.Line, message)
+		return fmt.Errorf("unsupported panepals.md frontmatter at line %d: %s", node.Line, message)
 	}
-	return fmt.Errorf("unsupported postman.md frontmatter: %s", message)
+	return fmt.Errorf("unsupported panepals.md frontmatter: %s", message)
 }

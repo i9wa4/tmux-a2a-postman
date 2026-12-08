@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/helpdocs"
+	"github.com/i9wa4/tmux-panepals/internal/helpdocs"
 )
 
 func RunResources(args []string) error {
