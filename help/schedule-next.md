@@ -1,4 +1,4 @@
-# schedule-next [--config <absolute-postman.md>] heartbeat
+# schedule-next [--config <absolute-panepals.md>] heartbeat
 
 Return a small JSON object with `command`, `every`, and RFC3339Nano
 `next_due_at`. The foreground daemon invokes the current CLI afresh for

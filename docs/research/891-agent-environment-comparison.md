@@ -6,7 +6,7 @@ implementation roadmap, or product benchmark. All seven questions and ten
 cross-cutting lenses remain together. The issue remains open for further
 evidence and experiments.
 
-[research-issue]: https://github.com/i9wa4/tmux-a2a-postman/issues/891
+[research-issue]: https://github.com/i9wa4/tmux-panepals/issues/891
 
 The useful next step is to measure whether existing transport, Skills, runtime
 controls and artifacts produce accepted work with less human attention.
@@ -25,7 +25,7 @@ coordinators without removing distributed data, intermittent devices, separate
 credentials, execution failures or human context switching. These are design
 hypotheses to test, not predictions of a winning product or organization.
 
-[continuity-comment]: https://github.com/i9wa4/tmux-a2a-postman/pull/974#issuecomment-6569719829
+[continuity-comment]: https://github.com/i9wa4/tmux-panepals/pull/974#issuecomment-6569719829
 
 Keep four concerns explicit:
 
@@ -66,7 +66,7 @@ implements no new Skill, work-state subsystem or synchronization service.
 ## 2. Baseline, evidence and confidence
 
 The original comparison snapshot used landed Postman
-[`73787791c5594381b7018660090cda0bab399a54`](https://github.com/i9wa4/tmux-a2a-postman/tree/73787791c5594381b7018660090cda0bab399a54),
+[`73787791c5594381b7018660090cda0bab399a54`](https://github.com/i9wa4/tmux-panepals/tree/73787791c5594381b7018660090cda0bab399a54),
 including #969's filesystem channel and #970's team-manager Skill. The dotfiles
 policy inspected is landed
 [`96d8ad5325637bb5485675f301c58b6a08e38609`](https://github.com/i9wa4/dotfiles/tree/96d8ad5325637bb5485675f301c58b6a08e38609).
@@ -83,8 +83,8 @@ evidence; they do not establish authoritative task ownership or acceptance.
 Future experiments must pin their actual source/environment revisions rather
 than treating this original snapshot as an installed-fleet report.
 
-[directory-fix]: https://github.com/i9wa4/tmux-a2a-postman/pull/972
-[invocation-diagnostics]: https://github.com/i9wa4/tmux-a2a-postman/pull/973
+[directory-fix]: https://github.com/i9wa4/tmux-panepals/pull/972
+[invocation-diagnostics]: https://github.com/i9wa4/tmux-panepals/pull/973
 
 Evidence types used below:
 
@@ -117,9 +117,9 @@ than pretending it has immutable release pins.
 | [CLI contract](../../help/cli-spec.md), [file-first architecture](../design/file-first-architecture.md), [#937 acceptance audit](../validation/937-acceptance.md)                     | Durable mail, exact claims/replies, native ownership, bounded foreground notification and saved observations have explicit contracts and deterministic process checks. **High.** | Saved screen movement, POP and reply correlation cannot prove work progressed or met acceptance criteria.                                        |
 | `internal/workspace/execution_test.go`: `TestExecutorCancellationAndLateReplyCannotAuthorizeNewCall`, `TestExecutorEqualConcurrentInvocationsHaveIndependentApprovals`                | An old execution decision cannot authorize a new invocation; equal concurrent requests have separate approval correlation. **High.**                                             | This is invocation authority, not a general logical-task/attempt lifecycle or duplicate-side-effect recovery guarantee.                          |
 | [External-channel contract](../design/issue-767-external-channel-contract.md); `external_test.go` crash boundaries, superseded scopes, binding isolation and revised-decision closure | Existing mail mechanisms support bounded human exchanges, exact pending decisions and catch-up after interrupted publication. **High.**                                          | Local filesystem identity does not authenticate a remote human; no voice bridge, scheduler or generic cancellation protocol follows from this.   |
-| Archived [Team-manager Skill](https://github.com/i9wa4/tmux-a2a-postman/blob/b1a978d/help/postman-team-manager/SKILL.md), its offline decision scenarios, recall and usage Skills     | Explicit management can inspect direct reports, retain uncertainty, ask one targeted question and require actual evidence. **High** for authored policy and offline checks.      | Effective model adherence and reduced supervision remain **unmeasured**. No automatic monitoring is supplied.                                    |
+| Archived [Team-manager Skill](https://github.com/i9wa4/tmux-panepals/blob/b1a978d/help/postman-team-manager/SKILL.md), its offline decision scenarios, recall and usage Skills        | Explicit management can inspect direct reports, retain uncertainty, ask one targeted question and require actual evidence. **High** for authored policy and offline checks.      | Effective model adherence and reduced supervision remain **unmeasured**. No automatic monitoring is supplied.                                    |
 | [Recursive-session trial](../validation/recursive-sessions-trial-runbook.md), deterministic terminal-agent suites                                                                     | Real tmux input drives receiver-owned POP, full archive reads and exact return messages across direct parent/child interfaces. **High.**                                         | These authored deterministic behaviors do not demonstrate autonomous decomposition, semantic preservation or reviewer quality.                   |
-| Pinned dotfiles `postman.md`, guardian/critic policy, Logbook/artifact conventions and Nix skill installation                                                                         | Goals, review routing, evidence and durable work notes already have owners outside transport. **High** for source policy.                                                        | An instruction or successful fixture is not proof that deployed agents follow it; cross-runtime permission equivalence needs its own evaluation. |
+| Pinned dotfiles `panepals.md`, guardian/critic policy, Logbook/artifact conventions and Nix skill installation                                                                        | Goals, review routing, evidence and durable work notes already have owners outside transport. **High** for source policy.                                                        | An instruction or successful fixture is not proof that deployed agents follow it; cross-runtime permission equivalence needs its own evaluation. |
 | [Pinned Issue mailbox bridge][mailbox-source], inspected import/cache/export paths                                                                                                    | Source at dotfiles `d25e058` implements message receipts, immutable cached comments and destination-specific export. **High** for inspected code.                                | Maintained-document synchronization, organization-wide routing and deployed behavior are not established.                                        |
 
 [mailbox-source]: https://github.com/i9wa4/dotfiles/blob/d25e05857eb88bad7d15d14bef95ddf80855dc74/scripts/gh-issue-mailbox.py
@@ -189,7 +189,7 @@ a portable convention for using a durable work record may improve recovery,
 handoffs and acceptance beyond what mail correlation alone provides. This is
 **unmeasured**, not a request to implement a ledger or a new Skill in this PR.
 
-[work-state-comment]: https://github.com/i9wa4/tmux-a2a-postman/pull/974#issuecomment-6568131376
+[work-state-comment]: https://github.com/i9wa4/tmux-panepals/pull/974#issuecomment-6568131376
 
 Separate record use, actor count and environment changes. Establish the
 same-machine replacement control first; change machine or AI runtime in later
@@ -259,7 +259,7 @@ Markdown can carry meaning across tools; receipts, identifiers, revision checks
 and locks still belong in deterministic helpers where correctness needs them.
 Extract dotfiles' failure-prevention principles into reusable procedures.
 
-[portability-comment]: https://github.com/i9wa4/tmux-a2a-postman/pull/974#issuecomment-6569065699
+[portability-comment]: https://github.com/i9wa4/tmux-panepals/pull/974#issuecomment-6569065699
 
 Vibe Kanban supplies concrete planning/workspace/review patterns for comparison.
 Its inspected README also explicitly says it is sunsetting. [S33] Treat those

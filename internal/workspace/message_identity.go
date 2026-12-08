@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
 )
 
 type mailIdentity struct {

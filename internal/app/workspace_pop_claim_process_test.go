@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestWorkspacePopProcessReportsRemainingBatchAndContinuation(t *testing.T) {
@@ -37,7 +37,7 @@ func TestWorkspacePopProcessReportsRemainingBatchAndContinuation(t *testing.T) {
 			for _, fragment := range []string{
 				fmt.Sprintf("Remaining unread messages after this POP: %d", remaining),
 				"After fully reading and handling this archive",
-				"run `tmux-a2a-postman pop` again without waiting for another notification",
+				"run `panepals pop` again without waiting for another notification",
 				"stop on zero, unknown, or an empty POP",
 			} {
 				if !strings.Contains(got.Instruction, fragment) {

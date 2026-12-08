@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 func TestDiagnosticDestinationPrivateExclusiveAndSymlinkSafe(t *testing.T) {

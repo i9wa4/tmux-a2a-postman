@@ -1,7 +1,7 @@
 # channel-report-heredoc --to <one-POP'd-external-id> --state <done|blocked|pending>
 
 ```sh
-[--scope <exact-action-and-context-SHA256>] [--config <absolute-postman.md>]
+[--scope <exact-action-and-context-SHA256>] [--config <absolute-panepals.md>]
 ```
 
 Read literal non-terminal UTF-8 heredoc stdin. Only the active top-level

@@ -3,7 +3,7 @@
 Create isolated parent and child tmux sessions rooted at different directories
 below a temporary HOME. Title their interface panes with configured roles.
 Each session's configuration declares its own local `interface_node` as shown
-in the [format reference](../../help/postman-md.md). Register each live
+in the [format reference](../../help/panepals-md.md). Register each live
 interface through a normal configured operation before the first cross-session
 send. Canonical directory containment and current native registration establish
 the direct parent/child route; no parent frontmatter or tree override is used.
@@ -40,7 +40,7 @@ An optional consumer policy is read into a private copy:
 
 ```sh
 nix run .#recursive-smoke -- --case root \
-  --postman-md /absolute/postman.md \
+  --postman-md /absolute/panepals.md \
   --skill-root /absolute/consumer-skills
 ```
 
@@ -52,7 +52,7 @@ check has no consumer dependency.
 
 There is no installed configuration-generator command. The private helper under
 `scripts/validation/recursive_team` assembles only fixture configuration; normal
-users author `postman.md` using the published format and configuration Skill.
+users author `panepals.md` using the published format and configuration Skill.
 Reports retain captures, per-hop archives and proof paths after the owned tmux
 server is cleaned up. A passing scripted workflow proves those checks, not
 human acceptance, real-model judgment or activation of a live fleet.

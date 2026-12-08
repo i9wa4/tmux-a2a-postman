@@ -167,7 +167,7 @@ func TestConcurrentDuplicateNoticeSubmitsOnce(t *testing.T) {
 
 func TestNotificationTextRetainsOriginalProtocol(t *testing.T) {
 	text := noticePrompt(Message{ID: "m-0123456789abcdef0123456789abcdef", To: "peer", Body: "NEVER IN HINT"})
-	if text != "<!-- message start --> Hello, peer! You've got mail. Run `tmux-a2a-postman pop` to claim your next unread message and print its archived file path. <!-- end of message -->" || strings.Contains(text, "NEVER IN HINT") {
+	if text != "<!-- message start --> Hello, peer! You've got mail. Run `panepals pop` to claim your next unread message and print its archived file path. <!-- end of message -->" || strings.Contains(text, "NEVER IN HINT") {
 		t.Fatal(text)
 	}
 }
@@ -186,7 +186,7 @@ func TestNotificationTextDefersResponseToClaimedArchive(t *testing.T) {
 			msg := tc.message
 			msg.ID, msg.To = "m-0123456789abcdef0123456789abcdef", "worker"
 			got := noticePrompt(msg)
-			if got != "<!-- message start --> Hello, worker! You've got mail. Run `tmux-a2a-postman pop` to claim your next unread message and print its archived file path. <!-- end of message -->" {
+			if got != "<!-- message start --> Hello, worker! You've got mail. Run `panepals pop` to claim your next unread message and print its archived file path. <!-- end of message -->" {
 				t.Fatal(got)
 			}
 		})

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 // NamedRuntime rechecks a native session name and interface role on every
