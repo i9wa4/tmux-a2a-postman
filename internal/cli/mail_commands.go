@@ -123,8 +123,7 @@ func RunWorkspacePop(args []string) (retErr error) {
 		if display, err := displaytime.FromRFC3339(claim.Message.CreatedAt, time.Local); err == nil {
 			out.DisplayCreatedAt = display
 		}
-		quotedPath := "'" + strings.ReplaceAll(claim.Path, "'", "'\\''") + "'"
-		out.Instruction = "Read the complete file by running `cat " + quotedPath + "` directly through EOF. Do not use `execute-heredoc` for this read."
+		out.Instruction = popReadInstruction(claim.Path, os.Getenv)
 	}
 	return err
 }

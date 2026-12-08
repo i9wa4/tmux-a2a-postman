@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -253,5 +254,28 @@ func TestWorkspacePopProcessReadCommandPreservesShellSpecialPath(t *testing.T) {
 	want, err := os.ReadFile(*got.MarkdownPath)
 	if err != nil || string(output) != string(want) {
 		t.Fatal("emitted command did not read the claimed archive through EOF", err)
+	}
+}
+
+// Claude Code reads files with its Read tool, so POP names that tool with the
+// exact claimed path and no offset or limit; other runtimes keep `cat`.
+func TestWorkspacePopInstructionNamesTheReadToolForClaudeCode(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	body := "runtime specific read instruction\n"
+	if send, err := f.run(f.peer, body, "send-heredoc", "--config", f.config, "--to", "worker"); err != nil || !send.Success {
+		t.Fatal(send, err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	cmd := f.child(ctx, f.worker, "pop", "--config", f.config)
+	cmd.Env = append(cmd.Env, "CLAUDECODE=1")
+	raw, err := cmd.Output()
+	var got protocolOutput
+	if err != nil || json.Unmarshal(raw, &got) != nil || !got.Success || got.MarkdownPath == nil {
+		t.Fatal(string(raw), err)
+	}
+	want := "Read the complete file by calling the Read tool on `" + *got.MarkdownPath + "` with no offset or limit, through EOF. Do not use `execute-heredoc` for this read."
+	if got.Instruction != want {
+		t.Fatal(got.Instruction)
 	}
 }
