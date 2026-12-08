@@ -336,13 +336,13 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 	if err := os.WriteFile(invalidConfig, []byte("not a Postman configuration\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", invalidConfig)
-	f.tmux("set-environment", "-g", "TMUX_A2A_POSTMAN_CONFIG", invalidConfig)
+	t.Setenv("PANEPALS_CONFIG", invalidConfig)
+	f.tmux("set-environment", "-g", "PANEPALS_CONFIG", invalidConfig)
 	bin := filepath.Join(f.home, "fixture-bin")
 	if err := os.Mkdir(bin, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	stub := "#!/bin/sh\nprintf '%s\\000' \"$0\" \"${TMUX_A2A_POSTMAN_CONFIG-unset}\" \"${HOME-unset}\" \"${ZDOTDIR-unset}\" \"${XDG_CONFIG_HOME-unset}\" \"${XDG_STATE_HOME-unset}\" \"$PWD\" \"$@\" > \"$PWD/.started-$TMUX_PANE.tmp\"\nmv \"$PWD/.started-$TMUX_PANE.tmp\" \"$PWD/started-$TMUX_PANE\"\nprintf x >> \"$PWD/count-$TMUX_PANE\"\nexec sleep 120\n"
+	stub := "#!/bin/sh\nprintf '%s\\000' \"$0\" \"${PANEPALS_CONFIG-unset}\" \"${HOME-unset}\" \"${ZDOTDIR-unset}\" \"${XDG_CONFIG_HOME-unset}\" \"${XDG_STATE_HOME-unset}\" \"$PWD\" \"$@\" > \"$PWD/.started-$TMUX_PANE.tmp\"\nmv \"$PWD/.started-$TMUX_PANE.tmp\" \"$PWD/started-$TMUX_PANE\"\nprintf x >> \"$PWD/count-$TMUX_PANE\"\nexec sleep 120\n"
 	for _, client := range []string{"codex", "claude"} {
 		if err := os.WriteFile(filepath.Join(bin, client), []byte(stub), 0o700); err != nil {
 			t.Fatal(err)
@@ -366,12 +366,12 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondaryRole := presets["preset-p"].Columns[0].Panes[3].Role
-	if secondaryRole == "" || presets["preset-w"].Columns[0].Panes[3].Role != secondaryRole {
+	secondaryRole := presets["env-a"].Columns[0].Panes[3].Role
+	if secondaryRole == "" || presets["env-b"].Columns[0].Panes[3].Role != secondaryRole {
 		t.Fatal("standard preset role order differs")
 	}
-	reviewRole := presets["preset-p"].Columns[1].Panes[2].Role
-	if reviewRole == "" || presets["preset-w"].Columns[1].Panes[2].Role != reviewRole {
+	reviewRole := presets["env-a"].Columns[1].Panes[2].Role
+	if reviewRole == "" || presets["env-b"].Columns[1].Panes[2].Role != reviewRole {
 		t.Fatal("standard preset review role differs")
 	}
 
@@ -380,21 +380,21 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 	}
 	expected := map[string]map[string]string{
 		"dev": {"agent": codex("gpt-6-sol", "medium")},
-		"preset-p": {
-			"messenger": codex("gpt-6-luna", "high"), "orchestrator": codex("gpt-6-sol", "high"),
-			"worker": codex("gpt-6-sol", "medium"), secondaryRole: codex("gpt-6-sol", "medium"),
-			"approver": codex("gpt-6-luna", "high"), "guardian": codex("gpt-6-sol", "high"),
+		"env-a": {
+			"messenger": codex("gpt-6-luna", "high"), "coordinator": codex("gpt-6-sol", "high"),
+			"builder": codex("gpt-6-sol", "medium"), secondaryRole: codex("gpt-6-sol", "medium"),
+			"approver": codex("gpt-6-luna", "high"), "review-lead": codex("gpt-6-sol", "high"),
 			reviewRole: codex("gpt-5.6-sol", "high"),
 		},
-		"preset-w": {
-			"messenger": codex("gpt-6-luna", "high"), "orchestrator": codex("gpt-6-sol", "medium"),
-			"worker":      codex("gpt-6-luna", "high"),
+		"env-b": {
+			"messenger": codex("gpt-6-luna", "high"), "coordinator": codex("gpt-6-sol", "medium"),
+			"builder":     codex("gpt-6-luna", "high"),
 			secondaryRole: "--allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium",
-			"approver":    codex("gpt-6-luna", "high"), "guardian": codex("gpt-6-sol", "high"),
+			"approver":    codex("gpt-6-luna", "high"), "review-lead": codex("gpt-6-sol", "high"),
 			reviewRole: "--allow-dangerously-skip-permissions --dangerously-skip-permissions --model opus[1m] --effort medium",
 		},
 	}
-	for _, preset := range []string{"dev", "preset-p", "preset-w"} {
+	for _, preset := range []string{"dev", "env-a", "env-b"} {
 		t.Run(preset, func(t *testing.T) {
 			cwd := filepath.Join(f.home, "trial-"+preset)
 			if err := os.Mkdir(cwd, 0o700); err != nil {
@@ -407,7 +407,7 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 			// The parent and tmux server intentionally contain a hostile override.
 			// Clear it only for the launched CLI so the missing isolated default
 			// selects the embedded presets and no real user config is consulted.
-			cmd.Env = append(cmd.Env, "TMUX_A2A_POSTMAN_CONFIG=")
+			cmd.Env = append(cmd.Env, "PANEPALS_CONFIG=")
 			var out, diagnostics bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &out, &diagnostics
 			err := cmd.Run()
@@ -534,7 +534,7 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 				}
 				parts := strings.Split(strings.TrimSuffix(string(raw), "\x00"), "\x00")
 				client := "codex"
-				if preset == "preset-w" && (pane.Role == secondaryRole || pane.Role == reviewRole) {
+				if preset == "env-b" && (pane.Role == secondaryRole || pane.Role == reviewRole) {
 					client = "claude"
 				}
 				wantParts := append([]string{filepath.Join(bin, client), "", f.home, f.home, filepath.Join(f.home, ".config"), f.stateHome, cwd}, strings.Fields(want)...)
