@@ -105,6 +105,7 @@
             root = ./.;
             fileset = pkgs.lib.fileset.unions [
               ./scripts/validation
+              ./internal/workspace/notification.go
               ./testdata
               ./help
               ./skills
@@ -308,6 +309,7 @@
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"
               python3 ${recursiveSource}/scripts/validation/test-recursive-configuration.py
+              python3 ${recursiveSource}/scripts/validation/test-notice-evidence.py
               python3 ${recursiveSource}/scripts/validation/test-recursive-failure-evidence.py ${recursiveSmoke}/bin/recursive-smoke ${pkgs.tmux}/bin/tmux
               ${recursiveSmoke}/bin/recursive-smoke --output "$TMPDIR/results.json"
               ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --output "$TMPDIR/builtin.json"

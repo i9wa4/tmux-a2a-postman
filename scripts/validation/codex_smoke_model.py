@@ -6,6 +6,8 @@ import shlex
 import threading
 import uuid
 
+from notice_evidence import count_notices
+
 
 
 class ModelFixture:
@@ -34,7 +36,7 @@ class ModelFixture:
                     self.send_error(400, "missing smoke conversation context")
                     return
                 role, nonce = match.groups()
-                notices = text.count("You've got mail. Run `panepals pop`")
+                notices = count_notices(text)
                 completed = {x.get("call_id") for x in data.get("input", []) if x.get("type") == "function_call_output"}
                 pending = [str(i) for i in range(notices) if "smoke-" + role + "-" + str(i) not in completed]
                 message = pending[0] if pending else (str(notices - 1) if notices else "setup")

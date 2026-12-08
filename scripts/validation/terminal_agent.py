@@ -11,6 +11,8 @@ import threading
 import tty
 import time
 
+from notice_evidence import is_whole_notice
+
 nonce, mode = sys.argv[1:3]
 helper = (sys.argv[3] if len(sys.argv) == 4 else
           str(pathlib.Path(__file__).with_name("notification_recipient.py")))
@@ -71,7 +73,7 @@ def process():
                 raise RuntimeError("notification split, interleaved or corrupted: " + line)
             notices_seen = 0
             for notice in notices:
-                if notice.count("You've got mail. Run `panepals pop` to claim your next unread message and print its archived file path.") != 1:
+                if not is_whole_notice(notice):
                     raise RuntimeError("corrupted notification: " + notice)
                 notices_seen += 1
             for _ in range(notices_seen):
