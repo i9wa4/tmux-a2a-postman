@@ -21,7 +21,7 @@ func TestParseDaemonArgsAllowlist(t *testing.T) {
 		{[]string{"--every", "1s", "--", "heartbeat"}, true},
 		{[]string{"--every", "0s", "--", "heartbeat"}, false},
 		{[]string{"--every", "1us", "--", "heartbeat"}, false},
-		{[]string{"--config", "/tmp/postman.md", "--", "heartbeat"}, true},
+		{[]string{"--config", "/tmp/panepals.md", "--", "heartbeat"}, true},
 		{[]string{"--config", "", "--", "heartbeat"}, false},
 		{[]string{"heartbeat"}, false},
 		{[]string{"--", "github-sync", "https://github.com/o/r/issues/1"}, false},
@@ -38,7 +38,7 @@ func TestParseDaemonArgsAllowlist(t *testing.T) {
 
 func TestDaemonPreservesChildExitAndStreams(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "tmux-a2a-postman")
+	path := filepath.Join(dir, "panepals")
 	if err := os.WriteFile(path, []byte("#!/bin/sh\nprintf 'out\\n'\nprintf 'err\\n' >&2\nexit 7\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestDaemonPreservesChildExitAndStreams(t *testing.T) {
 
 func TestDaemonNextDueRejectsOversizedScheduleResponse(t *testing.T) {
 	dir := t.TempDir()
-	child := filepath.Join(dir, "tmux-a2a-postman")
+	child := filepath.Join(dir, "panepals")
 	script := "#!/bin/sh\ni=0\nwhile [ \"$i\" -lt 1000 ]; do printf 12345678; i=$((i+1)); done\n"
 	if err := os.WriteFile(child, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestDaemonNextDueRejectsOversizedScheduleResponse(t *testing.T) {
 
 func TestDaemonNextDueRebasesElapsedSchedule(t *testing.T) {
 	dir := t.TempDir()
-	child := filepath.Join(dir, "tmux-a2a-postman")
+	child := filepath.Join(dir, "panepals")
 	script := "#!/bin/sh\nprintf '%s\\n' '{\"command\":\"heartbeat\",\"every\":\"1s\",\"next_due_at\":\"2000-01-01T00:00:00Z\"}'\n"
 	if err := os.WriteFile(child, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
@@ -164,7 +164,7 @@ func TestDaemonRunChildResolvesFreshExecutable(t *testing.T) {
 	second := t.TempDir()
 	result := filepath.Join(t.TempDir(), "runs")
 	for dir, label := range map[string]string{first: "old", second: "new"} {
-		path := filepath.Join(dir, "tmux-a2a-postman")
+		path := filepath.Join(dir, "panepals")
 		script := "#!/bin/sh\nprintf '%s:%s\\n' '" + label + "' \"$*\" >> \"$POSTMAN_TEST_RUNS\"\n"
 		if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
 			t.Fatal(err)

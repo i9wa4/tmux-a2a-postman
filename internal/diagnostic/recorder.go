@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/displaytime"
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
 )
 
 const (

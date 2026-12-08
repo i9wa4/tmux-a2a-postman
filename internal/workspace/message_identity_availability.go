@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
 )
 
 // availableMailIdentity retries only before the candidate appears in any

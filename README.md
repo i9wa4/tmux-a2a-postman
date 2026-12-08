@@ -1,7 +1,7 @@
-# tmux-a2a-postman
+# PanePals
 
-Turn terminal AI consoles into a configurable team, with durable Markdown mail
-and no required resident Postman service. An optional foreground `daemon`
+A toolkit for autonomous AI agents to collaborate as pen pals in tmux.
+An optional foreground `daemon`
 wrapper can invoke fresh heartbeat CLI processes on a selected interval.
 
 ```mermaid
@@ -18,7 +18,7 @@ flowchart TB
     reviewer -.-> mail
 ```
 
-Keep your clients, models and tool permissions. Postman supplies explicit
+Keep your clients, models and tool permissions. PanePals supplies explicit
 routes, durable delivery, input notifications and correlated replies. Delivery
 does not prove task completion; agents reconcile results against your objective.
 
@@ -26,13 +26,13 @@ does not prove task completion; agents reconcile results against your objective.
 
 ```mermaid
 flowchart TB
-    config[postman.md] --> policy[Routes + role policy]
+    config[panepals.md] --> policy[Routes + role policy]
     policy --> manager[Manager / interface]
-    manager --- worker[Builder]
+    manager --- builder[Builder]
     manager --- review[Reviewer]
-    worker --- approval[Approver]
+    builder --- approval[Approver]
     manager <-->|direct route| child[Child interface]
-    child --> childworker[Child worker]
+    child --> childworker[Child builder]
 ```
 
 Use the embedded standard team without a configuration file, or customize
@@ -46,7 +46,7 @@ The configuration reference defines the supported fields.
 
 ```mermaid
 flowchart TB
-    config[postman.md: routing and policy] --> cli[Finite Postman CLI]
+    config[panepals.md: routing and policy] --> cli[Finite PanePals CLI]
     consoles[Existing Codex / Claude / local consoles] -->|tools| cli
     cli -->|commit and claim| files[(Mail, receipts and captures)]
     cli -->|text hint and Enter| consoles
@@ -69,7 +69,7 @@ config:
 ---
 sequenceDiagram
     participant A as Sender
-    participant P as Postman
+    participant P as PanePals
     participant B as Recipient
     A->>P: send-heredoc<br/>--to role
     P->>B: Durable inbox<br/>+ input hint
@@ -87,58 +87,70 @@ delete them.
 
 ## 3. Install and try
 
-Requires Go (the version specified in [go.mod](go.mod)), tmux and an agent
-console able to run shell tools. Install from `main` to match these docs:
+Requires tmux and an agent console able to run shell tools. To install with Go
+(the version specified in [go.mod](go.mod)):
 
 ```sh
-go install github.com/i9wa4/tmux-a2a-postman@main
+go install github.com/i9wa4/tmux-panepals/cmd/panepals@latest
 ```
 
-Add Go's install directory (`GOBIN`, or `GOPATH/bin` when `GOBIN` is unset) to
-your consoles' `PATH`, then check the installed version:
+Without Go, download a prebuilt macOS or Linux archive (`amd64` or `arm64`)
+from the [GitHub Releases](https://github.com/i9wa4/tmux-panepals/releases)
+page and put `panepals` on your `PATH`. This README tracks `main` and can be
+ahead of the latest release, so the Help and Skills embedded in the installed
+binary are the reference for that version.
+
+With `go install`, add Go's install directory (`GOBIN`, or `GOPATH/bin` when
+`GOBIN` is unset) to your consoles' `PATH`. Then check the installed version:
 
 ```sh
-tmux-a2a-postman version
+panepals version
 ```
 
 Client installation, authentication and sandbox settings remain yours.
 
 The binary includes complete CLI help and six complete portable Skills. Read
-`tmux-a2a-postman help setup` for setup, `tmux-a2a-postman skill <name>` for a
-full Skill, and `tmux-a2a-postman skill <name> <ref>` for a Markdown reference.
+`panepals help setup` for setup, `panepals skill <name>` for a
+full Skill, and `panepals skill <name> <ref>` for a Markdown reference.
 These reads need no checkout, tmux, configuration, or extraction. Tracked
 `dist/skills/` contains thin discovery entries for client installation alongside
 the same-revision binary; [Skill help](help/skills.md) explains this layout.
 
-Start with the [builtin standard team](config/postman.md) and
-`tmux-a2a-postman skill postman-send-message`; no dotfiles or Skill installation
-is required. That same default `postman.md` contains all startup presets:
+Start with the [builtin standard team](config/panepals.md) and
+`panepals skill panepals-send-message`; no dotfiles or Skill installation
+is required. That same default `panepals.md` contains all startup presets:
 
-| Preset     | Consoles and layout                                                   |
-| ---------- | --------------------------------------------------------------------- |
-| `dev`      | Two equal columns: focused `editor` shell and one `agent` role        |
-| `preset-p` | Existing vde-layout Codex team: two columns, seven roles              |
-| `preset-w` | Existing vde-layout mixed Codex/Claude team: two columns, seven roles |
+| Preset  | Consoles and layout                                                   |
+| ------- | --------------------------------------------------------------------- |
+| `dev`   | Two equal columns: focused `editor` shell and one `agent` role        |
+| `env-a` | Existing vde-layout Codex team: two columns, seven roles              |
+| `env-b` | Existing vde-layout mixed Codex/Claude team: two columns, seven roles |
 
 The `dev` preset runs no editor command; its agent uses the original explicit
 Codex command. The two seven-role presets retain their original model, effort
 and permission arguments. Preview the exact commands before choosing a preset:
 
 ```sh
-tmux-a2a-postman launch-agents --list
-tmux-a2a-postman launch-agents dev --dry-run
-tmux-a2a-postman launch-agents preset-p --dry-run
+panepals launch-agents --list
+panepals launch-agents dev --dry-run
+panepals launch-agents env-a --dry-run
 ```
 
 Remove `--dry-run` to launch. From an existing tmux pane, the team opens in a
 new window of that session. `--session` or `--socket` selects dedicated-session
 behavior. Existing consoles can instead start with a send.
-Inspect the builtin `postman.md` with
-`tmux-a2a-postman help config default`.
+Inspect the builtin `panepals.md` with
+`panepals help config default`.
 Read `help config` to export a custom copy and select it.
 
+Existing Postman installations require the
+[offline state migration](help/migrate.md) before PanePals uses their mailbox.
+Stop all legacy agents before cutover; the command requires explicit source and
+destination paths and supports verified rollback. The GitHub repository rename
+follows review and merge.
+
 Follow the [first exchange](help/quickstart.md) and
-the [configuration reference](help/postman-md.md) to choose roles and routes.
+the [configuration reference](help/panepals-md.md) to choose roles and routes.
 
 The repository mirrors the installed interface:
 
@@ -156,9 +168,9 @@ testdata/                test-only fixtures
 
 - [Quickstart and operations](help/quickstart.md):
   setup, mail, observations and troubleshooting.
-- [Configuration reference](help/postman-md.md):
+- [Configuration reference](help/panepals-md.md):
   anatomy, examples and exact supported fields.
-- [CLI contract](help/cli-spec.md) and `tmux-a2a-postman help`: command inputs
+- [CLI contract](help/cli-spec.md) and `panepals help`: command inputs
   and outputs.
 - [Command review](help/execution.md),
   [server status](help/server-status.md), and
@@ -166,7 +178,7 @@ testdata/                test-only fixtures
 - [Canonical Skills](skills/) and [tracked distribution](dist/skills/):
   six complete embedded workflows and matching thin discovery entries.
 - [Skill use](help/skills.md),
-  [records](skills/postman-records/references/records.md), and
+  [records](skills/panepals-records/references/records.md), and
   [review](skills/subagent-review/references/report.md): current binary reading
   and portable procedures.
 - [Historical migration inventory](docs/design/standard-team-migration.md):
@@ -177,4 +189,4 @@ testdata/                test-only fixtures
   tmux tests and evidence limits.
 
 This repository's [AGENTS.md](AGENTS.md) guides contributors. Your runtime
-`postman.md` configures your team; it is a separate instruction surface.
+`panepals.md` configures your team; it is a separate instruction surface.

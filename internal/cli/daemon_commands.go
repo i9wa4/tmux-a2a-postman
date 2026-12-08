@@ -44,7 +44,7 @@ func parseDaemonArgs(args []string) (daemonOptions, error) {
 	}
 	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	fs.StringVar(&options.Config, "config", "", "selected postman.md")
+	fs.StringVar(&options.Config, "config", "", "selected panepals.md")
 	fs.DurationVar(&options.Every, "every", 0, "scheduling override")
 	if err := ValidateFlagDuplicates(fs, args[:separator]); err != nil {
 		return options, err
@@ -90,7 +90,7 @@ func daemonNextDue(ctx context.Context, options daemonOptions) (time.Time, error
 	if options.Every > 0 {
 		return time.Now().Add(options.Every), nil
 	}
-	path, err := exec.LookPath("tmux-a2a-postman")
+	path, err := exec.LookPath("panepals")
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -146,7 +146,7 @@ func boundedDaemonDue(now, due time.Time, every time.Duration) time.Time {
 }
 
 func daemonRunChild(ctx context.Context, options daemonOptions) error {
-	path, err := exec.LookPath("tmux-a2a-postman")
+	path, err := exec.LookPath("panepals")
 	if err != nil {
 		return err
 	}

@@ -23,7 +23,7 @@ func TestPortableRecordHelperUsesReservedRootAndLegacyOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	helper := filepath.Join(resources, "skills", "postman-records", "scripts", "mkmd")
+	helper := filepath.Join(resources, "skills", "panepals-records", "scripts", "mkmd")
 	cwd := t.TempDir()
 	run := func(root, legacy string, args ...string) (string, error) {
 		cmd := exec.Command(bash, append([]string{helper}, args...)...)
@@ -33,7 +33,7 @@ func TestPortableRecordHelperUsesReservedRootAndLegacyOverride(t *testing.T) {
 		return strings.TrimSpace(string(raw)), err
 	}
 	path, err := run("", "", "--dir", "plans", "--label", "original")
-	if err != nil || !strings.HasPrefix(path, filepath.Join(state, "tmux-a2a-postman", "%logbook")+string(os.PathSeparator)) || !filepath.IsAbs(path) {
+	if err != nil || !strings.HasPrefix(path, filepath.Join(state, "panepals", "%logbook")+string(os.PathSeparator)) || !filepath.IsAbs(path) {
 		t.Fatal(path, err)
 	}
 	if err := os.WriteFile(path, []byte("original task and evidence"), 0o600); err != nil {

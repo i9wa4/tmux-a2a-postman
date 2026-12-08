@@ -7,18 +7,18 @@ import runpy
 import unittest
 
 ASSETS = Path(os.environ.get("POSTMAN_SKILLS_ROOT", Path(__file__).resolve().parents[2] / "skills"))
-REFERENCE = runpy.run_path(str(ASSETS / "postman-records/scripts/select_day.py"))
+REFERENCE = runpy.run_path(str(ASSETS / "panepals-records/scripts/select_day.py"))
 SELECT = REFERENCE["latest_day"]
 INSTANT = REFERENCE["recorded_instant"]
-OWN = "/home/example/.local/state/tmux-a2a-postman/work/agents/worker"
+OWN = "/home/example/.local/state/panepals/work/agents/builder"
 
 
 def record(number, box, timestamp, **extra):
     identifier = "m-" + f"{number:032x}"
     return {"id": identifier, "box": box, "created_at": timestamp,
             "path": OWN + "/" + box + "/" + identifier + ".md",
-            "from": "worker" if box == "sent" else "peer",
-            "to": "worker" if box == "read" else "peer", **extra}
+            "from": "builder" if box == "sent" else "peer",
+            "to": "builder" if box == "read" else "peer", **extra}
 
 
 class RecallDataTests(unittest.TestCase):
@@ -103,7 +103,7 @@ class RecallDataTests(unittest.TestCase):
 
     def test_inbox_receipts_and_other_history_paths_are_not_selectable(self):
         for box, path in [("inbox", None), ("draft", None), ("failed", None),
-                          ("read", "/home/example/other/agents/worker/read/m-" + "0" * 31 + "1.md"),
+                          ("read", "/home/example/other/agents/builder/read/m-" + "0" * 31 + "1.md"),
                           ("read", OWN + "/read/m-" + "0" * 31 + "1.pop.json")]:
             with self.subTest(box=box, path=path), self.assertRaises(ValueError):
                 row = record(1, box, "2026-11-01T10:00:00Z")
@@ -120,8 +120,8 @@ class RecallDataTests(unittest.TestCase):
             SELECT([row, row], OWN)
 
     def test_identical_cross_direction_copies_keep_both_counts_but_conflicts_fail(self):
-        rows = [record(1, "read", "2026-11-01T10:00:00Z", **{"from": "worker"}, archive_sha256="a" * 64),
-                record(1, "sent", "2026-11-01T10:00:00Z", to="worker", archive_sha256="a" * 64)]
+        rows = [record(1, "read", "2026-11-01T10:00:00Z", **{"from": "builder"}, archive_sha256="a" * 64),
+                record(1, "sent", "2026-11-01T10:00:00Z", to="builder", archive_sha256="a" * 64)]
         got = SELECT(rows, OWN)
         self.assertEqual((got["read_count"], got["sent_count"]), (1, 1))
         rows[1]["archive_sha256"] = "b" * 64
@@ -141,7 +141,7 @@ class RecallDataTests(unittest.TestCase):
         SELECT(rows, OWN)
         self.assertEqual(rows, before)
         with self.assertRaises(ValueError):
-            SELECT(rows, "agents/worker")
+            SELECT(rows, "agents/builder")
 
 
 if __name__ == "__main__":

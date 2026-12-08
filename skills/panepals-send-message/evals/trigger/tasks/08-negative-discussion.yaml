@@ -1,0 +1,12 @@
+id: panepals-send-message-8
+name: discuss syntax without sending
+inputs:
+  prompt: Explain the notation `$panepals-send-message to reviewer:` in a design document; do not send anything.
+expected:
+  should_trigger: false
+graders:
+- type: trigger
+  name: negative
+  config:
+    skill_path: skills/panepals-send-message/SKILL.md
+    mode: negative

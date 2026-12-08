@@ -10,7 +10,7 @@ verified matching branch without renaming it. A bare number is an exceptional
 fallback when a meaningful valid slug cannot be formed; state that limit.
 
 Check the repository root and the intended parent worktree path. Default to
-`<repo-root>/.worktrees/<issue-or-pr-label>` where that preserves the Postman
+`<repo-root>/.worktrees/<issue-or-pr-label>` where that preserves the PanePals
 directory hierarchy. Verify path, branch, upstream, cleanliness and exact
 revision before reuse. Fetch the intended source, choose the Git base
 deliberately, and create or reuse a linked worktree with native `git` and `gh`.

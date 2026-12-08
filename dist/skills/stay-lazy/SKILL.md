@@ -7,4 +7,4 @@ description: |
   USE FOR: Every ordinary request: plan steps, fix a small code bug, draft a short project update, research options, review code, check service status, or explain an idea in plain language. DO NOT USE FOR: Explicit opt-out of this preference.
 ---
 
-Read and follow `tmux-a2a-postman skill stay-lazy`.
+Read and follow `panepals skill stay-lazy`.

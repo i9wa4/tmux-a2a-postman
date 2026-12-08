@@ -7,4 +7,4 @@ description: |
   DO NOT USE FOR: Command-execution approval or implementing fixes.
 ---
 
-Read and follow `tmux-a2a-postman skill subagent-review`.
+Read and follow `panepals skill subagent-review`.

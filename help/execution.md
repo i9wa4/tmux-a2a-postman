@@ -41,7 +41,7 @@ initialization and command stdin; there is no input forwarding. Separate pipes
 stream command stdout and stderr. Exported environment is inherited; a different
 live shell's private variables, aliases and functions are not copied. Startup
 loads those from normal configuration. Project loaders obey their usual trust
-and hook behavior; Postman does not approve an untrusted `.envrc` for the user.
+and hook behavior; PanePals does not approve an untrusted `.envrc` for the user.
 
 Final JSON is a distinct last stderr line, with an inserted newline if needed.
 Human review reason and wrapper failure reason have separate fields. Nonzero
