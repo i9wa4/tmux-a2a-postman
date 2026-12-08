@@ -177,6 +177,23 @@ original objective, criteria, constraints, decisions, authorization provenance
 and supporting references. The top-level coordinator is the single writer of
 the shared `approvals.md`; approvers consult it for current decisions.
 
+On an explicit human status or progress query, give a concise pull snapshot
+from `tasks.md` and the latest owner-authored reports. Cover active and queued
+work, waiting and review lanes, owners, latest concrete evidence, blockers,
+next checkpoints, and known outstanding PanePals POP, archive-read, reply and
+delivery obligations with exact IDs and next actions where available. For each
+claim, name its source, as-of time and evidence age; label stale or missing
+evidence and evidence of unknown age, and say what follow-up resolves
+uncertainty.
+Do not infer completion from assignment acceptance, CI or an ACK. Return the
+snapshot to the asker through the return route. Answering a status pull does
+not itself discharge POP, archive-read, reply or delivery obligations; do not
+POP mail solely to build the snapshot, and do not mutate task records or create
+assignments. Send no routine status without a human query. Reserve unsolicited
+push for an urgent approval or decision request, or a material blocker whose
+delay matters; state why it cannot wait and the action needed. Completed,
+evidenced outcomes still return through the return route.
+
 When planning parallel child work, apply `development-workflow`. Before
 delegation, record the parallel purpose, required coverage or selection rule,
 accountable owner and expected final evidence in the existing plan or task
