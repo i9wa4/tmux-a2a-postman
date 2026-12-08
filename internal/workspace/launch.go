@@ -442,9 +442,6 @@ func (s Store) LaunchAgents(parent context.Context, plan LaunchPlan) (result Lau
 	if err != nil {
 		return result, errors.New("launch setup requires the normal sleep executable")
 	}
-	if err := ActivateMigratedStateRoot(s.StateRoot); err != nil {
-		return result, err
-	}
 	dir, err := s.launchDir(root)
 	if err != nil {
 		return result, err
