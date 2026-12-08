@@ -12,7 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // --config remains accepted for common invocation compatibility, but is never
@@ -109,7 +110,14 @@ func RunWorkspaceRefreshStatus(args []string) error {
 	if err != nil {
 		result.Reason = err.Error()
 	}
-	if writeErr := json.NewEncoder(os.Stdout).Encode(result); writeErr != nil {
+	output := struct {
+		workspace.RefreshResult
+		DisplayAsOf string `json:"display_as_of,omitempty"`
+	}{RefreshResult: result}
+	if result.AsOf != "" {
+		output.DisplayAsOf, _ = displaytime.FromRFC3339(result.AsOf, time.Local)
+	}
+	if writeErr := json.NewEncoder(os.Stdout).Encode(output); writeErr != nil {
 		return writeErr
 	}
 	if err == nil && result.Reason != "" {
@@ -123,7 +131,7 @@ func (c workspaceCommand) refreshStatusAfterOperation() (result workspace.Refres
 	defer func() { span.End(result.Status) }()
 	server, err := workspace.ParseServerContext(os.Getenv("TMUX"))
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+err.Error())
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+err.Error())
 		return workspace.RefreshResult{Status: "error", Reason: err.Error()}
 	}
 	result, err = c.mail.RefreshServerStatus(context.Background(), server, c.runtime.Home, workspace.RefreshOptions{})
@@ -134,9 +142,9 @@ func (c workspaceCommand) refreshStatusAfterOperation() (result workspace.Refres
 		c.trace.Add("panes_failed", int64(result.Coverage.Unavailable), 0)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+err.Error())
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+err.Error())
 	} else if result.Reason != "" {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+result.Reason)
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+result.Reason)
 	}
 	return result
 }

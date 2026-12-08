@@ -24,10 +24,10 @@ interval as JSON. daemon [--every <duration>] -- heartbeat: optional foreground
 fresh-CLI loop. execute-heredoc --reason <why>: heredoc stdin, child streams and
 final JSON on stderr. approve-execution --to <one-POP'd-execution-request-id>
 --reason <why>. decline-execution --to <one-POP'd-execution-request-id> --reason
-<why>. skill <name> [reference]: read a complete embedded Skill or selected
+<why>. skill [<name> [reference]]: browse embedded Skills or read an entry or
 reference; see help skill. resources: materialize bundled offline helpers; see
 help resources.
 
-Common: --config <absolute-postman.md>, --help. Duplicate options fail.
+Common: --config <absolute-panepals.md>, --help. Duplicate options fail.
 Status commands accept --config for compatibility only; they never read it.
 help [topic] and version are information-only. See help <command> for results.

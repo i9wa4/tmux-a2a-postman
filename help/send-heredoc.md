@@ -1,7 +1,13 @@
 # send-heredoc — publish mail and attempt a bounded input notification
 
+Invoke this PanePals control command directly for ordinary native mail and
+exact-ID replies to ordinary messages. Do not wrap it in `execute-heredoc`;
+shell commands still use that approval entry point. Execution requests use
+`approve-execution` or `decline-execution`; external inbound requests use
+`channel-report-heredoc`, following their archive guidance.
+
 ```sh
-tmux-a2a-postman send-heredoc --to worker <<'POSTMAN_BODY_7f4c39b2'
+panepals send-heredoc --to builder <<'POSTMAN_BODY_7f4c39b2'
 Literal Markdown, including $HOME and `code`.
 POSTMAN_BODY_7f4c39b2
 ```
@@ -17,14 +23,19 @@ Optional: `--config <absolute-path>`. No positional arguments or reply flags.
 The nonterminal stdin body is 1–61440 bytes; JSON escaping and recovery metadata
 must also fit the durable-record limit, so some bodies have a smaller limit.
 
-Node addresses create requests requiring a reply. A POP'd ID automatically
-selects its sender and exact return route; a reply creates no new obligation.
-At most 16 different POP'd IDs with one sender/return route can receive one
-combined reply. Validate the whole set before delivery. Archives append a
-versioned reply-instruction section without altering the literal user body.
+Node addresses create requests requiring a reply. A POP'd request ID
+automatically selects its sender and exact return route; a reply creates no new
+obligation. An ordinary reply's message ID cannot be used as a reply target. To
+continue after receiving a reply, start a fresh request addressed to a
+configured role. At most 16 different POP'd IDs with one sender/return route can
+receive one combined reply. Validate the whole set before delivery. Archives
+append a versioned reply-instruction section without altering the literal user
+body.
 
-JSON: workspace, as_of, success, self; optional reason, recovery_message_id,
-notification. A normal accepted notification is omitted. success means durable
+JSON: workspace, as_of, display_as_of, success, self; optional reason,
+recovery_message_id, notification. display_as_of shows the same instant in the
+machine-local timezone with a numeric UTC offset; as_of remains canonical UTC.
+A normal accepted notification is omitted. success means durable
 receiver-inbox and sender-sent copies; it does not mean POP or task completion.
 Confirmed non-delivery retains full failed mail; uncertainty retains a draft
 and recovery identity. Do not blindly resend an uncertain operation.
@@ -57,5 +68,5 @@ ownership/geometry stop input. Notification input has a five-second budget;
 total post-commit work remains bounded to eight seconds. A separate bounded
 session snapshot never changes delivery success. Send does not wait for a reply.
 
-For the operating procedure, run `tmux-a2a-postman skill postman-send-message`
+For the operating procedure, run `panepals skill panepals-send-message`
 and read the matching references.

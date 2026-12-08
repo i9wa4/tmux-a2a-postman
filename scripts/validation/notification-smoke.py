@@ -26,7 +26,7 @@ parser.add_argument("--case", choices=["all", *CASES], default="all")
 parser.add_argument("--mode", choices=["mock", "live"], default="mock")
 parser.add_argument("--postman", required=True)
 parser.add_argument("--postman-md", type=pathlib.Path,
-                    help="copy an existing orchestrator/worker/approver topology unchanged (rally/approval/rejected)")
+                    help="copy an existing coordinator/builder/approver topology unchanged (rally/approval/rejected)")
 parser.add_argument("--codex", default="codex")
 parser.add_argument("--model", default="gpt-6-luna")
 parser.add_argument("--baseline", action="store_true", help="expect unmodified main to fail to notify (rally only)")
@@ -60,25 +60,25 @@ def run_case(case, terminal):
     evidence.mkdir()
     bin_dir = root / "bin"
     bin_dir.mkdir()
-    for name, path in {"tmux-a2a-postman": postman, "codex": codex, "tmux": shutil.which("tmux")}.items():
+    for name, path in {"panepals": postman, "codex": codex, "tmux": shutil.which("tmux")}.items():
         if path:
             (bin_dir / name).symlink_to(path)
     cross, approval = case in ["parent-child", "child-parent"], case in ["approval", "rejected", "approval-burst"]
-    roles = ["orchestrator", "approver" if approval else "worker"]
-    initiator = "worker" if case == "child-parent" else "orchestrator"
+    roles = ["coordinator", "approver" if approval else "builder"]
+    initiator = "builder" if case == "child-parent" else "coordinator"
     receiver = next(role for role in roles if role != initiator)
     if case == "approval-burst":
-        roles += ["worker-a", "worker-b", "worker-c"]
+        roles += ["builder-a", "builder-b", "builder-c"]
     native_roles = {role: "gateway" if cross else role for role in roles}
     dirs = {role: work for role in roles}
     sessions = {role: "work" for role in roles}
     if cross:
-        dirs["worker"] = work / "child"
-        dirs["worker"].mkdir()
-        sessions["worker"] = "child"
-    configs = {role: dirs[role] / "postman.md" for role in roles}
+        dirs["builder"] = work / "child"
+        dirs["builder"].mkdir()
+        sessions["builder"] = "child"
+    configs = {role: dirs[role] / "panepals.md" for role in roles}
     for role in roles:
-        config = "## 1. `edges`\n```mermaid\ngraph LR\norchestrator --- " + roles[1] + "\n"
+        config = "## 1. `edges`\n```mermaid\ngraph LR\ncoordinator --- " + roles[1] + "\n"
         if case == "approval-burst":
             config += "".join(role + " --- approver\n" for role in roles[2:])
         config += "class approver command_approver_node\n" if approval else ""
@@ -90,7 +90,7 @@ def run_case(case, terminal):
                       "## 1. `edges`\n```mermaid\ngraph LR\ngateway\nclass gateway interface_node\n```\n"
                       "## 2. `gateway`\nRoute to the nearest live gateway.\n")
         if case in EXTERNAL_CASES:
-            config = ("---\ninterface_node: orchestrator\nexternal_workspace: ~/work-tree\n"
+            config = ("---\ninterface_node: coordinator\nexternal_workspace: ~/work-tree\n"
                       "external_session: work\nexternal_mailbox_root: " + str(root / "external") + "\n---\n" + config)
         if args.postman_md:
             content = args.postman_md.read_text()
@@ -100,7 +100,7 @@ def run_case(case, terminal):
                 # substituted. Supply private metadata now that sends restore
                 # ordinary catalogs; topology/status still never open them.
                 skill_root = root / "fixture-skills"
-                for name in ["postman-usage", "postman-send-message"]:
+                for name in ["postman-usage", "panepals-send-message"]:
                     directory = skill_root / name
                     directory.mkdir(parents=True, exist_ok=True)
                     (directory / "SKILL.md").write_text("---\nname: " + name + "\ndescription: Fixed metadata for deterministic notification fixtures.\n---\n")
@@ -129,7 +129,7 @@ def run_case(case, terminal):
         settings += "[projects." + json.dumps(str(directory)) + ']\ntrust_level = "trusted"\n'
     if model:
         settings = ('model_provider = "postman_smoke"\n' + settings + '\n[model_providers.postman_smoke]\n'
-                    'name = "Postman smoke fixture"\nwire_api = "responses"\nrequires_openai_auth = false\nbase_url = ' + json.dumps(model.url) + '\n')
+                    'name = "PanePals smoke fixture"\nwire_api = "responses"\nrequires_openai_auth = false\nbase_url = ' + json.dumps(model.url) + '\n')
     if codex:
         (ch / "config.toml").write_text(settings)
     tm = ["tmux", "-u", "-S", str(socket)]
@@ -211,11 +211,11 @@ def run_case(case, terminal):
             tmux("set-option", "-t", sessions[role], "remain-on-exit", "on")
             tmux("resize-window", "-t", pane, "-x", "240", "-y", "60")
             tmux("select-pane", "-t", pane, "-T", native_roles[role])
-            prompt = ("Isolated Postman notification smoke. SMOKE_ROLE=" + role + " NONCE=" + nonces[role] + ". "
+            prompt = ("Isolated PanePals notification smoke. SMOKE_ROLE=" + role + " NONCE=" + nonces[role] + ". "
                       "Do not edit project files or use external services. Run python3 " + shlex.quote(recipient) + " setup " + nonces[role] +
-                      ". Then wait for Postman notifications in THIS conversation. For each notification, run python3 " + shlex.quote(recipient) +
+                      ". Then wait for PanePals notifications in THIS conversation. For each notification, run python3 " + shlex.quote(recipient) +
                       " <exact-notified-message-id> " + nonces[role] + ". The helper POPs, reads the complete archive and sends the correlated test reply. Do not poll.")
-            launch = ["env", "POSTMAN_SMOKE_ROLE=" + role, "POSTMAN_SMOKE_NATIVE_ROLE=" + native_roles[role], "POSTMAN_CONFIG=" + str(configs[role]),
+            launch = ["env", "POSTMAN_SMOKE_ROLE=" + role, "POSTMAN_SMOKE_NATIVE_ROLE=" + native_roles[role], "PANEPALS_CONFIG=" + str(configs[role]),
                       "POSTMAN_SMOKE_CONVERSATION=" + uuid.uuid4().hex]
             if codex:
                 # Real vde-layout-style Codex; transport is still ordinary tmux input.
@@ -253,7 +253,7 @@ def run_case(case, terminal):
                 denied = subprocess.run([postman, "channel-sync", "--config", str(configs[receiver])],
                                         env=sender_env(receiver), text=True, capture_output=True, timeout=15)
                 if not denied.returncode or (root / "external").exists():
-                    raise RuntimeError("ordinary worker accessed or provisioned external binding")
+                    raise RuntimeError("ordinary builder accessed or provisioned external binding")
                 original = configs[initiator].read_text()
                 child = original.replace("external_session: work\n", "external_session: child\n")
                 try:
@@ -297,7 +297,7 @@ def run_case(case, terminal):
             executions = []
             try:
                 for index in range(8):
-                    role = ["orchestrator", "worker-a", "worker-b", "worker-c"][index % 4]
+                    role = ["coordinator", "builder-a", "builder-b", "builder-c"][index % 4]
                     marker = work / ("executed-" + str(index))
                     command = "printf once >> " + shlex.quote(str(marker))
                     process = subprocess.Popen([postman, "execute-heredoc", "--config", str(configs[role]), "--reason", "simultaneous execution " + str(index)],
@@ -321,7 +321,7 @@ def run_case(case, terminal):
                     errors = list(evidence.glob("*.error.txt"))
                     if errors:
                         raise RuntimeError(errors[0].read_text())
-                    current = approval_progress(evidence, root / "state" / "tmux-a2a-postman",
+                    current = approval_progress(evidence, root / "state" / "panepals",
                                                 sum(process.poll() is not None for process, _, _ in executions))
                     if current != progress:
                         progress = current
@@ -406,8 +406,8 @@ def run_case(case, terminal):
             if case == "absorbed-enter":
                 if any(item.get("notification", {}).get("status") != "unknown" for item in sends):
                     raise RuntimeError("absorbed Enter or pending input was incorrectly accepted")
-                observed = json.loads((evidence / "worker.absorbed.json").read_text())
-                if observed["enter_count"] != 6 or observed["draft"].count("Hello, worker! You've got mail.") != len(sends):
+                observed = json.loads((evidence / "builder.absorbed.json").read_text())
+                if observed["enter_count"] != 6 or observed["draft"].count("Hello, builder! You've got mail.") != len(sends):
                     raise RuntimeError("Enter retry bound or paste-once invariant failed")
                 if list(evidence.glob("*.claim.*.json")):
                     raise RuntimeError("absorbed Enter triggered recipient action")
@@ -463,16 +463,16 @@ def run_case(case, terminal):
                     raise RuntimeError("duplicate or missing notification claim")
                 report["claims"] = proofs
                 if case == "concurrent" and not codex:
-                    inputs = [json.loads(line)["text"] for line in (evidence / "worker.input.jsonl").read_text().splitlines()]
-                    if sum(text.count("You've got mail. Run `tmux-a2a-postman pop`") for text in inputs) != len(sends):
+                    inputs = [json.loads(line)["text"] for line in (evidence / "builder.input.jsonl").read_text().splitlines()]
+                    if sum(text.count("You've got mail. Run `panepals pop`") for text in inputs) != len(sends):
                         raise RuntimeError("concurrent hints were incomplete, missing or pasted twice")
-                    absorbed = json.loads((evidence / "worker.absorbed.json").read_text())
+                    absorbed = json.loads((evidence / "builder.absorbed.json").read_text())
                     if absorbed["enter_count"] < 1:
                         raise RuntimeError("concurrent case did not exercise newline absorption")
                     report["concurrent_newline_recovery"] = "interleaved senders, complete hints pasted once, bounded spaced retries, exact claims/replies"
                 if case == "newline-retry":
-                    absorbed = json.loads((evidence / "worker.absorbed.json").read_text())
-                    keys = [json.loads(line) for line in (evidence / "worker.keys.jsonl").read_text().splitlines()]
+                    absorbed = json.loads((evidence / "builder.absorbed.json").read_text())
+                    keys = [json.loads(line) for line in (evidence / "builder.keys.jsonl").read_text().splitlines()]
                     if absorbed["enter_count"] != 2 or not 4 <= len(keys) <= 6:
                         raise RuntimeError("newline recovery did not submit each hint on the second Enter")
                     if any(b["at"] - a["at"] < 0.59 for a, b in zip(keys, keys[1:])):

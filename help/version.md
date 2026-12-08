@@ -3,9 +3,9 @@
 Usage:
 
 ```sh
-tmux-a2a-postman version
-tmux-a2a-postman --version
-tmux-a2a-postman help version
+panepals version
+panepals --version
+panepals help version
 ```
 
 Output:
@@ -17,7 +17,7 @@ JSON
 Shape:
 
 ```sh
-{"name":"tmux-a2a-postman","version":"vX.Y.Z","commit":"unknown"}
+{"name":"panepals","version":"vX.Y.Z","commit":"unknown"}
 ```
 
 Tagged module installs populate version from Go build info when release ldflags

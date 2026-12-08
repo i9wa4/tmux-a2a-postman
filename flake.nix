@@ -1,5 +1,5 @@
 {
-  description = "tmux-a2a-postman - Daemonless file-first communication for tmux agents";
+  description = "PanePals - Pen pals for AI agents in tmux";
 
   nixConfig = {
     extra-substituters = [
@@ -121,7 +121,7 @@
             ];
             text = ''
               exec python3 ${recursiveSource}/scripts/validation/recursive-smoke.py \
-                --postman ${fixtureBinary}/bin/tmux-a2a-postman "$@"
+                --postman ${fixtureBinary}/bin/panepals "$@"
             '';
           };
           commonDevPackages =
@@ -220,7 +220,7 @@
                   ];
                   text = ''
                     exec python3 ${./scripts/validation}/notification-smoke.py \
-                      --postman ${config.packages.default}/bin/tmux-a2a-postman \
+                      --postman ${config.packages.default}/bin/panepals \
                       "$@"
                   '';
                 }
@@ -274,10 +274,11 @@
             inherit waza;
             gh-actions-lock = actionsLock;
             default = buildGoModuleWithToolchain {
-              pname = "tmux-a2a-postman";
+              pname = "panepals";
+              subPackages = [ "cmd/panepals" ];
               inherit version;
               src = ./.;
-              vendorHash = "sha256-T0KmN00q6lGo8LHKiBdmSveSMSLykCWi1pxCqkqE1Rs=";
+              vendorHash = "sha256-V8ZmZeJbRqLBULiuakP8CCyiA5bwbvot642llv+omKY=";
               nativeCheckInputs = [
                 pkgs.tmux
                 pkgs.bash
@@ -294,8 +295,8 @@
               ldflags = [
                 "-s"
                 "-w"
-                "-X github.com/i9wa4/tmux-a2a-postman/internal/version.Version=${version}"
-                "-X github.com/i9wa4/tmux-a2a-postman/internal/version.Commit=${commit}"
+                "-X github.com/i9wa4/tmux-panepals/internal/version.Version=${version}"
+                "-X github.com/i9wa4/tmux-panepals/internal/version.Commit=${commit}"
               ];
             };
           };
@@ -310,13 +311,13 @@
               python3 ${recursiveSource}/scripts/validation/test-recursive-failure-evidence.py ${recursiveSmoke}/bin/recursive-smoke ${pkgs.tmux}/bin/tmux
               ${recursiveSmoke}/bin/recursive-smoke --output "$TMPDIR/results.json"
               ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --output "$TMPDIR/builtin.json"
-              ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --launch preset-p --output "$TMPDIR/builtin-preset-p.json"
-              ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --launch preset-w --output "$TMPDIR/builtin-preset-w.json"
+              ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --launch env-a --output "$TMPDIR/builtin-env-a.json"
+              ${recursiveSmoke}/bin/recursive-smoke --builtin --case root --launch env-b --output "$TMPDIR/builtin-env-b.json"
               mkdir -p "$out"
               cp "$TMPDIR/results.json" "$out/results.json"
               cp "$TMPDIR/builtin.json" "$out/builtin.json"
-              cp "$TMPDIR/builtin-preset-p.json" "$out/builtin-preset-p.json"
-              cp "$TMPDIR/builtin-preset-w.json" "$out/builtin-preset-w.json"
+              cp "$TMPDIR/builtin-env-a.json" "$out/builtin-env-a.json"
+              cp "$TMPDIR/builtin-env-b.json" "$out/builtin-env-b.json"
             '';
             retired-task-artifacts = pkgs.runCommand "retired-task-artifacts" { } ''
               if test -e ${./.}/.task-artifacts; then
@@ -337,7 +338,7 @@
                   export HOME="$TMPDIR/home"
                   mkdir -p "$HOME" "$out"
                   python3 ${./scripts/validation}/benchmark-invocations.py \
-                    --candidate ${fixtureBinary}/bin/tmux-a2a-postman \
+                    --candidate ${fixtureBinary}/bin/panepals \
                     --samples 3 --history 10 --concurrency 4 > "$out/results.json"
                   python3 - "$out/results.json" <<'PYTHON'
                   import json, sys
@@ -437,6 +438,7 @@
           # nix flake check (pre-commit hooks)
           pre-commit = {
             check.enable = true;
+            settings.package = pkgs.pre-commit;
             settings.hooks = {
               # === General file checks ===
               end-of-file-fixer.enable = true;

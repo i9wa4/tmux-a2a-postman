@@ -1,4 +1,4 @@
-# Usage: tmux-a2a-postman refresh-status [--config <path>]
+# Usage: panepals refresh-status [--config <path>]
 
 Collect one finite snapshot of the explicitly selected TMUX server, across all
 sessions/windows/panes. TMUX must contain socket,PID,index; PID 0 means unknown.
@@ -20,3 +20,7 @@ pruning. The prior snapshot survives prepublication failures. A post-rename sync
 failure reports uncertain durability. Output: updated, skipped_busy, partial or
 error. Partial/error exits nonzero and explains failure on stderr. Mail success
 and notification safety do not depend on this supplemental observation.
+
+When a snapshot has `as_of`, CLI JSON also includes `display_as_of`: the same
+instant in the machine-local timezone with a numeric offset. Saved status and
+`get-status` keep the canonical UTC `as_of` without this display field.

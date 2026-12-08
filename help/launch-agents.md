@@ -1,10 +1,10 @@
 # launch-agents — expand one explicit agent-team preset, then exit
 
 ```sh
-tmux-a2a-postman launch-agents <preset> [--config /absolute/postman.md]
+panepals launch-agents <preset> [--config /absolute/panepals.md]
   [--socket /absolute/tmux.sock] [--cwd /absolute/team-directory]
   [--session dedicated-name] [--dry-run]
-tmux-a2a-postman launch-agents --list [--config /absolute/postman.md]
+panepals launch-agents --list [--config /absolute/panepals.md]
 ```
 
 YAML presets contain ordered columns. Agent panes have existing role/command
@@ -31,7 +31,7 @@ shell with no declared command. First-prompt-only hooks are not promised;
 use an explicit environment-loader command when needed. No private state of an
 already running shell is copied. No model credentials or bypass flags are added.
 
-With a custom file, new consoles inherit TMUX_A2A_POSTMAN_CONFIG as its absolute
+With a custom file, new consoles inherit PANEPALS_CONFIG as its absolute
 routing/policy selection. With the builtin team, it is explicitly empty and
 XDG_CONFIG_HOME retains the selected automatic location, overriding stale server
 values without creating a default file. Operational CLI precedence is explicit
@@ -56,8 +56,8 @@ With an absent automatic user configuration, the standard `dev` preset provides
 an `editor` shell on the left and the `agent` role with its original explicit
 Codex command on the right. The original VDE `current-window` setting maps to
 a new window in the invoking session, or a dedicated session outside tmux; no
-existing window is modified. The same default `postman.md` contains
-vde-layout's `preset-p` and `preset-w`: two
+existing window is modified. The same default `panepals.md` contains
+vde-layout's `env-a` and `env-b`: two
 columns of four and three roles, preserving their exact client, model, effort
 and permission arguments. Use `--dry-run` to inspect the selected commands.
 Custom presets and both clients remain supported. Inspect `help config` before

@@ -1,15 +1,15 @@
 # config — file-first workspace topology
 
 The active workspace commands read one
-postman.md. Default path:
+panepals.md. Default path:
 
 ```sh
-$XDG_CONFIG_HOME/tmux-a2a-postman/postman.md
-~/.config/tmux-a2a-postman/postman.md when XDG_CONFIG_HOME is unset
+$XDG_CONFIG_HOME/panepals/panepals.md
+~/.config/panepals/panepals.md when XDG_CONFIG_HOME is unset
 ```
 
 Operational commands accept one absolute --config override. Otherwise the
-documented inherited TMUX_A2A_POSTMAN_CONFIG selection takes precedence over
+documented inherited PANEPALS_CONFIG selection takes precedence over
 the XDG/HOME default. launch-agents sets it only for its newly created session.
 The two cache-only status getters ignore config selection.
 Relative paths and a relative XDG_CONFIG_HOME fail closed. Configuration is
@@ -29,8 +29,8 @@ Example syntax (not a recorded run):
 
 ```mermaid
 graph LR
-    orchestrator --- worker
-    orchestrator --- reviewer
+    coordinator --- builder
+    coordinator --- reviewer
     class reviewer command_approver_node
 ```
 ````
@@ -53,19 +53,19 @@ It also requires `interface_node` and an exact native workspace/session/role
 match. The external channel belongs only to that configured binding; a
 directory relationship does not transfer it to another team. Distinct bindings
 use separate private roots. See help channel-sync and
-`tmux-a2a-postman help external-filesystem-channel` for producer activation and
+`panepals help external-filesystem-channel` for producer activation and
 recovery.
 
 Optional YAML presets define ordered columns of agent role/command panes and
 title-only interactive shell panes. A shell title is not a communication role.
 Only explicit launch-agents executes those commands; --list and --dry-run are
-inert. See help launch-agents and `tmux-a2a-postman help launching`.
+inert. See help launch-agents and `panepals help launching`.
 
 ## 1. Builtin standard team and complete overrides
 
 When the automatic XDG/HOME path has no directory entry, the binary uses its
 embedded standard team. An explicit --config or nonempty inherited
-TMUX_A2A_POSTMAN_CONFIG always selects that complete file. Empty --config is an
+PANEPALS_CONFIG always selects that complete file. Empty --config is an
 error; empty inherited selection keeps automatic discovery. A custom file
 replaces all default roles, routes, policy and catalogs. No implicit merge.
 An unreadable, malformed, non-regular or dangling-symlink default is an error,
@@ -83,7 +83,7 @@ change, never permission to switch or execute.
 Inspect the exact installed default without selecting or modifying it:
 
 ```sh
-tmux-a2a-postman help config default
+panepals help config default
 ```
 
 To customize, explicitly copy that complete file to a new chosen path with
@@ -91,7 +91,7 @@ noclobber semantics, inspect/edit it, then select the absolute path. For
 example:
 
 ```sh
-(set -C; tmux-a2a-postman help config default > /absolute/new-postman.md)
+(set -C; panepals help config default > /absolute/new-panepals.md)
 ```
 
 This example refuses an existing destination. No command overwrites a user's
@@ -100,7 +100,7 @@ content-identified cache bundle. Its default, licenses, optional record helper
 and review prompts are portable and require no dotfiles checkout.
 
 A complete custom file may explicitly direct a role/common section to read an
-embedded Skill such as `tmux-a2a-postman skill subagent-review`, or explicitly
+embedded Skill such as `panepals skill subagent-review`, or explicitly
 select consumer-owned thin Skill metadata with the existing `skill_path` syntax.
 The binary never silently adds builtin workflow policy/catalogs to a custom
 file.

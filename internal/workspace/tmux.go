@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 // Tmux verifies only the caller's server and session. Socket and Pane must come

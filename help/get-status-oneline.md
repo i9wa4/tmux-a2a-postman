@@ -1,7 +1,7 @@
 # get-status-oneline — compact human overview of one tmux server
 
 ```sh
-tmux-a2a-postman get-status-oneline [--config <absolute-path>]
+panepals get-status-oneline [--config <absolute-path>]
 ```
 
 No positional arguments or command-specific options. TMUX selects the native
@@ -9,8 +9,8 @@ server; TMUX_PANE is not needed. Both getters read the same saved snapshot.
 For a tmux #() job, pass its actual socket explicitly, for example:
 
 ```sh
-TMUX=/absolute/socket,PID,0 tmux-a2a-postman refresh-status
-TMUX=/absolute/socket,PID,0 tmux-a2a-postman get-status-oneline
+TMUX=/absolute/socket,PID,0 panepals refresh-status
+TMUX=/absolute/socket,PID,0 panepals get-status-oneline
 ```
 
 External tmux status integration should refresh then render even when refresh is

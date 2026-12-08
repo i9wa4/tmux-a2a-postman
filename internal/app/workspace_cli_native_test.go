@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/cli"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/cli"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestWorkspaceCLIStatusShowsOnlyDirectInterfaceRelatives(t *testing.T) {
@@ -76,7 +76,7 @@ func TestDirectoryRouteUsesEachPeersRegisteredInterface(t *testing.T) {
 	child := f.tmux("new-session", "-d", "-s", "child", "-c", childRoot, "-P", "-F", "#{pane_id}", "exec sleep 120")
 	f.tmux("select-pane", "-t", child, "-T", "messenger")
 	parentConfig := f.config
-	childConfig := filepath.Join(f.home, "child-postman.md")
+	childConfig := filepath.Join(f.home, "child-panepals.md")
 	for path, content := range map[string]string{
 		parentConfig: "---\ninterface_node: worker\n---\n## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `worker`\nWorker\n## `peer`\nPeer\n",
 		childConfig:  "---\ninterface_node: messenger\n---\n## `edges`\n```mermaid\ngraph LR\nmessenger --- helper\n```\n## `messenger`\nMessenger\n## `helper`\nHelper\n",
@@ -224,7 +224,7 @@ func TestCrossDirectoryArchiveListsRecipientParentOtherChild(t *testing.T) {
 		}
 		pane := f.tmux("new-session", "-d", "-s", item.session, "-c", root, "-P", "-F", "#{pane_id}", "exec sleep 120")
 		f.tmux("select-pane", "-t", pane, "-T", item.role)
-		path := filepath.Join(f.home, item.session+"-postman.md")
+		path := filepath.Join(f.home, item.session+"-panepals.md")
 		policy := "---\ninterface_node: " + item.role + "\n---\n## `edges`\n```mermaid\ngraph LR\n" + item.role + " --- helper\n```\n## `" + item.role + "`\nChild interface\n## `helper`\nHelper\n"
 		if err := os.WriteFile(path, []byte(policy), 0o600); err != nil {
 			t.Fatal(err)
@@ -274,7 +274,7 @@ func TestCrossDirectoryArchiveKeepsRecipientContactsWithUnknownOffRouteSibling(t
 		}
 		pane := f.tmux("new-session", "-d", "-s", item.session, "-c", root, "-P", "-F", "#{pane_id}", "exec sleep 120")
 		f.tmux("select-pane", "-t", pane, "-T", item.role)
-		path := filepath.Join(f.home, item.session+"-postman.md")
+		path := filepath.Join(f.home, item.session+"-panepals.md")
 		policy := "---\ninterface_node: " + item.role + "\n---\n## `edges`\n```mermaid\ngraph LR\n" + item.role + " --- helper\n```\n## `" + item.role + "`\nChild interface\n## `helper`\nHelper\n"
 		if err := os.WriteFile(path, []byte(policy), 0o600); err != nil {
 			t.Fatal(err)
@@ -340,7 +340,7 @@ func TestCrossDirectoryArchiveOmitsIncompleteParentContacts(t *testing.T) {
 		}
 		pane := f.tmux("new-session", "-d", "-s", name, "-c", root, "-P", "-F", "#{pane_id}", "exec sleep 120")
 		f.tmux("select-pane", "-t", pane, "-T", "messenger")
-		configPath := filepath.Join(f.home, name+"-postman.md")
+		configPath := filepath.Join(f.home, name+"-panepals.md")
 		policy := "---\ninterface_node: messenger\n---\n## `edges`\n```mermaid\ngraph LR\nmessenger --- helper\n```\n## `messenger`\nMessenger\n## `helper`\nHelper\n"
 		if err := os.WriteFile(configPath, []byte(policy), 0o600); err != nil {
 			t.Fatal(err)
@@ -443,7 +443,7 @@ func TestCrossDirectoryArchiveOmitsIncompleteParentContacts(t *testing.T) {
 	}
 	grandPane := f.tmux("new-session", "-d", "-s", "gamma", "-c", grandRoot, "-P", "-F", "#{pane_id}", "exec sleep 120")
 	f.tmux("select-pane", "-t", grandPane, "-T", "messenger")
-	grandConfig := filepath.Join(f.home, "gamma-postman.md")
+	grandConfig := filepath.Join(f.home, "gamma-panepals.md")
 	grandPolicy := "---\ninterface_node: messenger\n---\n## `edges`\n```mermaid\ngraph LR\nmessenger --- helper\n```\n## `messenger`\nMessenger\n## `helper`\nHelper\n"
 	if err := os.WriteFile(grandConfig, []byte(grandPolicy), 0o600); err != nil {
 		t.Fatal(err)
@@ -676,7 +676,7 @@ func TestCrossInterfaceContactDiscoveryTimeoutKeepsMailAvailable(t *testing.T) {
 	}
 	childPane := f.tmux("new-session", "-d", "-s", "child", "-c", childRoot, "-P", "-F", "#{pane_id}", "exec sleep 120")
 	f.tmux("select-pane", "-t", childPane, "-T", "messenger")
-	childConfig := filepath.Join(f.home, "child-postman.md")
+	childConfig := filepath.Join(f.home, "child-panepals.md")
 	childPolicy := "---\ninterface_node: messenger\n---\n## `edges`\n```mermaid\ngraph LR\nmessenger --- helper\n```\n## `messenger`\nMessenger\n## `helper`\nHelper\n"
 	if err := os.WriteFile(childConfig, []byte(childPolicy), 0o600); err != nil {
 		t.Fatal(err)
@@ -887,7 +887,7 @@ func TestWorkspaceCLIRetitleBeforeSendFailsClosed(t *testing.T) {
 			child := runTmux("new-session", "-d", "-s", "child", "-c", filepath.Join(home, "parent", "child"), "-P", "-F", "#{pane_id}", "exec sleep 120")
 			runTmux("select-pane", "-t", child, "-T", "worker")
 
-			config := filepath.Join(t.TempDir(), "postman.md")
+			config := filepath.Join(t.TempDir(), "panepals.md")
 			content := "---\ninterface_node: worker\n---\n## `edges`\n```mermaid\ngraph LR\nworker --- local\nalt --- worker\n```\n## `worker`\nWorker\n## `local`\nLocal\n## `alt`\nAlt\n"
 			if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
 				t.Fatal(err)

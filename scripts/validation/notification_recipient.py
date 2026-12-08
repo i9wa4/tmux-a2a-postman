@@ -15,7 +15,7 @@ phase, nonce = sys.argv[1:]
 role = os.environ["POSTMAN_SMOKE_ROLE"]
 native_role = os.environ.get("POSTMAN_SMOKE_NATIVE_ROLE", role)
 root = pathlib.Path(os.environ["POSTMAN_SMOKE_EVIDENCE"])
-postman, config = os.environ["POSTMAN_BIN"], os.environ["POSTMAN_CONFIG"]
+postman, config = os.environ["POSTMAN_BIN"], os.environ["PANEPALS_CONFIG"]
 thread_id = os.environ.get("CODEX_THREAD_ID", os.environ["POSTMAN_SMOKE_CONVERSATION"])
 case = os.environ["POSTMAN_SMOKE_CASE"]
 
@@ -71,7 +71,7 @@ def receive():
         elif case in ["approval", "rejected", "approval-burst"]:
             action = "decline-execution" if case == "rejected" else "approve-execution"
             proof["send"] = cli([action, "--config", config, "--to", target, "--reason", "deterministic smoke decision"])
-            state = pathlib.Path(os.environ["XDG_STATE_HOME"]) / "tmux-a2a-postman"
+            state = pathlib.Path(os.environ["XDG_STATE_HOME"]) / "panepals"
             decisions = [read_archive(path) for path in workspace_files(state, "agents/" + native_role + "/sent/*.md")]
             decisions = [item for item in decisions if any(ref["message_id"] == target for ref in item.get("replies", []))]
             if len(decisions) != 1:
@@ -101,7 +101,7 @@ if phase == "setup":
         if not registered["success"] or registered.get("markdown_absolute_path") is not None:
             raise RuntimeError("cross-team setup registration was not empty")
     (root / (role + ".ready.json")).write_text(json.dumps({"conversation_id": thread_id, "nonce": nonce}))
-    if case == "busy" and role == "worker":
+    if case == "busy" and role == "builder":
         (root / "busy").touch()
         deadline = time.monotonic() + 30
         while not (root / "release").exists():

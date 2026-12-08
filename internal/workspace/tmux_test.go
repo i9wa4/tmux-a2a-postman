@@ -37,6 +37,12 @@ func newTmuxFixture(t *testing.T) tmuxFixture {
 	for key, value := range map[string]string{"HOME": f.home, "ZDOTDIR": f.home, "XDG_CONFIG_HOME": filepath.Join(f.home, "config"), "XDG_DATA_HOME": filepath.Join(f.home, "data"), "XDG_CACHE_HOME": filepath.Join(f.home, "cache"), "BASH_ENV": "", "ENV": "", "HISTFILE": filepath.Join(f.home, "history"), "INPUTRC": filepath.Join(f.home, "inputrc")} {
 		t.Setenv(key, value)
 	}
+	// The fixture home has no shell startup files. An interactive Zsh then stops
+	// at its new-user wizard (zsh-newuser-install) and waits for a key, so a
+	// launched pane command never runs. An empty startup file suppresses it.
+	if err := os.WriteFile(filepath.Join(f.home, ".zshenv"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	f.repo = filepath.Join(f.home, "repo")
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -75,9 +81,21 @@ func (f tmuxFixture) adapter() Tmux {
 func TestTmuxSendLeavesPendingRecipientInputUntouched(t *testing.T) {
 	f := newTmuxFixture(t)
 	peer := f.run(t, "new-window", "-d", "-t", "one", "-n", "peer", "-c", f.repo,
-		"-P", "-F", "#{pane_id}", "exec sh -i")
+		"-P", "-F", "#{pane_id}", "exec env PS1='fixture-ready> ' sh -i")
 	f.run(t, "select-pane", "-t", peer, "-T", "peer")
 	f.run(t, "resize-window", "-t", "one", "-x", "200")
+	deadline := time.Now().Add(2 * time.Second)
+	var before string
+	for time.Now().Before(deadline) {
+		before = f.run(t, "capture-pane", "-p", "-t", peer)
+		if strings.Contains(before, "fixture-ready>") {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !strings.Contains(before, "fixture-ready>") {
+		t.Fatal("owned recipient fixture shell never became ready", before)
+	}
 	adapter := f.adapter()
 	adapter.Roles = []string{"worker", "peer"}
 	marker := filepath.Join(filepath.Dir(f.socket), "submitted")
@@ -86,8 +104,7 @@ func TestTmuxSendLeavesPendingRecipientInputUntouched(t *testing.T) {
 		t.Fatal("pending-input fixture has no non-prefix completion marker")
 	}
 	f.run(t, "send-keys", "-l", "-t", peer, pending)
-	deadline := time.Now().Add(2 * time.Second)
-	var before string
+	deadline = time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		before = f.run(t, "capture-pane", "-p", "-t", peer)
 		if strings.Contains(before, pending) {

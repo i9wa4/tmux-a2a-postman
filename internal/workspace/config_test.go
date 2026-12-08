@@ -17,7 +17,7 @@ func resolverTopology(t *testing.T, reviewer bool) string {
 	if reviewer {
 		content = "## `edges`\n```mermaid\ngraph LR\nworker --- peer:::command_approver_node\n```\n" + content
 	}
-	path := filepath.Join(t.TempDir(), "postman.md")
+	path := filepath.Join(t.TempDir(), "panepals.md")
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestConfiguredApprovalMalformedTopologyCannotBecomeAdvisory(t *testing.T) {
 		{"legacy_reviewer_key", "---\ncommand_approver_node: peer\n---\n## `worker`\nWorker\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "postman.md")
+			path := filepath.Join(t.TempDir(), "panepals.md")
 			if err := os.WriteFile(path, []byte(tc.content), 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -119,7 +119,7 @@ func TestConfiguredApprovalNativeWorkspaceAndRealBash(t *testing.T) {
 	requester := f.adapter()
 	reviewer := requester
 	reviewer.Pane = pane
-	path := filepath.Join(t.TempDir(), "postman.md")
+	path := filepath.Join(t.TempDir(), "panepals.md")
 	content := "## `edges`\n```mermaid\ngraph LR\nworker --- approver:::command_approver_node\n```\n"
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)

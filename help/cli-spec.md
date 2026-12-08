@@ -1,7 +1,7 @@
 # CLI specification
 
 This is the canonical input/output contract for the file-first CLI established
-in [issue #937](https://github.com/i9wa4/tmux-a2a-postman/issues/937), including
+in [issue #937](https://github.com/i9wa4/tmux-panepals/issues/937), including
 its optional foreground `daemon` wrapper. CLI help and Skill references each
 have one Markdown editing source embedded in the binary. Stable thin Skills
 select the relevant installed help topic.
@@ -10,12 +10,12 @@ The optional external binding adds `channel-sync` (no command arguments) and
 `channel-report-heredoc --to <one-claimed-external-id> --state <done|blocked|pending>`
 (quoted heredoc stdin). Pending requires `--scope <action-context-SHA256>`;
 terminal states forbid scope. Both accept common `--config`/help and reject
-duplicate options. Their `tmux-a2a-postman help external-filesystem-channel`
-defines provisioning, literal file input, exact decision filenames, bounded
-foreground activation, idempotency and catch-up. JSON returns success/as_of and
-reason on failure; sync includes accepted/published/pending/more, while report
-includes message_id/exchange_id and the local-publication boundary. Partial
-durable results survive errors. These commands require the configured top-level
+duplicate options. Their `panepals help external-filesystem-channel` defines
+provisioning, literal file input, exact decision filenames, bounded foreground
+activation, idempotency and catch-up. JSON returns success/as_of and reason on
+failure; sync includes accepted/published/pending/more, while report includes
+message_id/exchange_id and the local-publication boundary. Partial durable
+results survive errors. These commands require the configured top-level
 interface; ordinary send/POP shapes remain unchanged. Status follows §3.
 
 ## 1. Commands and common rules
@@ -27,7 +27,7 @@ interface; ordinary send/POP shapes remain unchanged. Status follows §3.
 | `get-status`               | Read the saved explicit-server JSON snapshot                    |
 | `get-status-oneline`       | Render the same saved server snapshot as one human line         |
 | `pop`                      | Claim one own unread mail and return its final archive path     |
-| `send-heredoc`             | Send a request or reply to claimed message IDs                  |
+| `send-heredoc`             | Send a new request or answer a claimed original request         |
 | `heartbeat`                | Send one reply-required request to the local verified interface |
 | `schedule-next heartbeat`  | Query the selected interval for a foreground daemon             |
 | `daemon -- heartbeat`      | Optional foreground loop invoking fresh CLI subprocesses        |
@@ -43,14 +43,14 @@ credentials, extraction or runtime mutation. `help <name>` and
 `help <name> <ref>` also read embedded workflows and references; the consumer's
 Skill manager owns installation and updates. `resources` returns a validated
 absolute, content-identified cache path as plain text. See
-`tmux-a2a-postman help skills` and `tmux-a2a-postman help resources` for their
+`panepals help skills` and `panepals help resources` for their
 complete independent interfaces.
 
-Operational commands accept `--config <absolute-postman.md>` and `--help`.
+Operational commands accept `--config <absolute-panepals.md>` and `--help`.
 Without an explicit override, the inherited absolute
-`TMUX_A2A_POSTMAN_CONFIG` selection takes precedence over
-`$XDG_CONFIG_HOME/tmux-a2a-postman/postman.md`, or
-`$HOME/.config/tmux-a2a-postman/postman.md` when XDG_CONFIG_HOME is unset.
+`PANEPALS_CONFIG` selection takes precedence over
+`$XDG_CONFIG_HOME/panepals/panepals.md`, or
+`$HOME/.config/panepals/panepals.md` when XDG_CONFIG_HOME is unset.
 The top-level `--config` selects the same configuration. Relative or duplicate
 options, unexpected positional arguments and removed options are errors.
 `--postman-md` is removed from the product CLI. The notification test driver's
@@ -75,7 +75,7 @@ validated presets without creating anything. A verified invoking pane selects a
 new window in its session by default; explicit `--socket` or `--session` selects
 a dedicated session. It accepts one positional preset;
 the mail/status commands retain their argument contracts. See the
-`tmux-a2a-postman help launching` for exact selection, shell initialization,
+`panepals help launching` for exact selection, shell initialization,
 config inheritance, native ownership, partial starts, and cleanup. It never
 injects initial mail or supervises consoles. Other commands never invoke it.
 
@@ -98,8 +98,15 @@ required.
 
 Except for Markdown help, the `resources` path, execution's child streams and
 the human `get-status-oneline` view,
-outputs are JSON. Times are UTC RFC3339.
-`as_of` is when mail facts were aggregated; it is not a capture timestamp.
+outputs are JSON. Canonical timestamp fields (`as_of`, saved status, IDs and
+archive paths) remain UTC RFC3339 and timezone-independent. Operational mail,
+execution and external-channel JSON also carries `display_as_of` in the
+machine-local timezone with a numeric UTC offset; it represents the same
+instant as `as_of`. A claimed POP additionally carries `display_created_at`
+for the claimed archive’s validated creation instant. An empty POP has no
+message display time. Display fields are for people, never sorting, correlation
+or durable identity. `as_of` is when mail facts were aggregated; it is not a
+capture timestamp.
 Missing or unverifiable values are `null` with a useful reason, never invented
 zero counts. A failed supplemental observation does not undo a committed send,
 claim, decision or completed command.
@@ -110,7 +117,7 @@ Both an attributed saved pane `status` and operation `self` use these fields:
 
 ```json
 {
-  "node": "worker",
+  "node": "builder",
   "unread_count": 0,
   "inbound_count": 0,
   "outbound_count": 0,
@@ -147,7 +154,7 @@ each explicitly referenced request once and adds only one unread message.
 ## 3. get-status
 
 ```sh
-tmux-a2a-postman get-status
+panepals get-status
 ```
 
 Both getters read one saved whole-server snapshot. `get-status` returns the
@@ -159,7 +166,9 @@ valid stale evidence remains dated. A read never verifies live incarnation.
 
 `refresh-status` explicitly collects one finite snapshot across native sessions,
 windows and panes. It is also reused in process after eligible normal
-operations. One nonblocking advisory lock returns `skipped_busy` immediately;
+operations. Its CLI JSON adds `display_as_of` for a snapshot's canonical UTC
+`as_of`, showing the same instant with a local offset; saved status stays UTC.
+One nonblocking advisory lock returns `skipped_busy` immediately;
 partial/error outcomes are nonzero, retain actual capture times and explain
 failure. No daemon, timer or hidden refresh occurs. External status integration
 must refresh then render even when refresh fails; preserve stderr diagnostics
@@ -179,7 +188,7 @@ server, native session/pane and workspace before interpreting it. Operator-wide
 visibility never grants authority to manage/send/read every visible mailbox.
 There is no top-level workspace/nodes/parent/children projection.
 
-See `tmux-a2a-postman help server-status` for schema,
+See `panepals help server-status` for schema,
 storage, attribution, failure/lock boundaries and the final writer/call-site
 map.
 
@@ -221,14 +230,17 @@ update the saved collection or individual capture timestamps.
 ## 4. pop
 
 ```sh
-tmux-a2a-postman pop
+panepals pop
 ```
 
 No command-specific options or positional arguments are accepted. One eligible
 own inbox message is exclusively moved to read and receives a durable receipt.
 The existing filename selection order is preserved; timestamped IDs do not
 establish cross-process FIFO or order mixed legacy history. Output fields are
-`workspace`, `as_of`, `success`, `markdown_absolute_path` and common `self`.
+`workspace`, `as_of`, `display_as_of`, `success`,
+`markdown_absolute_path` and common `self`. A claimed message also has
+`display_created_at`, derived from its archived `created_at`, not from its
+filename or the claim time.
 
 A non-null path also returns `instruction` with the exact claimed path and the
 direct `cat` command for reading through EOF. Empty POP omits this field.
@@ -260,7 +272,7 @@ separates the generated content from unchanged sender bytes. Exact replies
 retain the same context but create no new obligation; typed execution requests
 use fixed decision actions. Ordinary configured footer guidance is preserved
 where applicable. See
-`tmux-a2a-postman help recipient-markdown`.
+`panepals help recipient-markdown`.
 
 The archive header stores a versioned context byte count and SHA256 descriptor;
 durable intents retain the full generated text. Recovery keeps that exact
@@ -269,7 +281,7 @@ most 256 entries/32 KiB, durable intents at most 60 KiB and complete archives at
 most 64 KiB. Exceeding a bound fails rather than truncating role instructions.
 
 ```sh
-tmux-a2a-postman send-heredoc --to worker <<'POSTMAN_BODY_7f4c39b2'
+panepals send-heredoc --to builder <<'POSTMAN_BODY_7f4c39b2'
 Please check the change and reply with the result.
 POSTMAN_BODY_7f4c39b2
 ```
@@ -279,34 +291,39 @@ line; see `help send-heredoc`.
 
 `--to` is the only dedicated option. A configured local node or authorized
 direct `session:interface-node` route creates a new reply-required request.
-A claimed message ID replies to that message's exact sender and return route;
-the CLI recovers correlation from its read archive and receipt. A reply does
-not create another reply obligation. Mid-task questions are new node-addressed
-requests and leave the original obligation open.
+A claimed original reply-required request ID replies to that request's exact
+sender and return route; the CLI recovers correlation from its read archive and
+receipt. An ordinary reply's message ID is rejected as a reply target. To
+continue after an ordinary reply, send a fresh request to a configured node.
+An exact reply creates no new obligation. Mid-task questions are new
+node-addressed requests and leave the original obligation open.
 
 ```sh
-tmux-a2a-postman send-heredoc --to m-0123456789abcdef0123456789abcdef <<'POSTMAN_BODY_a9d2e806'
+panepals send-heredoc --to m-0123456789abcdef0123456789abcdef <<'POSTMAN_BODY_a9d2e806'
 The check is complete.
 POSTMAN_BODY_a9d2e806
 ```
 
-Comma-separated claimed IDs create one combined reply, currently bounded to
-16 IDs. All must belong to this caller and have one identical sender and
-workspace/session return route. Validate every ID before delivery; invalid or
-duplicate IDs do not cause a partial reply. Different recipients require
-separate sends. Old stored mail's reply policy is never reinterpreted.
+Comma-separated claimed original reply-required request IDs create one combined
+reply, currently bounded to 16 IDs. All must belong to this caller and have one
+identical sender and workspace/session return route. Validate every ID before
+delivery; invalid IDs, ordinary reply IDs or duplicate IDs do not cause a
+partial reply. Different recipients require separate sends. Old stored mail's
+reply policy is never reinterpreted.
 
 The body is literal non-terminal stdin from a quoted heredoc; bounds are
 1–61440 input bytes, subject to the durable record's JSON-escaped size limit.
 There is no body argv, --reply-to, --fills-input-request-id, --reply-required,
 --no-reply or capture toggle. Generated guidance is versioned separately from
-the exact user body. It shows the actual reply ID and says when no reply is due.
+the exact user body. It shows the original request ID when a reply is due and
+distinguishes ordinary replies from requests.
 
-Normal JSON contains workspace/as_of/success/self. Durable delivery and sender
-archival define mail success. A failed or ambiguous notification is additional
-`notification` evidence and never undoes delivery. Operation failure includes
-reason and a recovery message ID when available. Do not automatically send the
-body again because capture/notification/output was unsuccessful.
+Normal JSON contains workspace/as_of/display_as_of/success/self. Durable
+delivery and sender archival define mail success. A failed or ambiguous
+notification is additional `notification` evidence and never undoes delivery.
+Operation failure includes reason and a recovery message ID when available. Do
+not automatically send the body again because capture/notification/output was
+unsuccessful.
 
 Complete messages are staged in draft before publication. Confirmed undelivered
 messages go to failed with their original ID, full body and a reason. An
@@ -348,11 +365,11 @@ replies and execution effects require their own evidence.
 Independent messages do not acquire a destination notification lock or
 read/write persistent input guards. Concurrent senders can paste complete hints
 before the last process submits them. There is no last-sender registry, queue,
-replay worker or daemon. Per-message attempt reservation and short workspace
+replay builder or daemon. Per-message attempt reservation and short workspace
 mailbox locks still prevent duplicate paste/claim and protect durable mail.
 Uncertain attempts are not re-pasted. Historical guard/lock files remain
 untouched and are ignored. Human drafts and unrelated terminal writers remain
-outside this Postman transport's control.
+outside this PanePals transport's control.
 
 Paste, waits, Enter retries and synchronous native captures have a five-second
 input budget within the eight-second total post-commit deadline. Every key
@@ -373,10 +390,16 @@ occurs.
 
 ## 7. execute-heredoc
 
+The delimiter below is illustrative. Before constructing the command, choose
+a fresh delimiter absent as a complete line from the actual source, quote it
+in the opening marker, and use the same value alone on the closing line. A
+matching source line ends the heredoc early and can execute following lines
+in your shell outside PanePals' approval boundary.
+
 ```sh
-tmux-a2a-postman execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND'
+panepals execute-heredoc --reason 'Check the change for regressions' <<'POSTMAN_COMMAND_EXAMPLE'
 go test ./...
-POSTMAN_COMMAND
+POSTMAN_COMMAND_EXAMPLE
 ```
 
 Source is literal quoted heredoc stdin; --command is removed. The source,
@@ -400,11 +423,11 @@ bounded by the original approval/caller deadline. A finite wave of concurrent
 POP/capture mutations must not discard an otherwise approved invocation after
 only two seconds. Admission failure still prevents execution.
 
-Stdout/stderr are streamed, not permanently logged by Postman. The final JSON is
-a distinct last stderr line with common workspace/as_of/self, success, executed,
-exit_code and approval facts. executed=false means confirmed not run;
-executed=null means possibly started with unknown outcome. Preserve a known
-command exit code; wrapper failures are nonzero and structurally
+Stdout/stderr are streamed, not permanently logged by PanePals. The final JSON
+is a distinct last stderr line with common workspace/as_of/display_as_of/self,
+success, executed, exit_code and approval facts. executed=false means confirmed
+not run; executed=null means possibly started with unknown outcome. Preserve a
+known command exit code; wrapper failures are nonzero and structurally
 distinguishable. Approval reason and system failure reason are separate. Never
 automatically repeat an interrupted possibly started execution. Audit is minimal
 outcome and correlation evidence, not a reusable grant or full output-retention
@@ -419,13 +442,13 @@ diagnostic ID.
 ## 8. approve-execution and decline-execution
 
 ```sh
-tmux-a2a-postman approve-execution --to m-0123456789abcdef0123456789abcdef --reason 'The requested test is appropriate'
+panepals approve-execution --to m-0123456789abcdef0123456789abcdef --reason 'The requested test is appropriate'
 ```
 
 Alternatively:
 
 ```sh
-tmux-a2a-postman decline-execution --to m-0123456789abcdef0123456789abcdef --reason 'The execution conditions need clarification'
+panepals decline-execution --to m-0123456789abcdef0123456789abcdef --reason 'The execution conditions need clarification'
 ```
 
 The action is fixed by the command name. There are no decision strings, boolean
@@ -474,35 +497,35 @@ main interface before this change; removed syntax is intentionally rejected.
 
 ### 10.1. Inputs and entry points
 
-| Surface                                                                      | Decision and purpose                                           | Callers and rationale                                                                         |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `get-status`                                                                 | Saved server snapshot; explicit refresh-status owns collection | Agents/operators need one saved-file view; no global workspace scan                           |
-| `pop [id]`                                                                   | Simplify to argument-free `pop`                                | Receivers claim their actual next mail                                                        |
-| `send-heredoc --to node`                                                     | Keep; new requests require replies                             | Senders need explicit configured routes and literal stdin                                     |
-| `--to session:interface`                                                     | Keep direct parent/child routes                                | Interface nodes need exact per-hop identity without foreign capture access                    |
-| `--reply-to`, `--fills-input-request-id`                                     | Remove from public input; derive from `--to <POP'd-id>`        | Agents should not transcribe correlation metadata                                             |
-| Comma-separated `--to` IDs                                                   | Add bounded combined replies, maximum 16                       | One answer can resolve several claimed requests with one sender/route                         |
-| `--reply-required`, `--no-reply`                                             | Remove; request/reply semantics determine policy               | Avoid contradictory reply flags and endless reply obligations                                 |
-| `execute-bash --command`                                                     | Replace with `execute-heredoc --reason` and stdin              | Exact multiline source, cwd and initialized shell form one reviewable request                 |
-| `approve-execution`, `decline-execution`                                     | Add fixed actions with `--to` and `--reason`                   | Approvers choose one action without JSON/code copies or boolean ambiguity                     |
-| Decision/helper stdin                                                        | Reject nonempty stdin                                          | Reasons and target are explicit flags; source is never copied by the approver                 |
-| `--config`                                                                   | Keep one absolute override, before or after the command        | Operators/fixtures need explicit topology; defaults are cwd-independent                       |
-| `--postman-md`                                                               | Remove product alias                                           | One spelling for one input; the smoke driver's fixture-copy flag is separate                  |
-| `--capture-related-panes`                                                    | Remove; valid send/POP always trigger bounded session capture  | Visibility should not depend on each agent remembering a flag                                 |
-| `help [topic [reference]]`, `<command> --help`, top-level `--help`           | Keep without runtime state; reject extra help arguments        | Markdown HelpDocs own syntax and procedures; thin Skills select installed topics              |
-| `version`, top-level `--version`                                             | Keep compact name/version/commit JSON                          | Operators need the actual installed revision                                                  |
-| Bare executable                                                              | Keep usage display, no mutation                                | No implicit startup operation                                                                 |
-| Duplicate/unknown flags and extra positionals                                | Reject before mail publication/execution                       | No last-value-wins decisions or hidden compatibility branches                                 |
-| HOME and XDG_CONFIG_HOME                                                     | Keep absolute, canonical ownership/config sources              | Agents/operators use normal XDG layout; relative values fail                                  |
-| XDG_STATE_HOME                                                               | Keep absolute private state selection                          | Tests and operators isolate mail; no new root flag                                            |
-| TMUX, TMUX_PANE and tmux native evidence                                     | Keep verified identity inputs                                  | Mutable names, cwd alone and PID liveness alone are insufficient                              |
-| tmux default-shell, cwd and exported caller environment                      | Keep explicit execution environment                            | Fresh shell configuration and first-prompt hooks run after authorization                      |
-| Legacy TOML, POSTMAN_HOME, context/root/daemon overrides                     | Remove/ignore as authority                                     | They must not gate or redirect current mail                                                   |
-| Legacy daemon start/stop/RPC, observer, model adapters, grants/resume policy | Remove                                                         | The optional foreground daemon is a scheduler, without a retry service or second state engine |
-| Unused related capture-registration ledger                                   | Remove dormant code                                            | Deferred state-machine work must not masquerade as current authority                          |
-| Pure compaction-marker helper                                                | Keep isolated, without automatic observation or action         | Preserve reusable parsing without coupling mail/notification to a model                       |
-| `nix run .#notification-smoke` and Python smoke options                      | Keep development-only                                          | Fixture/local-model/live modes, case/terminal selection, reports and config-copy testing      |
-| Nix update-toolchain, skill-check/publish and release helpers                | Keep explicit development/release tools                        | They do not add Postman operational commands; publishing remains user/release-owned           |
+| Surface                                                                      | Decision and purpose                                            | Callers and rationale                                                                         |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `get-status`                                                                 | Saved server snapshot; explicit refresh-status owns collection  | Agents/operators need one saved-file view; no global workspace scan                           |
+| `pop [id]`                                                                   | Simplify to argument-free `pop`                                 | Receivers claim their actual next mail                                                        |
+| `send-heredoc --to node`                                                     | Keep; new requests require replies                              | Senders need explicit configured routes and literal stdin                                     |
+| `--to session:interface`                                                     | Keep direct parent/child routes                                 | Interface nodes need exact per-hop identity without foreign capture access                    |
+| `--reply-to`, `--fills-input-request-id`                                     | Remove from public input; derive from `--to <POP'd-request-id>` | Agents should not transcribe correlation metadata                                             |
+| Comma-separated `--to` request IDs                                           | Add bounded combined replies, maximum 16                        | One answer can resolve several claimed original requests with one sender/route                |
+| `--reply-required`, `--no-reply`                                             | Remove; request/reply semantics determine policy                | Avoid contradictory reply flags and endless reply obligations                                 |
+| `execute-bash --command`                                                     | Replace with `execute-heredoc --reason` and stdin               | Exact multiline source, cwd and initialized shell form one reviewable request                 |
+| `approve-execution`, `decline-execution`                                     | Add fixed actions with `--to` and `--reason`                    | Approvers choose one action without JSON/code copies or boolean ambiguity                     |
+| Decision/helper stdin                                                        | Reject nonempty stdin                                           | Reasons and target are explicit flags; source is never copied by the approver                 |
+| `--config`                                                                   | Keep one absolute override, before or after the command         | Operators/fixtures need explicit topology; defaults are cwd-independent                       |
+| `--postman-md`                                                               | Remove product alias                                            | One spelling for one input; the smoke driver's fixture-copy flag is separate                  |
+| `--capture-related-panes`                                                    | Remove; valid send/POP always trigger bounded session capture   | Visibility should not depend on each agent remembering a flag                                 |
+| `help [topic [reference]]`, `<command> --help`, top-level `--help`           | Keep without runtime state; reject extra help arguments         | Markdown HelpDocs own syntax and procedures; thin Skills select installed topics              |
+| `version`, top-level `--version`                                             | Keep compact name/version/commit JSON                           | Operators need the actual installed revision                                                  |
+| Bare executable                                                              | Keep usage display, no mutation                                 | No implicit startup operation                                                                 |
+| Duplicate/unknown flags and extra positionals                                | Reject before mail publication/execution                        | No last-value-wins decisions or hidden compatibility branches                                 |
+| HOME and XDG_CONFIG_HOME                                                     | Keep absolute, canonical ownership/config sources               | Agents/operators use normal XDG layout; relative values fail                                  |
+| XDG_STATE_HOME                                                               | Keep absolute private state selection                           | Tests and operators isolate mail; no new root flag                                            |
+| TMUX, TMUX_PANE and tmux native evidence                                     | Keep verified identity inputs                                   | Mutable names, cwd alone and PID liveness alone are insufficient                              |
+| tmux default-shell, cwd and exported caller environment                      | Keep explicit execution environment                             | Fresh shell configuration and first-prompt hooks run after authorization                      |
+| Legacy TOML, POSTMAN_HOME, context/root/daemon overrides                     | Remove/ignore as authority                                      | They must not gate or redirect current mail                                                   |
+| Legacy daemon start/stop/RPC, observer, model adapters, grants/resume policy | Remove                                                          | The optional foreground daemon is a scheduler, without a retry service or second state engine |
+| Unused related capture-registration ledger                                   | Remove dormant code                                             | Deferred state-machine work must not masquerade as current authority                          |
+| Pure compaction-marker helper                                                | Keep isolated, without automatic observation or action          | Preserve reusable parsing without coupling mail/notification to a model                       |
+| `nix run .#notification-smoke` and Python smoke options                      | Keep development-only                                           | Fixture/local-model/live modes, case/terminal selection, reports and config-copy testing      |
+| Nix update-toolchain, skill-check/publish and release helpers                | Keep explicit development/release tools                         | They do not add PanePals operational commands; publishing remains user/release-owned          |
 
 ### 10.2. Outputs
 
@@ -512,20 +535,20 @@ peer guidance, next-action and activity labels. These are replaced with the
 common counts/timestamps documented above. The full immutable mail remains in
 its archive. A notification never exposes the body.
 
-| Output                                                              | Decision and reason                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `workspace`, `as_of`, operation `success`, common `self`            | Keep compact context and operation result on every mail outcome                                         |
-| `nodes`, interface `parent`/`children`                              | Removed projection; saved pane status/scope and declared relations replace it                           |
-| `markdown_absolute_path`                                            | Keep only POP's final archive path; empty is null                                                       |
-| Metadata/body/receipt echo, old status labels, next-action/activity | Remove redundant or inferred fields; archives and file facts are authoritative                          |
-| `notification`                                                      | Show only unavailable/unknown; never reverse delivery success                                           |
-| `reason`, `recovery_message_id`                                     | Keep failure diagnosis and stable recovery identity without a resend instruction                        |
-| `recovery_operation_id`                                             | Show for unknown execution outcomes to locate the exact audit without authorizing a retry               |
-| Null counts/times                                                   | Keep unknown distinct from zero; diagnostics cannot change operation success                            |
-| Child stdout/stderr and exit                                        | Keep distinct streams; only final execution JSON/progress uses stderr                                   |
-| `executed`, `exit_code`, `approval`                                 | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                         |
-| Emoji error prefix and repeated command error text                  | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output |
-| Help/error workflow dumps                                           | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them       |
+| Output                                                                    | Decision and reason                                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `workspace`, `as_of`, `display_as_of`, operation `success`, common `self` | Keep compact context and operation result on every mail outcome; the display field shows the same instant locally |
+| `nodes`, interface `parent`/`children`                                    | Removed projection; saved pane status/scope and declared relations replace it                                     |
+| `markdown_absolute_path`                                                  | Keep only POP's final archive path; empty is null                                                                 |
+| Metadata/body/receipt echo, old status labels, next-action/activity       | Remove redundant or inferred fields; archives and file facts are authoritative                                    |
+| `notification`                                                            | Show only unavailable/unknown; never reverse delivery success                                                     |
+| `reason`, `recovery_message_id`                                           | Keep failure diagnosis and stable recovery identity without a resend instruction                                  |
+| `recovery_operation_id`                                                   | Show for unknown execution outcomes to locate the exact audit without authorizing a retry                         |
+| Null counts/times                                                         | Keep unknown distinct from zero; diagnostics cannot change operation success                                      |
+| Child stdout/stderr and exit                                              | Keep distinct streams; only final execution JSON/progress uses stderr                                             |
+| `executed`, `exit_code`, `approval`                                       | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                                   |
+| Emoji error prefix and repeated command error text                        | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output           |
+| Help/error workflow dumps                                                 | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them                 |
 
 ### 10.3. Every log and persisted record destination
 
@@ -534,13 +557,13 @@ Operational `send-heredoc`, `pop` (including empty), `execute-heredoc`,
 per-invocation diagnostics after verified native identity. These logs never own
 mail or execution recovery. Read-only/status/help/version/usage commands create
 no logs. See the
-`tmux-a2a-postman help invocation-diagnostics` for
+`panepals help invocation-diagnostics` for
 boundaries, privacy, limits and measured cost.
 
 | Destination                                                                    | Purpose, audience and decision                                                                                                                                                |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | stdout, operational CLI                                                        | One compact JSON result for agents, except the human get-status-oneline view; no banners, raw mail or debug prose                                                             |
-| stdout, execution child                                                        | Exact child stream for user pipelines; no Postman prose                                                                                                                       |
+| stdout, execution child                                                        | Exact child stream for user pipelines; no PanePals prose                                                                                                                      |
 | stderr, execution                                                              | Exact child stream plus short waiting notice and final JSON line; add only a necessary line boundary                                                                          |
 | stderr, global/help/output errors                                              | One human diagnostic when structured output cannot be emitted or parsing is global; no duplicate emoji/error line after JSON                                                  |
 | `workspace.json`, `runtime/binding.json`, lock files                           | Ownership/current state, not diagnostic logs; native evidence is revalidated                                                                                                  |
@@ -563,7 +586,7 @@ boundaries, privacy, limits and measured cost.
 | `registry/workspaces.json`, `journal/events.jsonl`, fake pane/agent registries | Do not create unused infrastructure; current workspace/native binding plus necessary mail/audit records supply the required facts                                             |
 
 An existing application state root may remain 0755; it must be an owned real
-directory without group/other write access. Postman preserves its permissions.
+directory without group/other write access. PanePals preserves its permissions.
 Workspace/lock directories are 0700 and records 0600, with bounded private-file
 readers and symlink refusal. Mail scans admit at most 2048 entries per mailbox;
 sidecars consume scan entries but are not message counts. Oversized/damaged
@@ -579,10 +602,10 @@ Server refresh has a two-second total budget, one-second/64-pane capture sweep,
 retain up to 30 lines/8 KiB; partial sweeps preserve individual times and keep
 uncaptured panes due. Atomic publication and one nonblocking stable-inode lock
 replace generation/index writers; see the
-`tmux-a2a-postman help server-status`.
+`panepals help server-status`.
 
 Shell initialization has a 15-second acknowledgement bound. Normal user startup
-and environment-loader trust rules apply; Postman never approves `.envrc` for
+and environment-loader trust rules apply; PanePals never approves `.envrc` for
 the user. Initialized command stdin is a private PTY without input forwarding;
 stdout/stderr are non-TTY streams. Bash and Zsh are verified; POSIX-compatible
 shells use compatible source/control syntax. Fish/Nu and arbitrary shell
@@ -617,7 +640,9 @@ introduced. Historical examples below intentionally include accepted legacy IDs.
 
 The values below are illustrative; paths, IDs and timestamps depend on the
 invocation. Each block is a complete JSON object. Node/self fields have the
-same meaning in every command; no field is a working/idle classification.
+same meaning in every command; no field is a working/idle classification. The
+operation examples assume a machine configured for UTC+09:00; saved status
+remains canonical UTC.
 
 ### 11.1. Saved whole-server status
 
@@ -637,9 +662,11 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
+  "display_created_at": "2026-11-01T19:00:00+09:00",
   "success": true,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 1,
     "outbound_count": 0,
@@ -649,8 +676,8 @@ node fields in §2 and configuration attribution defined in the server contract.
     "last_capture_at": null,
     "last_screen_change_at": null
   },
-  "markdown_absolute_path": "/home/example/.local/state/tmux-a2a-postman/work/agents/worker/read/m-0123456789abcdef0123456789abcdef.md",
-  "instruction": "Read the complete file by running `cat '/home/example/.local/state/tmux-a2a-postman/work/agents/worker/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
+  "markdown_absolute_path": "/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md",
+  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
 }
 ```
 
@@ -660,9 +687,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": true,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 0,
@@ -682,9 +710,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": true,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 1,
@@ -708,9 +737,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": false,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 0,
@@ -731,9 +761,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": false,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 0,
@@ -756,9 +787,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": false,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 0,
@@ -785,9 +817,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": false,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": 0,
     "inbound_count": 0,
     "outbound_count": 0,
@@ -811,9 +844,10 @@ node fields in §2 and configuration attribution defined in the server contract.
 {
   "workspace": "~/work",
   "as_of": "2026-11-01T10:00:00Z",
+  "display_as_of": "2026-11-01T19:00:00+09:00",
   "success": true,
   "self": {
-    "node": "worker",
+    "node": "builder",
     "unread_count": null,
     "inbound_count": null,
     "outbound_count": null,
@@ -828,12 +862,13 @@ node fields in §2 and configuration attribution defined in the server contract.
 }
 ```
 
-Normal send and decision-helper success uses workspace/as_of/success/self
-without the POP path or execution fields. A normal accepted notification is
-omitted. Supplemental uncertainty does not reverse a confirmed operation.
-Execution objects are the final independent stderr line; the exit-7 example
-also exits with status 7 and preserves command stdout. A wrapper refusal or
-unknown outcome exits nonzero without inventing a child exit code.
+Normal send and decision-helper success uses
+workspace/as_of/display_as_of/success/self without the POP path or execution
+fields. A normal accepted notification is omitted. Supplemental uncertainty does
+not reverse a confirmed operation. Execution objects are the final independent
+stderr line; the exit-7 example also exits with status 7 and preserves command
+stdout. A wrapper refusal or unknown outcome exits nonzero without inventing a
+child exit code.
 
 The implementation-to-acceptance map and measured capture costs are recorded in
-[the completion audit](https://github.com/i9wa4/tmux-a2a-postman/blob/main/docs/validation/937-acceptance.md).
+[the completion audit](https://github.com/i9wa4/tmux-panepals/blob/main/docs/validation/937-acceptance.md).
