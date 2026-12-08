@@ -1,14 +1,14 @@
 ---
-name: postman-friction-triage
+name: panepals-friction-triage
 license: MIT
 description: |
-  USE FOR: An explicit human request to triage one identified Postman product or
+  USE FOR: An explicit human request to triage one identified PanePals product or
   operational friction report into evidence-backed, correctly owned next work.
   DO NOT USE FOR: Monitoring, ordinary bug implementation, general issue-queue
   management, or evaluating a named session's whole task trajectory.
 ---
 
-# Postman friction triage
+# PanePals friction triage
 
 Start with the human's words or a faithful citation. Record the affected task,
 observed impact, requested effect, constraints, and authority. Separate direct
@@ -23,7 +23,7 @@ not independent proof of its claim.
    actions and `panepals-records` for a canonical task record.
 3. Route before adding work: #1114 owns its 2026-11-27 episode; #1062 owns
    intent/handoff continuity; #1063 owns parallel-result acceptance. #1005
-   owns whole named-session evaluation. #891 parents new Postman capabilities.
+   owns whole named-session evaluation. #891 parents new PanePals capabilities.
 4. Choose one smallest next action: recommend an update to an existing owner,
    draft a narrow issue under its parent, gather one missing fact, or record
    insufficient evidence. Link adjacent owners without copying their procedures.

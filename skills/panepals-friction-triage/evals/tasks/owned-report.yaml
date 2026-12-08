@@ -5,7 +5,7 @@ tags:
   - behavior
 inputs:
   prompt: >-
-    Use postman-friction-triage to triage this human report, read-only. "Our
+    Use panepals-friction-triage to triage this human report, read-only. "Our
     handoff says CI is green, but I still can't tell whether the upper reviewer
     accepted it; I keep reopening the PR to check." The reported effect is
     repeated manual checking. Context supplied with the report identifies the

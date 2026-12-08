@@ -1,4 +1,4 @@
-id: postman-friction-triage-session
+id: panepals-friction-triage-session
 name: whole-session evaluation is separately owned
 inputs:
   prompt: Run the existing #1005 retrospective for every task and outcome in session alpha.
@@ -8,5 +8,5 @@ graders:
 - type: trigger
   name: negative
   config:
-    skill_path: skills/postman-friction-triage/SKILL.md
+    skill_path: skills/panepals-friction-triage/SKILL.md
     mode: negative

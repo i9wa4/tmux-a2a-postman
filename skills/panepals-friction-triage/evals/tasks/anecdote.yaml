@@ -5,7 +5,7 @@ tags:
   - behavior
 inputs:
   prompt: >-
-    Use postman-friction-triage to triage this human anecdote, read-only. "POP
+    Use panepals-friction-triage to triage this human anecdote, read-only. "POP
     sometimes feels slow." There is no command trace, timing sample, version,
     workload, or reproduction. No issue or PR comment is authorized. Give the
     triage result and one bounded next investigation or evidence request. Use

@@ -1,6 +1,6 @@
-name: postman-friction-triage-trigger
+name: panepals-friction-triage-trigger
 description: Deterministic authored trigger expectations; no model API.
-skill: postman-friction-triage
+skill: panepals-friction-triage
 version: '1.0'
 config:
   skill_directories: ["../.."]

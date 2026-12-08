@@ -44,7 +44,7 @@ CASES = [
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="postman-friction-grade-") as directory:
+    with tempfile.TemporaryDirectory(prefix="panepals-friction-grade-") as directory:
         results = Path(directory) / "results.json"
         for index, (task, expected, output) in enumerate(CASES, 1):
             results.write_text(

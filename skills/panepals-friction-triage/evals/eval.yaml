@@ -1,6 +1,6 @@
-name: postman-friction-triage-behavior
+name: panepals-friction-triage-behavior
 description: Offline text-grader checks for owned reports and unverified anecdotes.
-skill: postman-friction-triage
+skill: panepals-friction-triage
 version: "1.0"
 config:
   skill_directories: [".."]
