@@ -143,12 +143,6 @@ Inspect the builtin `panepals.md` with
 `panepals help config default`.
 Read `help config` to export a custom copy and select it.
 
-Existing Postman installations require the
-[offline state migration](help/migrate.md) before PanePals uses their mailbox.
-Stop all legacy agents before cutover; the command requires explicit source and
-destination paths and supports verified rollback. The GitHub repository rename
-follows review and merge.
-
 Follow the [first exchange](help/quickstart.md) and
 the [configuration reference](help/panepals-md.md) to choose roles and routes.
 
