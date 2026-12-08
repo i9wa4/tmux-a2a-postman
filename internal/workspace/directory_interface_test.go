@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/helpdocs"
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/helpdocs"
 )
 
 func TestStatusFingerprintSeparatesAuthoredPolicyFromRoutingTopology(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "postman.md")
+	path := filepath.Join(t.TempDir(), "panepals.md")
 	base := "---\ninterface_node: worker\n---\n## `edges`\n```mermaid\ngraph LR\nworker --- approver\n```\n## `worker`\nWorker instructions\n## `approver`\nApprover instructions\n"
 	load := func(content string) config.WorkspaceTopology {
 		t.Helper()
@@ -48,7 +48,7 @@ func TestStatusFingerprintSeparatesAuthoredPolicyFromRoutingTopology(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	bundled, err := fs.ReadFile(helpdocs.Assets(), "config/postman.md")
+	bundled, err := fs.ReadFile(helpdocs.Assets(), "config/panepals.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,12 +106,12 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	childPane := f.run(t, "new-session", "-d", "-s", "child", "-c", childRoot,
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
 	for _, pane := range []string{f.pane, childPane} {
-		f.run(t, "select-pane", "-t", pane, "-T", "orchestrator")
+		f.run(t, "select-pane", "-t", pane, "-T", "coordinator")
 	}
 	ctx := context.Background()
-	configPath := filepath.Join(f.home, "absent-postman.md")
+	configPath := filepath.Join(f.home, "absent-panepals.md")
 	topology, err := (config.Source{Path: configPath, Builtin: true}).Load(ctx)
-	if err != nil || topology.InterfaceNode != "orchestrator" {
+	if err != nil || topology.InterfaceNode != "coordinator" {
 		t.Fatalf("built-in directory interface: %q %v", topology.InterfaceNode, err)
 	}
 	adapter := f.adapter()
@@ -152,17 +152,17 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	record.Fingerprint = "sha256:819dd379f45c6df17bc9a2129648c769e68449804a73ff16a51f3f59052aa3e4"
 	write()
 	adapter.Pane = childPane
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "coordinator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
 		t.Fatal("prior v2 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 	write()
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "coordinator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
 		t.Fatal("foreign v2 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = legacyBuiltinStatusFingerprint(topology)
 	write()
-	interfaces, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo")
+	interfaces, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "coordinator", "~/repo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	adapter.Pane = childPane
 	record.Fingerprint = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 	write()
-	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
+	if _, err := store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "coordinator", "~/repo"); err == nil || errors.Is(err, ErrNotAttested) {
 		t.Fatal("tampered v3 built-in registration was accepted or reported as a new pane", err)
 	}
 	record.Fingerprint = StatusConfigFingerprint(topology)
@@ -202,7 +202,7 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 	}
 	record.Binding.PanePID = "999999"
 	write()
-	_, err = store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "orchestrator", "~/repo")
+	_, err = store.VerifiedDirectoryInterfacesOnRoute(ctx, adapter, "coordinator", "~/repo")
 	if err == nil {
 		t.Fatal("stale parent pane provenance admitted")
 	}
@@ -216,7 +216,7 @@ func TestDirectoryRouteAcceptsPinnedBuiltinParentAndRejectsStalePane(t *testing.
 
 func directoryConfiguredAdapter(t *testing.T, f tmuxFixture) Tmux {
 	t.Helper()
-	path := filepath.Join(f.home, "directory-postman.md")
+	path := filepath.Join(f.home, "directory-panepals.md")
 	content := "---\ninterface_node: worker\n---\n## `edges`\n```mermaid\ngraph LR\nworker --- approver\n```\n## `worker`\nWorker\n## `approver`\nApprover\n"
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)

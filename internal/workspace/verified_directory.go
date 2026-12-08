@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 // VerifiedDirectoryInterfaces uses the caller's loaded configuration for its

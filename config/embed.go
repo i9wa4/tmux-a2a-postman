@@ -3,5 +3,5 @@ package config
 
 import "embed"
 
-//go:embed *.json postman.md
+//go:embed *.json panepals.md
 var Content embed.FS

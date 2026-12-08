@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 var (
@@ -18,7 +18,7 @@ var (
 	ErrUnknown = errors.New("workspace owner liveness is unknown")
 	// ErrNotAttested is an ErrUnknown for a live pane on the addressed route that
 	// has not yet recorded its own configuration provenance. It still fails closed.
-	ErrNotAttested = fmt.Errorf("%w: new pane, not attested yet; a pane on the route has no current configuration attestation for its running process (run `tmux-a2a-postman pop` once in that pane, or start it with launch-agents)", ErrUnknown)
+	ErrNotAttested = fmt.Errorf("%w: new pane, not attested yet; a pane on the route has no current configuration attestation for its running process (run `panepals pop` once in that pane, or start it with launch-agents)", ErrUnknown)
 )
 
 // CanonicalRoot resolves a verified native pane directory without consulting

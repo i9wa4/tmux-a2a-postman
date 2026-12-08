@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/helpdocs"
+	"github.com/i9wa4/tmux-panepals/internal/helpdocs"
 )
 
 // Source pins selection, including the absent automatic file which selected
@@ -29,7 +29,7 @@ func (s Source) Load(ctx context.Context) (WorkspaceTopology, error) {
 	if _, err := os.Lstat(s.Path); !errors.Is(err, os.ErrNotExist) {
 		return WorkspaceTopology{}, errors.New("selected builtin configuration changed; select configuration again")
 	}
-	raw, err := fs.ReadFile(helpdocs.Assets(), "config/postman.md")
+	raw, err := fs.ReadFile(helpdocs.Assets(), "config/panepals.md")
 	if err != nil {
 		return WorkspaceTopology{}, err
 	}

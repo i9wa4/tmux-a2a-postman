@@ -27,7 +27,7 @@ Set the extracted Skill root, then run its adapter from any cwd only for the
 requested operation:
 
 ```sh
-POSTMAN_GIT_SKILL_ROOT="$(tmux-a2a-postman resources)/skills/git-github-operations"
+POSTMAN_GIT_SKILL_ROOT="$(panepals resources)/skills/git-github-operations"
 "$POSTMAN_GIT_SKILL_ROOT/scripts/issue-mailbox" create
 ```
 

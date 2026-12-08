@@ -9,9 +9,9 @@ import (
 	"io"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/version"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/version"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func invocationDiagnostic(command string) *diagnostic.Recorder {
@@ -63,7 +63,7 @@ func (c *workspaceCommand) attachDiagnostic(ctx context.Context, r *diagnostic.R
 
 func diagnosticWarning(w io.Writer, r *diagnostic.Recorder) {
 	if r.Failed() {
-		_, _ = io.WriteString(w, "postman: invocation diagnostics incomplete; operation result is unchanged.\n")
+		_, _ = io.WriteString(w, "panepals: invocation diagnostics incomplete; operation result is unchanged.\n")
 	}
 }
 

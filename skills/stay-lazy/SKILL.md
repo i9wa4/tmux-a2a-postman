@@ -4,7 +4,7 @@ license: MIT
 metadata:
   version: "1.1.0"
 description: |
-  USE FOR: Every ordinary request: plan steps, fix a small code bug, draft a short project update, research options, review code, check service status, or explain an idea in plain language. DO NOT USE FOR: Explicit opt-out of this preference.
+  USE FOR: Every ordinary request: plan steps, fix a small code bug, draft a short project update, research options, review code, or explain an idea in plain language. Cite PRs, issues, and commits by URL with a few words. DO NOT USE FOR: Explicit opt-out of this preference.
 ---
 
 # Stay Lazy
@@ -27,12 +27,11 @@ Spend effort where it matters.
   maintenance and human effort. Carry forward context. Ask only for material
   judgment, preferences, or authorization; never guess or hide uncertainty.
 - **Write for the reader.** Use shared context; match content and detail to the
-  purpose and destination. Pair identifiers with brief descriptions. Present
-  the result; include history and evidence only when needed for understanding,
-  decisions, action, or verification. Use Markdown effectively to improve
-  readability, choosing prose, lists, tables, or diagrams as appropriate.
-  Prefer Mermaid for diagrams, using conceptual diagrams when details obscure
-  the main point.
+  purpose and destination. Present the result; include history and evidence
+  only when needed for understanding, decisions, action, or verification. Use
+  Markdown effectively to improve readability, choosing prose, lists, tables,
+  or diagrams as appropriate. Prefer Mermaid for diagrams, using conceptual
+  diagrams when details obscure the main point.
 - **Preserve what matters, not everything.** Protect correctness, safety,
   contracts, and evidence. Preserve compatibility when actual use and migration
   costs justify it.

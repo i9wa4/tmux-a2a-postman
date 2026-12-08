@@ -16,11 +16,36 @@ func externalFixture(t *testing.T) (Mail, externalTestRuntime, ExternalBinding) 
 	t.Helper()
 	m := mailFixture(t)
 	rt := externalTestRuntime{storageRuntime()}
-	b := ExternalBinding{filepath.Join(t.TempDir(), "external"), "~/repo", "team", "worker"}
+	tempRoot, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := ExternalBinding{filepath.Join(tempRoot, "external"), "~/repo", "team", "worker"}
 	if _, err := m.SyncExternal(context.Background(), rt, b); err != nil {
 		t.Fatal(err)
 	}
 	return m, rt, b
+}
+
+func TestExternalFixtureCanonicalizesAliasedTempRoot(t *testing.T) {
+	tempRoot, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	realTemp := filepath.Join(tempRoot, "real")
+	aliasTemp := filepath.Join(tempRoot, "alias")
+	if err := os.Mkdir(realTemp, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(realTemp, aliasTemp); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", aliasTemp)
+	_, _, binding := externalFixture(t)
+	canonical, err := filepath.EvalSymlinks(binding.Root)
+	if err != nil || binding.Root != canonical {
+		t.Fatalf("fixture root retains temp alias: %q, %v", binding.Root, err)
+	}
 }
 
 func publishExternal(t *testing.T, b ExternalBinding, name, body string) {

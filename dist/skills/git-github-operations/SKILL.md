@@ -8,4 +8,4 @@ description: |
   DO NOT USE FOR: Implementation strategy or substantive artifact review.
 ---
 
-Read and follow `tmux-a2a-postman skill git-github-operations`.
+Read and follow `panepals skill git-github-operations`.
