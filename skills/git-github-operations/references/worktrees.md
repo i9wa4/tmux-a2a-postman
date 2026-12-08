@@ -9,9 +9,12 @@ verb. Follow an explicit user name or repository convention. Reuse an already
 verified matching branch without renaming it. A bare number is an exceptional
 fallback when a meaningful valid slug cannot be formed; state that limit.
 
-Check the repository root and the intended parent worktree path. Default to
-`<repo-root>/.worktrees/<issue-or-pr-label>` where that preserves the PanePals
-directory hierarchy. Verify path, branch, upstream, cleanliness and exact
+Check the repository root and the intended parent worktree path. Create new
+worktrees at `<repo-root>/.worktrees/<issue-or-pr-label>` unless the user or
+repository explicitly requires another location. A general preference about
+directory hierarchy is not such a requirement; if the route and the target path
+conflict, report the conflict for a decision instead of changing the path.
+Verify path, branch, upstream, cleanliness and exact
 revision before reuse. Fetch the intended source, choose the Git base
 deliberately, and create or reuse a linked worktree with native `git` and `gh`.
 Keep the caller's checkout and native pane intact. Follow the repository's setup
@@ -25,6 +28,17 @@ head; do not rename it by the Issue naming rule. Default new path:
 actual head repository, including forks, and verify the source remote URL and
 upstream. A matching branch name or remote label alone proves no ownership.
 Avoid repointing an unrelated remote or branch when labels collide.
+
+Create a review checkout from an absolute target below the verified repository
+root (an issue branch uses `-b <branch>` instead of `--detach`):
+
+```sh
+mkdir -p "$repo_root/.worktrees"
+git -C "$repo_root" worktree add --detach "$repo_root/.worktrees/$label" "$revision"
+```
+
+Ignore `.worktrees/` locally, for example in `.git/info/exclude` or a global
+excludes file, when the repository does not already ignore it.
 
 Reuse an exact clean review checkout. Fast forward a verified matching clean
 branch only when it is behind the intended head. Do not reset an ahead or

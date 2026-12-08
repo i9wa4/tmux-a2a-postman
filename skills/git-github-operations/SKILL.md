@@ -13,9 +13,10 @@ description: |
 Read the repository's own instructions first. Identify the issue or PR, exact
 repository and relevant discussion, and the intended base before editing or
 reviewing. Preserve the caller's checkout and native pane binding. Work in an
-isolated, verified checkout whose directory hierarchy is suitable for the
-configured PanePals parent and child route. Git ancestry and directory
-containment are separate facts.
+isolated, verified checkout. Create new worktrees at
+`<repo-root>/.worktrees/<label>` unless the user or repository explicitly
+requires another location. Git ancestry and directory containment are separate
+facts.
 
 Read [worktrees](references/worktrees.md) when selecting or refreshing a branch
 or review checkout. Read [publication](references/publication.md) before a
