@@ -20,7 +20,7 @@ not independent proof of its claim.
 2. Check current guidance and relevant open **and closed** issues and PRs,
    including likely owners' bodies. Distinguish an owned episode, duplicate,
    distinct gap, and uncertain owner. Use `git-github-operations` for GitHub
-   actions and `postman-records` for a canonical task record.
+   actions and `panepals-records` for a canonical task record.
 3. Route before adding work: #1114 owns its 2026-11-27 episode; #1062 owns
    intent/handoff continuity; #1063 owns parallel-result acceptance. #1005
    owns whole named-session evaluation. #891 parents new Postman capabilities.

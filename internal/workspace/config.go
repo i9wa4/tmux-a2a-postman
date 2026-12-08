@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 // ConfiguredApprovalResolver rereads the explicit Markdown topology for every

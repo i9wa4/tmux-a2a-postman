@@ -3,8 +3,8 @@ skill_path:
   - path: ~/.codex/skills/
     skills:
       - stay-lazy
-      - postman-send-message
-      - postman-records
+      - panepals-send-message
+      - panepals-records
 ---
 
 # Recursive terminal fixture policy
@@ -13,15 +13,15 @@ skill_path:
 
 ```mermaid
 graph LR
-    agent --- orchestrator
-    messenger --- orchestrator
-    orchestrator --- worker
-    orchestrator --- worker-alt
-    orchestrator --- guardian
-    orchestrator --- approver
-    worker --- approver
-    worker-alt --- approver
-    guardian --- critic
+    agent --- coordinator
+    messenger --- coordinator
+    coordinator --- builder
+    coordinator --- builder-alt
+    coordinator --- review-lead
+    coordinator --- approver
+    builder --- approver
+    builder-alt --- approver
+    review-lead --- review-peer
     class messenger interface_node
     class approver command_approver_node
 ```
@@ -43,17 +43,17 @@ End of complete shared fixture policy: recursive-common-EOF.
 Relay only through declared immediate parent/child interfaces.
 End of complete messenger policy: recursive-messenger-EOF.
 
-## 4. `orchestrator`
+## 4. `coordinator`
 
 Preserve the original request and join evidence from all direct children.
-End of complete orchestrator policy: recursive-orchestrator-EOF.
+End of complete coordinator policy: recursive-coordinator-EOF.
 
-## 5. `worker`
+## 5. `builder`
 
 Ask the scoped question, obtain the exact execution decision and report once.
-End of complete worker policy: recursive-worker-EOF.
+End of complete builder policy: recursive-builder-EOF.
 
-## 6. `worker-alt`
+## 6. `builder-alt`
 
 An additional configured role need not have a live fixture pane.
 
@@ -62,12 +62,12 @@ An additional configured role need not have a live fixture pane.
 Claim the request and choose the fixed approval or rejection for that source.
 End of complete approver policy: recursive-approver-EOF.
 
-## 8. `guardian`
+## 8. `review-lead`
 
-Obtain independent fixture evidence from critic before returning a verdict.
-End of complete guardian policy: recursive-guardian-EOF.
+Obtain independent fixture evidence from review-peer before returning a verdict.
+End of complete review-lead policy: recursive-review-lead-EOF.
 
-## 9. `critic`
+## 9. `review-peer`
 
 Check the complete fixture artifact against the original goal and children.
-End of complete critic policy: recursive-critic-EOF.
+End of complete review-peer policy: recursive-review-peer-EOF.

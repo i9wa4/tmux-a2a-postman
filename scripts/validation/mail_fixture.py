@@ -42,7 +42,7 @@ def read_archive(path):
 
 
 def sent_evidence(role, body, state_home=None):
-    state = pathlib.Path(state_home or os.environ["XDG_STATE_HOME"]) / "tmux-a2a-postman"
+    state = pathlib.Path(state_home or os.environ["XDG_STATE_HOME"]) / "panepals"
     found = [read_archive(path) for path in workspace_files(state, "agents/" + role + "/sent/*.md")]
     found = [message for message in found if message["body"] == body]
     if len(found) != 1:

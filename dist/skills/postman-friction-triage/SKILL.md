@@ -8,4 +8,4 @@ description: |
   management, or evaluating a named session's whole task trajectory.
 ---
 
-Read and follow `tmux-a2a-postman skill postman-friction-triage`.
+Read and follow `panepals skill postman-friction-triage`.

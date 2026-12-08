@@ -12,7 +12,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 	"gopkg.in/yaml.v3"
 )
 
@@ -32,7 +32,7 @@ type WorkspaceTopology struct {
 	builtin           bool
 }
 
-// LoadWorkspaceTopology reads one explicit postman.md, never a warning-and-skip
+// LoadWorkspaceTopology reads one explicit panepals.md, never a warning-and-skip
 // overlay chain. Missing, unreadable or malformed input is unknown, not verified
 // reviewer absence. Skill catalogs/templates are not opened or rendered here.
 // Symlinks remain supported as configuration inputs (including Nix-managed
@@ -182,7 +182,7 @@ func parseWorkspaceTopology(ctx context.Context, content string) (WorkspaceTopol
 }
 
 func validWorkspaceNode(name string) bool {
-	return binding.ValidateNodeName(name) && name != "postman"
+	return binding.ValidateNodeName(name) && name != "panepals" && name != "postman"
 }
 
 func validWorkspaceSessionName(name string) bool {

@@ -17,11 +17,13 @@ After implementation work:
 The package build runs Go tests with verbose per-test durations and a 15-minute
 test deadline; CI retains their output with `nix build --print-build-logs`.
 
-The root `main.go` keeps the existing `go install`/`go build .` entrypoint.
-CLI process handling and its unit/integration tests live in `internal/app/`;
-reusable command, configuration and mail code remain in their existing
-`internal/` packages. Design and verification documents live under `docs/`,
-and deterministic terminal drivers under `scripts/validation/`.
+The `cmd/panepals` entrypoint supports `go build ./cmd/panepals` and, after the
+repository rename,
+`go install github.com/i9wa4/tmux-panepals/cmd/panepals@<version>`. CLI process
+handling and its unit/integration tests live in `internal/app/`; reusable
+command, configuration and mail code remain in their existing `internal/`
+packages. Design and verification documents live under `docs/`, and
+deterministic terminal drivers under `scripts/validation/`.
 
 For AI-led environment preparation, hypothesis selection, pane/log inspection
 and iterative debugging in a cloud environment, follow the
@@ -29,7 +31,7 @@ and iterative debugging in a cloud environment, follow the
 
 README is the product entry point;
 [quickstart](../../help/quickstart.md),
-[configuration reference](../../help/postman-md.md)
+[configuration reference](../../help/panepals-md.md)
 and [CLI specification](../../help/cli-spec.md) own current user contracts. Keep
 developer check commands, fixture matrices and evidence limits here or in the
 linked development/validation documents. Command HelpDocs live in `help/*.md`.
@@ -42,7 +44,7 @@ entry. Command HelpDocs live under `help/*.md`.
 configuration assets. `docs/` holds design, research, development, validation
 and license records. Test-only configurations live in `testdata/config/`.
 License notices ship with the explicit offline resource bundle. `CLAUDE.md`
-points to the one repository instruction owner, AGENTS; runtime `postman.md` is
+points to the one repository instruction owner, AGENTS; runtime `panepals.md` is
 a separate user configuration surface.
 
 Validate maintained example configurations and their first exchange with
@@ -63,10 +65,10 @@ complete-file reading and exact replies. No model or runtime API is required.
 
 ```sh
 go test ./... -count=1
-nix run .#notification-smoke -- --case all --output /tmp/postman-report.json
+nix run .#notification-smoke -- --case all --output /tmp/panepals-report.json
 # Without Nix:
 python3 scripts/validation/notification-smoke.py \
-  --postman "$(command -v tmux-a2a-postman)" --agent fixture --terminal both
+  --postman "$(command -v panepals)" --agent fixture --terminal both
 ```
 
 The default matrix has thirty cases: plain editor input and
@@ -101,15 +103,15 @@ On failure, its Nix build log includes a `failure_report` JSON line with elapsed
 milestones, completed terminal hop times, actor errors and bounded pane
 captures. The private `report.json` remains available when running the fixture
 locally. The default policy, Skill metadata and test artifacts are
-Postman-owned; no dotfiles checkout, installed Skill, client launcher or Logbook
-program is needed. These are fixed test actors, not a product task runtime or
-proof of model review. See the
+PanePals-owned; no dotfiles checkout, installed Skill, client launcher or
+Logbook program is needed. These are fixed test actors, not a product task
+runtime or proof of model review. See the
 [recursive trial guide](../validation/recursive-sessions-trial-runbook.md) for
 an explicit optional consumer-policy check. CLI commands and their flags do not
 change.
 
 The recursive check also runs the builtin root exchange with existing consoles
-and both seven-role team presets, `preset-p` and `preset-w`. The two-pane `dev`
+and both seven-role team presets, `env-a` and `env-b`. The two-pane `dev`
 layout has separate isolated tmux coverage. Private stubs replace both client
 binaries, including their declared arguments; no model API, authentication or
 permission configuration is exercised.
@@ -124,12 +126,12 @@ To test an existing configuration unchanged in private fixture panes:
 
 ```sh
 nix run .#notification-smoke -- --case rally \
-  --postman-md "$HOME/.config/tmux-a2a-postman/postman.md"
+  --postman-md "$HOME/.config/panepals/panepals.md"
 ```
 
 This option copies the source into the temporary fixture; it never edits the
 original. Use `--case rally`, `approval` or `rejected`, with the configured
-`orchestrator`/`worker` or `orchestrator`/`approver` roles respectively.
+`coordinator`/`builder` or `coordinator`/`approver` roles respectively.
 
 The burst receiver drains only known positive unread counts after its first
 notification. It does not require one hint per message. The controller waits
@@ -176,7 +178,7 @@ its recipient tools handle the notification. It needs no account or API key:
 
 ```sh
 python3 scripts/validation/notification-smoke.py --agent codex --case rally \
-  --codex "$(command -v codex)" --postman "$(command -v tmux-a2a-postman)"
+  --codex "$(command -v codex)" --postman "$(command -v panepals)"
 ```
 
 The private Codex test matches vde-layout's `--yolo --no-daemon --no-alt-screen`
@@ -297,10 +299,10 @@ on a developer's HOME. Ignored generated files such as
 ### 3.1. Edit, generate and read
 
 Keep CLI/configuration specifications in `help/`, canonical full procedures in
-`skills/<name>/`, and the actual default configuration in `config/postman.md`.
+`skills/<name>/`, and the actual default configuration in `config/panepals.md`.
 Edit source `skills/<name>/SKILL.md` and required package resources. Read an
-entry or Markdown reference with `tmux-a2a-postman skill <name> [reference]`;
-command help remains `tmux-a2a-postman help <topic>`.
+entry or Markdown reference with `panepals skill <name> [reference]`;
+command help remains `panepals help <topic>`.
 
 After a source header or inventory change, regenerate and stage distribution
 before Nix checks:
@@ -313,7 +315,7 @@ nix run .#skill-check
 ```
 
 The generator preserves source frontmatter and emits one fixed line:
-`Read and follow tmux-a2a-postman skill <name>.` Body/reference/helper-only
+`Read and follow panepals skill <name>.` Body/reference/helper-only
 edits do not alter a thin entry. Normal generation removes obsolete generated
 entries; `--check` rejects stale, missing or extra entries. The commit hook
 regenerates changed entries; CI checks them. `skill-check` validates metadata,
@@ -329,7 +331,7 @@ Vale and Harper remain advisory.
 A binary build embeds all seven complete canonical Skill packages. The same
 revision tracks seven thin `dist/skills` entries for installation by a client or
 declarative consumer. Pin the binary and distribution to one immutable revision.
-Optional helper scripts are materialized only with `tmux-a2a-postman resources`.
+Optional helper scripts are materialized only with `panepals resources`.
 Builds and validation do not modify live client directories or user config.
 
 Do not use `gh skill publish --tag` in the tag-push release workflow. Release
