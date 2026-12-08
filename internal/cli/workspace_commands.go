@@ -171,6 +171,9 @@ func openWorkspaceCommand(ctx context.Context, source config.Source) (workspaceC
 	if err != nil {
 		return c, err
 	}
+	if err := verifyCallerPane(ctx, snapshot.Caller); err != nil {
+		return c, err
+	}
 	if server.PID != 0 && !strings.HasPrefix(snapshot.Caller.Owner.Incarnation, fmt.Sprintf("%d:", server.PID)) {
 		return c, errors.New("explicit server PID disagrees with native caller")
 	}
