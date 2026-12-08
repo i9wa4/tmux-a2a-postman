@@ -13,6 +13,15 @@ non-null archive path also includes this instruction with the actual path:
 
 > Read the complete file by running `cat '<markdown_absolute_path>'` directly
 > through EOF. Do not use `execute-heredoc` for this read.
+
+Claude Code reads files with its Read tool, and shell output can be cut, so the
+Read tool is the reliable way to read the whole archive there. In Claude Code
+(`CLAUDECODE=1`), the instruction names that tool instead:
+
+> Read the complete file by calling the Read tool on `<markdown_absolute_path>`
+> with no offset or limit, through EOF. Do not use `execute-heredoc` for this
+> read.
+
 A successful empty POP omits instruction because there is no file to read.
 A successful empty POP has markdown_absolute_path=null. A claimed message has
 an existing absolute read path and a durable matching .pop.json receipt.
