@@ -30,6 +30,6 @@ final JSON on stderr. approve-execution --to <one-POP'd-execution-request-id>
 reference; see help skill. resources: materialize bundled offline helpers; see
 help resources.
 
-Common: --config <absolute-postman.md>, --help. Duplicate options fail.
+Common: --config <absolute-panepals.md>, --help. Duplicate options fail.
 Status commands accept --config for compatibility only; they never read it.
 help [topic] and version are information-only. See help <command> for results.

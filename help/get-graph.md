@@ -1,7 +1,7 @@
 # get-graph — read-only team graph of one tmux server
 
 ```sh
-tmux-a2a-postman get-graph [--json] [--config <absolute-path>]
+panepals get-graph [--json] [--config <absolute-path>]
 ```
 
 Any node can run it, but it sees only the saved snapshot of this tmux server.

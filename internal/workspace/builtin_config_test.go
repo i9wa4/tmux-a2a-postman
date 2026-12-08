@@ -12,18 +12,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 func TestBuiltinApprovalCannotSwitchSourceWhileWaiting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "postman.md")
+	path := filepath.Join(t.TempDir(), "panepals.md")
 	source := config.Source{Path: path, Builtin: true}
-	rt := mailRuntime("worker")
+	rt := mailRuntime("builder")
+	rt.snapshot.Caller.Role = "builder"
+	rt.snapshot.Bindings[0].Role = "builder"
 	rt.snapshot.Bindings[1].Role = "approver"
 	m := mailFixture(t)
 	calls := 0
 	executor := Executor{Mail: m, Resolve: SourceApprovalResolver(source)}
-	executor.wait = func(context.Context) error { return os.WriteFile(path, []byte("## `worker`\nNo approver.\n"), 0o600) }
+	executor.wait = func(context.Context) error { return os.WriteFile(path, []byte("## `builder`\nNo approver.\n"), 0o600) }
 	executor.run = func(context.Context, string, io.Writer, io.Writer) (int, error) { calls++; return 0, nil }
 	got, err := executor.Execute(context.Background(), rt, "never")
 	if !errors.Is(err, ErrUnknown) || calls != 0 || got.Status != "unavailable" {
@@ -34,7 +36,8 @@ func TestBuiltinApprovalCannotSwitchSourceWhileWaiting(t *testing.T) {
 func TestBuiltinStatusUsesRegisteredSourceAcrossCollectorEnvironment(t *testing.T) {
 	ctx := context.Background()
 	f := newTmuxFixture(t)
-	path := filepath.Join(f.home, "chosen-config", "tmux-a2a-postman", "postman.md")
+	f.run(t, "select-pane", "-t", f.pane, "-T", "builder")
+	path := filepath.Join(f.home, "chosen-config", "panepals", "panepals.md")
 	topology, err := (config.Source{Path: path, Builtin: true}).Load(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +53,7 @@ func TestBuiltinStatusUsesRegisteredSourceAcrossCollectorEnvironment(t *testing.
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "/does/not/select/this.md")
+	t.Setenv("PANEPALS_CONFIG", "/does/not/select/this.md")
 	_, scope, nodes, err := m.Store.readStatusAttribution(ctx, snapshot.Root, snapshot.Caller.Owner, snapshot.Bindings)
 	if err != nil || scope == nil || !scope.Builtin || scope.Config != path || len(nodes) != 8 {
 		t.Fatal("collector substituted own source", scope, nodes, err)
@@ -58,7 +61,7 @@ func TestBuiltinStatusUsesRegisteredSourceAcrossCollectorEnvironment(t *testing.
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("## `worker`\nChanged\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("## `builder`\nChanged\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, _, err := m.Store.readStatusAttribution(ctx, snapshot.Root, snapshot.Caller.Owner, snapshot.Bindings); err == nil {
@@ -67,11 +70,11 @@ func TestBuiltinStatusUsesRegisteredSourceAcrossCollectorEnvironment(t *testing.
 }
 
 func TestBuiltinLaunchOverridesStaleServerConfigWithoutPrompt(t *testing.T) {
-	for _, preset := range []string{"preset-p", "preset-w"} {
+	for _, preset := range []string{"env-a", "env-b"} {
 		t.Run(preset, func(t *testing.T) {
 			f := newTmuxFixture(t)
 			plan := nativeLaunchPlan(t, f, "builtin-"+preset)
-			plan.Config = filepath.Join(f.home, "chosen-config", "tmux-a2a-postman", "postman.md")
+			plan.Config = filepath.Join(f.home, "chosen-config", "panepals", "panepals.md")
 			plan.BuiltinConfig = true
 			topology, err := (config.Source{Path: plan.Config, Builtin: true}).Load(context.Background())
 			if err != nil {
@@ -88,7 +91,7 @@ func TestBuiltinLaunchOverridesStaleServerConfigWithoutPrompt(t *testing.T) {
 			if err := os.Mkdir(bin, 0o700); err != nil {
 				t.Fatal(err)
 			}
-			script := "#!/bin/sh\nprintf '%s\\n%s\\n' \"${TMUX_A2A_POSTMAN_CONFIG-unset}\" \"$XDG_CONFIG_HOME\" > " + shellQuote(filepath.Join(plan.CWD, "env-")) + "\"$TMUX_PANE\"\nexec sleep 120\n"
+			script := "#!/bin/sh\nprintf '%s\\n%s\\n' \"${PANEPALS_CONFIG-unset}\" \"$XDG_CONFIG_HOME\" > " + shellQuote(filepath.Join(plan.CWD, "env-")) + "\"$TMUX_PANE\"\nexec sleep 120\n"
 			for _, client := range []string{"codex", "claude"} {
 				if err := os.WriteFile(filepath.Join(bin, client), []byte(script), 0o700); err != nil {
 					t.Fatal(err)
@@ -107,7 +110,7 @@ func TestBuiltinLaunchOverridesStaleServerConfigWithoutPrompt(t *testing.T) {
 			}
 			f.run(t, "set-option", "-g", "default-shell", fixtureShell)
 			f.run(t, "set-environment", "-g", "PATH", bin+":"+os.Getenv("PATH"))
-			f.run(t, "set-environment", "-g", LaunchConfigEnvironment, "/stale/server/postman.md")
+			f.run(t, "set-environment", "-g", LaunchConfigEnvironment, "/stale/server/panepals.md")
 			f.run(t, "set-environment", "-g", "XDG_CONFIG_HOME", "/stale/server/xdg")
 			result, err := mailFixture(t).Store.LaunchAgents(context.Background(), plan)
 			if err != nil {
@@ -151,7 +154,7 @@ func TestBuiltinDevStartsEditorShellAndOnlyAgentCommand(t *testing.T) {
 	plan := nativeLaunchPlan(t, f, "builtin-dev")
 	plan.Session = "one"
 	plan.WindowSession = f.run(t, "display-message", "-p", "-t", f.pane, "#{session_id}")
-	plan.Config = filepath.Join(f.home, "config", "tmux-a2a-postman", "postman.md")
+	plan.Config = filepath.Join(f.home, "config", "panepals", "panepals.md")
 	plan.BuiltinConfig = true
 	topology, err := (config.Source{Path: plan.Config, Builtin: true}).Load(context.Background())
 	if err != nil {

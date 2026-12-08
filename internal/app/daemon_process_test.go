@@ -12,7 +12,7 @@ import (
 
 func TestDaemonPublicChildStreamsAndExit(t *testing.T) {
 	dir := t.TempDir()
-	child := filepath.Join(dir, "tmux-a2a-postman")
+	child := filepath.Join(dir, "panepals")
 	script := "#!/bin/sh\nprintf 'out<>$\\n'\nprintf 'err\\r\\n' >&2\nexit 7\n"
 	if err := os.WriteFile(child, []byte(script), 0o700); err != nil {
 		t.Fatal(err)

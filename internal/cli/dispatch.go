@@ -9,6 +9,7 @@ type Config struct {
 
 type Handlers struct {
 	Resources        func([]string) error
+	Migrate          func([]string) error
 	Skill            func([]string) error
 	LaunchAgents     func([]string) error
 	ChannelSync      func([]string) error
@@ -39,6 +40,9 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 	var handler func([]string) error
 	workspaceCommand := true
 	switch command {
+	case "migrate":
+		handler = h.Migrate
+		workspaceCommand = false
 	case "resources":
 		handler = h.Resources
 		workspaceCommand = false
@@ -82,7 +86,7 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		h.Help(args)
 		return Result{}
 	default:
-		return Result{Label: "postman", Err: fmt.Errorf("unknown command %q", command), ShowUsage: true}
+		return Result{Label: "panepals", Err: fmt.Errorf("unknown command %q", command), ShowUsage: true}
 	}
 	if isSubcommandHelpRequest(args) && hasCommandHelpTopic(command) {
 		h.Help([]string{command})
@@ -91,5 +95,5 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 	if workspaceCommand && (cfg.ConfigProvided || cfg.ConfigPath != "") {
 		args = append([]string{"--config", cfg.ConfigPath}, args...)
 	}
-	return Result{Label: "postman " + command, Err: handler(args)}
+	return Result{Label: "panepals " + command, Err: handler(args)}
 }

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/displaytime"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // --config remains accepted for common invocation compatibility, but is never
@@ -137,7 +137,7 @@ func (c workspaceCommand) refreshStatusAfterOperation() (result workspace.Refres
 	defer func() { span.End(result.Status) }()
 	server, err := workspace.ParseServerContext(os.Getenv("TMUX"))
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+err.Error())
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+err.Error())
 		return workspace.RefreshResult{Status: "error", Reason: err.Error()}
 	}
 	result, err = c.mail.RefreshServerStatus(context.Background(), server, c.runtime.Home, workspace.RefreshOptions{})
@@ -148,9 +148,9 @@ func (c workspaceCommand) refreshStatusAfterOperation() (result workspace.Refres
 		c.trace.Add("panes_failed", int64(result.Coverage.Unavailable), 0)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+err.Error())
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+err.Error())
 	} else if result.Reason != "" {
-		_, _ = fmt.Fprintln(os.Stderr, "postman: supplemental status refresh: "+result.Reason)
+		_, _ = fmt.Fprintln(os.Stderr, "panepals: supplemental status refresh: "+result.Reason)
 	}
 	return result
 }

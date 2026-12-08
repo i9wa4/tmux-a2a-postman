@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/version"
+	"github.com/i9wa4/tmux-panepals/internal/version"
 )
 
 type versionOutput struct {
@@ -19,7 +19,7 @@ func RunVersion(w io.Writer, args []string) error {
 		return fmt.Errorf("version takes no arguments")
 	}
 	return json.NewEncoder(w).Encode(versionOutput{
-		Name:    "tmux-a2a-postman",
+		Name:    "panepals",
 		Version: version.Version,
 		Commit:  version.Commit,
 	})

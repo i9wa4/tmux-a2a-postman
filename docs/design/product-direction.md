@@ -11,5 +11,5 @@ The [architecture](file-first-architecture.md) owns storage/identity contracts.
 Keep one canonical contract rather than parallel operational workflows.
 
 [Agent Runtime Feature Differences](agent-runtime-feature-differences.md)
-records which behavior belongs to tmux-a2a-postman and which behavior belongs
+records which behavior belongs to panepals and which behavior belongs
 to Claude Code or Codex CLI. Future observers are a separate decision.

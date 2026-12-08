@@ -1,4 +1,4 @@
-# channel-sync [--config <absolute-postman.md>]
+# channel-sync [--config <absolute-panepals.md>]
 
 Bounded foreground intake and catch-up for the explicitly configured external
 filesystem binding. Requires its exact native TMUX socket/TMUX_PANE and
@@ -15,5 +15,5 @@ notification is terminal input evidence only. published means local
 availability, not human receipt. more=true requires another foreground scan
 after draining accepted mail. Partial results remain durable on error; retry the
 same identities unchanged. See
-`tmux-a2a-postman help external-filesystem-channel` for provisioning and
+`panepals help external-filesystem-channel` for provisioning and
 recovery.

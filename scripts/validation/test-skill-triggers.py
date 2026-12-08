@@ -26,7 +26,7 @@ class TriggerGateTests(unittest.TestCase):
         # private copies, including when tests run as an unprivileged builder.
         for path in self.root.rglob("*"):
             path.chmod(0o700 if path.is_dir() else 0o600)
-        self.spec = self.root / "skills/postman-send-message/evals/trigger/eval.yaml"
+        self.spec = self.root / "skills/panepals-send-message/evals/trigger/eval.yaml"
         self.task = self.spec.parent / "tasks/01-positive.yaml"
         self.calls = self.root / "executor-called"
         self.spy = self.root / "spy"
