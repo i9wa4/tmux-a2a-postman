@@ -23,6 +23,7 @@ interface; ordinary send/POP shapes remain unchanged. Status follows §3.
 | Command                    | Purpose                                                         |
 | -------------------------- | --------------------------------------------------------------- |
 | `launch-agents`            | Explicitly create one preset team in a new window or session    |
+| `get-instructions`         | Read the native caller's own role policy as Markdown            |
 | `refresh-status`           | Collect one finite shared server snapshot                       |
 | `get-status`               | Read the saved explicit-server JSON snapshot                    |
 | `get-status-oneline`       | Render the same saved server snapshot as one human line         |
@@ -37,6 +38,13 @@ interface; ordinary send/POP shapes remain unchanged. Status follows §3.
 | `help [topic [reference]]` | Explain commands without initializing workspace state           |
 | `version`                  | Print name, version and commit as JSON                          |
 | `resources`                | Explicitly materialize the offline helper bundle                |
+
+`get-instructions` reads only the verified native caller's role context from
+the selected `panepals.md` and writes complete Markdown to stdout. It includes
+configuration provenance, shared/role policy, selected Skill catalog and
+configured contacts. Configured contacts are not live-peer verification. It
+creates no mail, reply obligation, approval or task and writes no workspace
+state; see `help get-instructions`.
 
 `help` and command help read Markdown directly without configuration, tmux,
 credentials, extraction or runtime mutation. `help <name>` and

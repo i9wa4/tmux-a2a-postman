@@ -63,7 +63,7 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 			t.Fatalf("offline help %s: %s %s (%v)", topic, out, diagnostic, err)
 		}
 	}
-	for _, command := range []string{"send-heredoc", "pop", "get-status", "execute-heredoc", "resources"} {
+	for _, command := range []string{"send-heredoc", "pop", "get-instructions", "get-status", "execute-heredoc", "resources"} {
 		want, _, err := run("help", command)
 		if err != nil {
 			t.Fatal(err)

@@ -16,6 +16,7 @@ type Handlers struct {
 	ChannelReport    func([]string) error
 	Pop              func([]string) error
 	GetSessionStatus func([]string) error
+	GetInstructions  func([]string) error
 	GetStatusOneline func([]string) error
 	RefreshStatus    func([]string) error
 	ExecuteHeredoc   func([]string) error
@@ -56,6 +57,8 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		handler = h.ChannelReport
 	case "pop":
 		handler = h.Pop
+	case "get-instructions":
+		handler = h.GetInstructions
 	case "get-status":
 		handler = h.GetSessionStatus
 	case "refresh-status":

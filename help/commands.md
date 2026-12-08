@@ -13,6 +13,8 @@ channel-report-heredoc --to <external-POP'd-id> --state <done|blocked|pending>:
 heredoc stdin; pending additionally requires --scope <action-context-SHA256>.
 ```
 
+get-instructions: read only the native caller's configured role as Markdown;
+no message, mailbox or session-state mutation.
 refresh-status: finite whole-server collection; busy skips immediately.
 get-status: cached server JSON; no command-specific options or positional
 arguments. get-status-oneline: read-only operator overview; no command-specific

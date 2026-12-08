@@ -1,6 +1,7 @@
 # panepals — daemonless mail for tmux agents
 
 ```sh
+get-instructions   Read the native caller's configured role as Markdown
 get-status         Read the saved whole-server JSON snapshot
 get-status-oneline Read a compact human overview of the selected tmux server
 pop                Claim one own unread message; return its archive path

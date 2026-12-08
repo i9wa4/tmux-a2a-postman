@@ -109,12 +109,27 @@ panepals version
 
 Client installation, authentication and sandbox settings remain yours.
 
-The binary includes complete CLI help and six complete portable Skills. Read
+The binary includes complete CLI help and seven complete portable Skills. Read
 `panepals help setup` for setup, `panepals skill <name>` for a
 full Skill, and `panepals skill <name> <ref>` for a Markdown reference.
 These reads need no checkout, tmux, configuration, or extraction. Tracked
 `dist/skills/` contains thin discovery entries for client installation alongside
 the same-revision binary; [Skill help](help/skills.md) explains this layout.
+
+After opening the agent terminal, start with one of these prompts:
+
+> Team: Use the panepals-send-message Skill to send this task to builder and
+> continue through PanePals replies: [your task].
+>
+> Lone agent: Use the panepals-start Skill to retrieve and read your own
+> PanePals role and operating instructions, then work on this request: [your
+> task].
+
+The team path starts with a real send; the lone-agent path reads
+`panepals get-instructions` without creating mail. Without the Skill
+installed, ask the agent to run `panepals get-instructions` in its own
+pane and read all of its Markdown output. See the
+[first-exchange guide](help/quickstart.md) for complete steps.
 
 Start with the [builtin standard team](config/panepals.md) and
 `panepals skill panepals-send-message`; no dotfiles or Skill installation
@@ -176,7 +191,7 @@ testdata/                test-only fixtures
   [server status](help/server-status.md), and
   [external file integration](help/external-filesystem-channel.md).
 - [Canonical Skills](skills/) and [tracked distribution](dist/skills/):
-  six complete embedded workflows and matching thin discovery entries.
+  seven complete embedded workflows and matching thin discovery entries.
 - [Skill use](help/skills.md),
   [records](skills/panepals-records/references/records.md), and
   [review](skills/subagent-review/references/report.md): current binary reading
