@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 // RunWorkspaceGetInstructions shows only the native caller's configured role.
@@ -39,9 +39,9 @@ func RunWorkspaceGetInstructions(args []string) error {
 
 func renderOwnInstructions(policy config.RecipientPolicy, topology config.WorkspaceTopology, source config.Source, session, node string) string {
 	var text strings.Builder
-	text.WriteString("# Postman instructions for `" + node + "`\n\n")
+	text.WriteString("# PanePals instructions for `" + node + "`\n\n")
 	if source.Builtin {
-		text.WriteString("Configuration: builtin default `postman.md`\n")
+		text.WriteString("Configuration: builtin default `panepals.md`\n")
 	} else {
 		text.WriteString("Configuration: `" + source.Path + "`\n")
 	}

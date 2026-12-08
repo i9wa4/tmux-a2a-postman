@@ -3,7 +3,7 @@ presets:
   consoles:
     columns:
       - panes:
-          - role: worker
+          - role: builder
             command: 'exec "${SHELL:-/bin/sh}" -l'
       - panes:
           - role: reviewer
@@ -11,7 +11,7 @@ presets:
   ai:
     columns:
       - panes:
-          - role: worker
+          - role: builder
             command: exec codex
       - panes:
           - role: reviewer
@@ -29,7 +29,7 @@ path to this complete file when previewing or launching it.
 
 ```mermaid
 graph LR
-  worker --- reviewer
+  builder --- reviewer
   class reviewer command_approver_node
 ```
 
@@ -39,11 +39,11 @@ Read every POP Markdown archive through EOF before acting. Read contacts and
 the exact reply command supplied in each message. Reply with progress, results,
 or a concrete blocker; do not treat a pane notification as the message body.
 
-## 3. `worker`
+## 3. `builder`
 
 Implement the requested change and ask reviewer for a focused review.
 
 ## 4. `reviewer`
 
-Review the worker's change and return findings with evidence. Approve execution
+Review the builder's change and return findings with evidence. Approve execution
 requests only after reading the complete exact command and reason.

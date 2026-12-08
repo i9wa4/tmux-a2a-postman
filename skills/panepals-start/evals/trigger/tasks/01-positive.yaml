@@ -1,0 +1,12 @@
+id: panepals-start-1
+name: lone agent role read
+inputs:
+  prompt: I am the only agent in my configured tmux pane. Read my own PanePals role and operating instructions before starting this task.
+expected:
+  should_trigger: true
+graders:
+- type: trigger
+  name: positive
+  config:
+    skill_path: skills/panepals-start/SKILL.md
+    mode: positive

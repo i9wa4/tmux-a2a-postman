@@ -1,7 +1,7 @@
 # skill — read a complete embedded Skill
 
 ```sh
-tmux-a2a-postman skill [<name> [reference]]
+panepals skill [<name> [reference]]
 ```
 
 The seven canonical Skill packages and their Markdown references are embedded in

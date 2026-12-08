@@ -8,8 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipient string, crossSession bool, routeInterfaces ...[]workspace.DirectoryInterface) (retErr error) {
@@ -160,11 +162,14 @@ func contextShellWord(value string) string {
 }
 
 func localTimestamp(created string, location *time.Location) string {
-	at, err := time.Parse(time.RFC3339Nano, created)
-	if err != nil {
-		return created
+	if created == "" {
+		return "unavailable"
 	}
-	return at.In(location).Format("2006-01-02T15:04:05.999999999-07:00")
+	display, err := displaytime.FromRFC3339(created, location)
+	if err != nil {
+		return "invalid timestamp"
+	}
+	return display
 }
 
 func renderRecipientContext(policy config.RecipientPolicy, topology config.WorkspaceTopology, path, localSession string, msg workspace.Message) string {
@@ -176,7 +181,11 @@ func renderRecipientContextDirectory(policy config.RecipientPolicy, topology con
 }
 
 func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, topology config.WorkspaceTopology, path, localSession string, msg workspace.Message, interfaces []workspace.DirectoryInterface, directoryNotice string) string {
-	displayTime := localTimestamp(msg.CreatedAt, time.Local)
+	return renderRecipientContextDirectoryWithNoticeAtLocation(policy, topology, path, localSession, msg, interfaces, directoryNotice, time.Local)
+}
+
+func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.RecipientPolicy, topology config.WorkspaceTopology, path, localSession string, msg workspace.Message, interfaces []workspace.DirectoryInterface, directoryNotice string, location *time.Location) string {
+	displayTime := localTimestamp(msg.CreatedAt, location)
 	session, from, to := localSession, msg.From, msg.To
 	if msg.ToSession != "" {
 		session = msg.ToSession
@@ -210,18 +219,18 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 	}
 	switch {
 	case msg.Kind == "execution-request":
-		text.WriteString("\nRead installed `tmux-a2a-postman help approve-execution` and `tmux-a2a-postman help decline-execution` for the fixed decision procedure.\n")
+		text.WriteString("\nRead installed `panepals help approve-execution` and `panepals help decline-execution` for the fixed decision procedure.\n")
 	case msg.External != nil:
-		text.WriteString("\nRead installed `tmux-a2a-postman help external-filesystem-channel` for the exact external reporting/decision procedure.\n")
+		text.WriteString("\nRead installed `panepals help external-filesystem-channel` for the exact external reporting/decision procedure.\n")
 	default:
-		text.WriteString("\nRead installed `tmux-a2a-postman help pop` for mailbox handling and `tmux-a2a-postman skill postman-send-message` for the sending/replying procedure.\n")
+		text.WriteString("\nRead installed `panepals help pop` for mailbox handling and `panepals skill panepals-send-message` for the sending/replying procedure.\n")
 	}
 	guidance := workspace.ReplyGuidance(msg)
 	if msg.Kind == "execution-request" {
 		guidance = strings.Replace(guidance, "exact command, reason, cwd and shell above", "exact command, reason, cwd and shell in Sender Message below", 1)
 	}
 	if workspace.IsOrdinaryReply(msg) {
-		guidance += "\nTo continue the conversation, start a fresh request with `tmux-a2a-postman send-heredoc --to <configured-role>`; this reply's message ID cannot be a reply target.\n"
+		guidance += "\nTo continue the conversation, start a fresh request with `panepals send-heredoc --to <configured-role>`; this reply's message ID cannot be a reply target.\n"
 	} else if !msg.NeedsReply && msg.Kind == "" {
 		guidance += workspace.OptionalReplyGuidance(msg)
 	}
@@ -230,7 +239,7 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 		configArguments = " --config " + contextShellWord(path)
 	}
 	for _, command := range []string{"send-heredoc", "approve-execution", "decline-execution", "channel-report-heredoc"} {
-		guidance = strings.ReplaceAll(guidance, "tmux-a2a-postman "+command+" --to", "tmux-a2a-postman "+command+configArguments+" --to")
+		guidance = strings.ReplaceAll(guidance, "panepals "+command+" --to", "panepals "+command+configArguments+" --to")
 	}
 	text.WriteString(guidance)
 	if msg.NeedsReply && msg.Kind != "execution-request" {
@@ -262,7 +271,7 @@ func renderRecipientContextDirectoryWithNotice(policy config.RecipientPolicy, to
 		vars := strings.NewReplacer(
 			"{contacts_section}", contacts,
 			"{can_talk_to}", strings.Join(addresses, ", "),
-			"{reply_command}", "tmux-a2a-postman send-heredoc"+configArguments,
+			"{reply_command}", "panepals send-heredoc"+configArguments,
 			"{reply_arguments}", replyArguments,
 			"{message_id}", msg.ID,
 			"{reply_policy}", replyPolicy,

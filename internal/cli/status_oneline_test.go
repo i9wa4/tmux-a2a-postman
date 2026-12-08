@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func glyphNode(unread, inbound, outbound int, now time.Time, age time.Duration) workspace.NodeStatus {

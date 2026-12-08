@@ -1,0 +1,12 @@
+id: panepals-start-2
+name: team first message
+inputs:
+  prompt: Send the first PanePals task message to worker and continue through its reply.
+expected:
+  should_trigger: false
+graders:
+- type: trigger
+  name: negative
+  config:
+    skill_path: skills/panepals-start/SKILL.md
+    mode: negative

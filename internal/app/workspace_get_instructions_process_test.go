@@ -17,7 +17,7 @@ func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux unavailable")
 	}
-	dir, err := os.MkdirTemp("/tmp", "postman-own-role-")
+	dir, err := os.MkdirTemp("/tmp", "panepals-own-role-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
 	if err := os.MkdirAll(home, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	config := filepath.Join(dir, "postman.md")
+	config := filepath.Join(dir, "panepals.md")
 	content := "## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `common_template`\nCOMMON_SCOPE\n## `worker`\n### `role`\nWorker.\n### Contract\nOWN_SCOPE\n## `peer`\n### `role`\nPeer summary.\n### Contract\nPEER_SECRET\n"
 	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
@@ -60,7 +60,7 @@ func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
 		defer cancel()
 		cmd := exec.CommandContext(ctx, self, "-test.run=^TestIssue937PublicCLIChild$")
 		cmd.Dir = home
-		cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_STATE_HOME="+state, "TMUX_A2A_POSTMAN_CONFIG=", "TMUX="+socket+",0,0", "TMUX_PANE="+pane, "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
+		cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_STATE_HOME="+state, "PANEPALS_CONFIG=", "TMUX="+socket+",0,0", "TMUX_PANE="+pane, "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
 		var out, diagnostic bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &diagnostic
 		err := cmd.Run()
@@ -90,8 +90,11 @@ func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
 	if _, err := os.Stat(state); !os.IsNotExist(err) {
 		t.Fatal("role read created workspace state", err)
 	}
+	// The built-in team names its own roles, so title the pane with one of them.
+	tmux("select-pane", "-t", pane, "-T", "builder")
 	builtin, diagnostic, err := run("get-instructions")
-	if err != nil || diagnostic != "" || !strings.Contains(builtin, "Configuration: builtin default `postman.md`") || !strings.Contains(builtin, "Role: `worker`") {
+	tmux("select-pane", "-t", pane, "-T", "worker")
+	if err != nil || diagnostic != "" || !strings.Contains(builtin, "Configuration: builtin default `panepals.md`") || !strings.Contains(builtin, "Role: `builder`") {
 		t.Fatalf("builtin role read failed: %s %s %v", builtin, diagnostic, err)
 	}
 	if !reflect.DeepEqual(before, statusTree(t, home)) {
@@ -118,7 +121,7 @@ func TestGetInstructionsSinglePaneReadOnlyAndIdentity(t *testing.T) {
 	if out, _, err := run("get-instructions", "--config", filepath.Join(dir, "missing.md")); err == nil || out != "" {
 		t.Fatal("missing explicit config accepted", out, err)
 	}
-	if err := os.WriteFile(config, []byte("not valid postman configuration"), 0o600); err != nil {
+	if err := os.WriteFile(config, []byte("not valid panepals configuration"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if out, _, err := run("get-instructions", "--config", config); err == nil || out != "" {
@@ -134,7 +137,7 @@ func TestGetInstructionsRefusesInvalidOrForeignPaneIdentity(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux unavailable")
 	}
-	dir, err := os.MkdirTemp("/tmp", "postman-own-role-")
+	dir, err := os.MkdirTemp("/tmp", "panepals-own-role-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +150,7 @@ func TestGetInstructionsRefusesInvalidOrForeignPaneIdentity(t *testing.T) {
 	if err := os.MkdirAll(home, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	config := filepath.Join(dir, "postman.md")
+	config := filepath.Join(dir, "panepals.md")
 	content := "## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `worker`\n### `role`\nWorker.\n### Contract\nOWN_SCOPE\n## `peer`\n### `role`\nPeer summary.\n### Contract\nPEER_SECRET\n"
 	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
@@ -189,7 +192,7 @@ func TestGetInstructionsRefusesInvalidOrForeignPaneIdentity(t *testing.T) {
 		defer cancel()
 		cmd := exec.CommandContext(ctx, self, "-test.run=^TestIssue937PublicCLIChild$")
 		cmd.Dir = home
-		env := append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_STATE_HOME="+state, "TMUX_A2A_POSTMAN_CONFIG=", "TMUX="+socket+",0,0", "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
+		env := append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "XDG_STATE_HOME="+state, "PANEPALS_CONFIG=", "TMUX="+socket+",0,0", "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
 		if paneEnv != "-unset-" {
 			env = append(env, "TMUX_PANE="+paneEnv)
 		}

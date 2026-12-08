@@ -11,18 +11,24 @@ import (
 	"strings"
 	"testing"
 	"time"
+	// Embed zone data in the test binary. Process tests re-run this binary as the
+	// CLI child with TZ=Asia/Tokyo, so they must not depend on host zoneinfo.
+	_ "time/tzdata"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/messageid"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/messageid"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 type publicApprovalFixture struct {
 	t                                                   *testing.T
 	socket, home, stateHome, config, worker, peer, self string
+	timeZone                                            string
 }
 type protocolOutput struct {
 	Workspace           string                    `json:"workspace"`
 	AsOf                string                    `json:"as_of"`
+	DisplayAsOf         string                    `json:"display_as_of"`
+	DisplayCreatedAt    string                    `json:"display_created_at"`
 	Success             bool                      `json:"success"`
 	MarkdownPath        *string                   `json:"markdown_absolute_path"`
 	Instruction         string                    `json:"instruction"`
@@ -64,7 +70,7 @@ func newPublicApprovalFixtureAtHome(t *testing.T, startAtHome bool) *publicAppro
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	f := &publicApprovalFixture{t: t, socket: filepath.Join(dir, "s"), home: filepath.Join(dir, "home"), stateHome: filepath.Join(dir, "state"), config: filepath.Join(dir, "postman.md")}
+	f := &publicApprovalFixture{t: t, socket: filepath.Join(dir, "s"), home: filepath.Join(dir, "home"), stateHome: filepath.Join(dir, "state"), config: filepath.Join(dir, "panepals.md")}
 	work := filepath.Join(f.home, "work")
 	if err := os.MkdirAll(work, 0o700); err != nil {
 		t.Fatal(err)
@@ -125,6 +131,9 @@ func (f *publicApprovalFixture) child(ctx context.Context, pane string, args ...
 	}
 	cmd := exec.CommandContext(ctx, f.self, "-test.run=^TestIssue937PublicCLIChild$")
 	cmd.Env = append(os.Environ(), "HOME="+f.home, "ZDOTDIR="+f.home, "XDG_CONFIG_HOME="+filepath.Join(f.home, ".config"), "XDG_STATE_HOME="+f.stateHome, "TMUX="+f.socket+",0,0", "TMUX_PANE="+pane, "POSTMAN_TEST_PUBLIC_ARGS="+string(raw))
+	if f.timeZone != "" {
+		cmd.Env = append(cmd.Env, "TZ="+f.timeZone)
+	}
 	cmd.Dir = filepath.Join(f.home, "work")
 	return cmd
 }

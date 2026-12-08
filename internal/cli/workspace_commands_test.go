@@ -8,9 +8,9 @@ import (
 func TestWorkspaceDefaultTopologyPathIsStableAcrossCWD(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "")
+	t.Setenv("PANEPALS_CONFIG", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
-	want := filepath.Join(home, ".config", "tmux-a2a-postman", "postman.md")
+	want := filepath.Join(home, ".config", "panepals", "panepals.md")
 	for _, command := range []string{"send-heredoc", "pop", "get-instructions", "get-status", "get-status-oneline", "execute-heredoc", "approve-execution", "decline-execution"} {
 		first, err := newWorkspaceFlags(command).parse(nil)
 		if err != nil || first != want {
@@ -26,9 +26,9 @@ func TestWorkspaceDefaultTopologyPathIsStableAcrossCWD(t *testing.T) {
 
 func TestWorkspaceTopologyPathXDGAndExplicitOverride(t *testing.T) {
 	xdg := t.TempDir()
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "")
+	t.Setenv("PANEPALS_CONFIG", "")
 	t.Setenv("XDG_CONFIG_HOME", xdg)
-	want := filepath.Join(xdg, "tmux-a2a-postman", "postman.md")
+	want := filepath.Join(xdg, "panepals", "panepals.md")
 	if got, err := newWorkspaceFlags("pop").parse(nil); err != nil || got != want {
 		t.Fatalf("XDG default path: %q %v", got, err)
 	}
@@ -65,17 +65,17 @@ func TestRemovedDaemonCommandsAreUnknown(t *testing.T) {
 
 func TestStatusOnelineDispatchUsesCommonConfigAndOwnHandler(t *testing.T) {
 	var got []string
-	result := Dispatch("get-status-oneline", nil, Config{ConfigPath: "/private/postman.md"}, Handlers{
+	result := Dispatch("get-status-oneline", nil, Config{ConfigPath: "/private/panepals.md"}, Handlers{
 		GetStatusOneline: func(args []string) error { got = args; return nil },
 	})
-	if result.Err != nil || result.ShowUsage || len(got) != 2 || got[0] != "--config" || got[1] != "/private/postman.md" {
+	if result.Err != nil || result.ShowUsage || len(got) != 2 || got[0] != "--config" || got[1] != "/private/panepals.md" {
 		t.Fatal(result, got)
 	}
 }
 
 func TestInheritedLaunchConfigurationKeepsExplicitOverridePrecedence(t *testing.T) {
 	inherited := filepath.Join(t.TempDir(), "selected.md")
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", inherited)
+	t.Setenv("PANEPALS_CONFIG", inherited)
 	if got, err := newWorkspaceFlags("pop").parse(nil); err != nil || got != inherited {
 		t.Fatal(got, err)
 	}
@@ -83,7 +83,7 @@ func TestInheritedLaunchConfigurationKeepsExplicitOverridePrecedence(t *testing.
 	if got, err := newWorkspaceFlags("pop").parse([]string{"--config", explicit}); err != nil || got != explicit {
 		t.Fatal(got, err)
 	}
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "relative.md")
+	t.Setenv("PANEPALS_CONFIG", "relative.md")
 	if _, err := newWorkspaceFlags("pop").parse(nil); err == nil {
 		t.Fatal("relative inherited config accepted")
 	}
@@ -93,7 +93,7 @@ func TestWorkspaceSourceFallbackAndExplicitErrors(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", "")
+	t.Setenv("PANEPALS_CONFIG", "")
 	implicit, err := newWorkspaceFlags("pop").source(nil)
 	if err != nil || !implicit.Builtin {
 		t.Fatal(implicit, err)
@@ -112,7 +112,7 @@ func TestWorkspaceSourceFallbackAndExplicitErrors(t *testing.T) {
 	if err != nil || explicit.Builtin {
 		t.Fatal("explicit missing path fell back", explicit, err)
 	}
-	t.Setenv("TMUX_A2A_POSTMAN_CONFIG", implicit.Path)
+	t.Setenv("PANEPALS_CONFIG", implicit.Path)
 	inherited, err := newWorkspaceFlags("pop").source(nil)
 	if err != nil || inherited.Builtin {
 		t.Fatal("inherited missing path fell back", inherited, err)

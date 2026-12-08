@@ -5,7 +5,7 @@
 > [file-first architecture](file-first-architecture.md) and
 > [notification](notification.md).
 
-This page defines how tmux-a2a-postman should respect the Agent2Agent (A2A)
+This page defines how panepals should respect the Agent2Agent (A2A)
 Protocol vocabulary and model while staying honest about what it implements.
 
 Respect means alignment, not compliance. Postman borrows A2A names and shape
@@ -16,13 +16,13 @@ operations, negotiate `A2A-Version`, or guarantee A2A wire interoperability.
 
 ## 1. Sources Consulted
 
-| Source                      | Version or date                   | URL                                                                               | Use in this page                                       |
-| --------------------------- | --------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| A2A specification           | Latest released version 1.0.0     | <https://a2a-protocol.org/latest/specification/>                                  | Core model, TaskState, Message, Part, AgentCard        |
-| A2A protobuf                | Tag `v1.0.0`, package `lf.a2a.v1` | <https://raw.githubusercontent.com/a2aproject/A2A/v1.0.0/specification/a2a.proto> | Normative field and enum names                         |
-| A2A Life of a Task          | Accessed 2026-05-06               | <https://a2a-protocol.org/latest/topics/life-of-a-task/>                          | Context/task/message relationships and follow-ups      |
-| A2A GitHub releases         | `v1.0.0`, 2026-03-12              | <https://github.com/a2aproject/A2A/releases>                                      | Current release and v1.0 migration notes               |
-| tmux-a2a-postman issue #396 | Open, accessed 2026-05-06         | <https://github.com/i9wa4/tmux-a2a-postman/issues/396>                            | `pop` JSON, frontmatter, and `markdown_path` direction |
+| Source              | Version or date                   | URL                                                                               | Use in this page                                       |
+| ------------------- | --------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| A2A specification   | Latest released version 1.0.0     | <https://a2a-protocol.org/latest/specification/>                                  | Core model, TaskState, Message, Part, AgentCard        |
+| A2A protobuf        | Tag `v1.0.0`, package `lf.a2a.v1` | <https://raw.githubusercontent.com/a2aproject/A2A/v1.0.0/specification/a2a.proto> | Normative field and enum names                         |
+| A2A Life of a Task  | Accessed 2026-05-06               | <https://a2a-protocol.org/latest/topics/life-of-a-task/>                          | Context/task/message relationships and follow-ups      |
+| A2A GitHub releases | `v1.0.0`, 2026-03-12              | <https://github.com/a2aproject/A2A/releases>                                      | Current release and v1.0 migration notes               |
+| panepals issue #396 | Open, accessed 2026-05-06         | <https://github.com/i9wa4/tmux-panepals/issues/396>                               | `pop` JSON, frontmatter, and `markdown_path` direction |
 
 The A2A spec says the protocol has a layered model: a canonical data model,
 abstract operations, and concrete protocol bindings. It also identifies the
@@ -77,7 +77,7 @@ frontmatter and `context_id` in JSON, stores each message as a Markdown file,
 and projects reply-required obligations as input requests.
 
 ```text
-tmux-a2a-postman
+panepals
 
 contextId / context_id
   thread_id (optional workflow strand)
@@ -125,7 +125,7 @@ plus node status projection.
 | `Task.status.state`  | `visible_state`, `severity`, `nodes[*].flow`                        | Provide an alignment view, not direct replacement.                                                                                      |
 | `input-required`     | Recipient `input_required`; open `input_request_id`                 | Good conceptual match for required recipient input.                                                                                     |
 | `TaskStatus.message` | Reply-required message body and footer guidance                     | Use as analogy when explaining why a reply is needed.                                                                                   |
-| `AgentCard`          | `postman.md`, `postman.toml`, `nodes/*`, `skills/*/SKILL.md`        | Consider an AgentCard-like export later; not implemented now.                                                                           |
+| `AgentCard`          | `panepals.md`, `postman.toml`, `nodes/*`, `skills/*/SKILL.md`       | Consider an AgentCard-like export later; not implemented now.                                                                           |
 | `AgentSkill`         | Published postman skills and node role capabilities                 | Keep skill docs precise and installable.                                                                                                |
 | A2A protocol binding | None                                                                | Do not claim JSON-RPC, gRPC, or HTTP+JSON binding support.                                                                              |
 
@@ -275,15 +275,15 @@ local schema/version contract that is independent of the A2A reference.
 
 ## 9. Where to Store A2A Reference Metadata
 
-| Surface                       | Recommendation                                  | Why                                                                      |
-| ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Public docs                   | Required                                        | Explains what version the project is using for terminology.              |
-| mkmd task artifacts           | Useful for design work                          | Records research evidence and decisions without changing wire data.      |
-| Build metadata                | Optional                                        | Useful for `version` output, but does not make archives self-describing. |
-| `postman.toml` / `postman.md` | Plausible default source                        | Lets a session declare alignment policy once.                            |
-| Message frontmatter           | Recommended only if #396 accepts metadata noise | Makes each archived message self-describing and visible in pop JSON.     |
-| `get-status` JSON             | Optional additive field                         | Useful for operators, but status is runtime state, not archive truth.    |
-| CLI help text                 | Mention sparingly                               | Help should not become a protocol essay.                                 |
+| Surface                        | Recommendation                                  | Why                                                                      |
+| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Public docs                    | Required                                        | Explains what version the project is using for terminology.              |
+| mkmd task artifacts            | Useful for design work                          | Records research evidence and decisions without changing wire data.      |
+| Build metadata                 | Optional                                        | Useful for `version` output, but does not make archives self-describing. |
+| `postman.toml` / `panepals.md` | Plausible default source                        | Lets a session declare alignment policy once.                            |
+| Message frontmatter            | Recommended only if #396 accepts metadata noise | Makes each archived message self-describing and visible in pop JSON.     |
+| `get-status` JSON              | Optional additive field                         | Useful for operators, but status is runtime state, not archive truth.    |
+| CLI help text                  | Mention sparingly                               | Help should not become a protocol essay.                                 |
 
 If the reference is written into every message, use the minimal shape above and
 keep it non-normative. Do not write `a2a_compliant: true`.
@@ -337,7 +337,7 @@ Example future `pop` JSON shape:
   "to": "worker",
   "reply_policy": "required",
   "input_request_id": "ireq_example",
-  "markdown_path": "~/.local/state/tmux-a2a-postman/read/worker/20260506-120000-sfb93-example.md",
+  "markdown_path": "~/.local/state/panepals/read/worker/20260506-120000-sfb93-example.md",
   "markdown_absolute_path": "/absolute/path/to/read/worker/20260506-120000-sfb93-example.md",
   "params": {
     "contextId": "20260506-001721-c1d9",
@@ -388,7 +388,7 @@ spread across local files and installed skills:
 
 | A2A AgentCard field    | Postman source                                          |
 | ---------------------- | ------------------------------------------------------- |
-| `name` / `description` | Node role names and role text in `postman.md`           |
+| `name` / `description` | Node role names and role text in `panepals.md`          |
 | `supportedInterfaces`  | None today; possible future custom binding metadata     |
 | `version`              | Binary `version` output and release tag                 |
 | `documentationUrl`     | Repository docs and README                              |

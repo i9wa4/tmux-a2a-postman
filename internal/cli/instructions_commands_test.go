@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 func TestOwnInstructionsReuseRecipientPolicyWithoutMailFields(t *testing.T) {
@@ -13,8 +13,8 @@ func TestOwnInstructionsReuseRecipientPolicyWithoutMailFields(t *testing.T) {
 		"peer":   {Role: "Peer summary.", Instructions: "PEER_SECRET"},
 	}}
 	topology := config.WorkspaceTopology{Nodes: []string{"worker", "peer"}, Edges: map[string][]string{"worker": {"peer"}}}
-	text := renderOwnInstructions(policy, topology, config.Source{Path: "/tmp/postman.md"}, "session", "worker")
-	for _, want := range []string{"Configuration: `/tmp/postman.md`", "Session: `session`", "Role: `worker`", "COMMON", "WORKER_SECRET", "- `selected`: description", "- peer: Peer summary.", "configured routes, not verified live peers"} {
+	text := renderOwnInstructions(policy, topology, config.Source{Path: "/tmp/panepals.md"}, "session", "worker")
+	for _, want := range []string{"Configuration: `/tmp/panepals.md`", "Session: `session`", "Role: `worker`", "COMMON", "WORKER_SECRET", "- `selected`: description", "- peer: Peer summary.", "configured routes, not verified live peers"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q from own instructions:\n%s", want, text)
 		}

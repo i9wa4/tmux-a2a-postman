@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/cli"
+	"github.com/i9wa4/tmux-panepals/internal/cli"
 )
 
 type exitCoder interface {
@@ -23,7 +23,7 @@ func splitCommand(args []string) (string, []string, bool) {
 // Main runs the public CLI, including its process exit and stream contract.
 func Main() {
 	// Top-level flags
-	fs := flag.NewFlagSet("postman", flag.ContinueOnError)
+	fs := flag.NewFlagSet("panepals", flag.ContinueOnError)
 	showVersion := fs.Bool("version", false, "show version")
 	showHelp := fs.Bool("help", false, "show help")
 	configPath := fs.String("config", "", "path to config file (auto-detect from XDG_CONFIG_HOME if not specified)")
@@ -66,7 +66,7 @@ func Main() {
 		}
 	})
 	result := cli.Dispatch(command, args, cli.Config{ConfigPath: *configPath, ConfigProvided: configProvided}, cli.Handlers{
-		Resources:    cli.RunResources,
+		Resources: cli.RunResources, Migrate: cli.RunMigrate,
 		Skill:        cli.RunSkill,
 		LaunchAgents: cli.RunLaunchAgents, ChannelSync: cli.RunWorkspaceChannelSync, ChannelReport: cli.RunWorkspaceChannelReport,
 		Pop: cli.RunWorkspacePop, GetSessionStatus: cli.RunWorkspaceGetStatus, GetInstructions: cli.RunWorkspaceGetInstructions,
