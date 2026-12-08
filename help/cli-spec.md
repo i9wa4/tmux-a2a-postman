@@ -10,12 +10,12 @@ The optional external binding adds `channel-sync` (no command arguments) and
 `channel-report-heredoc --to <one-claimed-external-id> --state <done|blocked|pending>`
 (quoted heredoc stdin). Pending requires `--scope <action-context-SHA256>`;
 terminal states forbid scope. Both accept common `--config`/help and reject
-duplicate options. Their `panepals help external-filesystem-channel`
-defines provisioning, literal file input, exact decision filenames, bounded
-foreground activation, idempotency and catch-up. JSON returns success/as_of and
-reason on failure; sync includes accepted/published/pending/more, while report
-includes message_id/exchange_id and the local-publication boundary. Partial
-durable results survive errors. These commands require the configured top-level
+duplicate options. Their `panepals help external-filesystem-channel` defines
+provisioning, literal file input, exact decision filenames, bounded foreground
+activation, idempotency and catch-up. JSON returns success/as_of and reason on
+failure; sync includes accepted/published/pending/more, while report includes
+message_id/exchange_id and the local-publication boundary. Partial durable
+results survive errors. These commands require the configured top-level
 interface. Ordinary send/POP retain their required fields and stream contracts;
 applicable results gain only additive optional `instruction`. Status follows §3.
 
