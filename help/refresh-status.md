@@ -1,4 +1,4 @@
-# Usage: tmux-a2a-postman refresh-status [--config <path>]
+# Usage: panepals refresh-status [--config <path>]
 
 Collect one finite snapshot of the explicitly selected TMUX server, across all
 sessions/windows/panes. TMUX must contain socket,PID,index; PID 0 means unknown.

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // workspaceCommand is deliberately limited to the file-first commands.
@@ -72,7 +72,7 @@ type workspaceFlagSet struct {
 func newWorkspaceFlags(name string) workspaceFlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	path := fs.String("config", "", "absolute path to postman.md")
+	path := fs.String("config", "", "absolute path to panepals.md")
 	return workspaceFlagSet{fs: fs, path: path}
 }
 
@@ -94,23 +94,33 @@ func (f workspaceFlagSet) parse(args []string) (string, error) {
 		return "", errors.New("--config requires an absolute file path")
 	}
 	if *path == "" {
-		*path = os.Getenv("TMUX_A2A_POSTMAN_CONFIG")
+		*path = os.Getenv("PANEPALS_CONFIG")
 	}
 	if *path == "" {
 		base := os.Getenv("XDG_CONFIG_HOME")
 		if base == "" {
 			home, err := os.UserHomeDir()
 			if err != nil || !filepath.IsAbs(home) {
-				return "", errors.New("cannot resolve absolute HOME for default postman.md")
+				return "", errors.New("cannot resolve absolute HOME for default panepals.md")
 			}
 			base = filepath.Join(home, ".config")
 		} else if !filepath.IsAbs(base) {
 			return "", errors.New("XDG_CONFIG_HOME must be absolute")
 		}
-		*path = filepath.Join(base, "tmux-a2a-postman", "postman.md")
+		*path = filepath.Join(base, "panepals", "panepals.md")
+		legacy := filepath.Join(base, "tmux-a2a-postman", "postman.md")
+		if _, err := os.Lstat(legacy); err == nil {
+			if _, err := os.Lstat(*path); errors.Is(err, os.ErrNotExist) {
+				return "", fmt.Errorf("legacy config exists at %s; migrate it explicitly before using %s", legacy, *path)
+			} else if err != nil {
+				return "", err
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
 	}
 	if !filepath.IsAbs(*path) {
-		return "", errors.New("postman.md path must be absolute")
+		return "", errors.New("panepals.md path must be absolute")
 	}
 	return *path, nil
 }
@@ -120,7 +130,7 @@ func (f workspaceFlagSet) source(args []string) (config.Source, error) {
 	if err != nil {
 		return config.Source{}, err
 	}
-	explicit := os.Getenv("TMUX_A2A_POSTMAN_CONFIG") != ""
+	explicit := os.Getenv("PANEPALS_CONFIG") != ""
 	f.fs.Visit(func(option *flag.Flag) {
 		if option.Name == "config" {
 			explicit = true
@@ -150,10 +160,6 @@ func openWorkspaceCommand(ctx context.Context, source config.Source) (workspaceC
 	if err != nil {
 		return c, err
 	}
-	root, err := workspace.DefaultStateRoot(home, os.Getenv("XDG_STATE_HOME"))
-	if err != nil {
-		return c, err
-	}
 	server, contextErr := workspace.ParseServerContext(os.Getenv("TMUX"))
 	if contextErr != nil {
 		return c, errors.New("TMUX must contain an absolute native tmux socket")
@@ -177,6 +183,10 @@ func openWorkspaceCommand(ctx context.Context, source config.Source) (workspaceC
 	}
 	if !configured {
 		return c, errors.New("caller is not a configured topology node")
+	}
+	root, err := workspace.ActivateDefaultStateRoot(home, os.Getenv("XDG_STATE_HOME"))
+	if err != nil {
+		return c, err
 	}
 	return workspaceCommand{topologyPath: source.Path, source: source, topology: topology, runtime: rt, mail: workspace.Mail{Store: workspace.Store{StateRoot: root}}, caller: snapshot}, nil
 }

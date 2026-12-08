@@ -10,10 +10,10 @@ import (
 	"sort"
 	"strings"
 
-	configdata "github.com/i9wa4/tmux-a2a-postman/config"
-	"github.com/i9wa4/tmux-a2a-postman/docs"
-	helpdata "github.com/i9wa4/tmux-a2a-postman/help"
-	skilldata "github.com/i9wa4/tmux-a2a-postman/skills"
+	configdata "github.com/i9wa4/tmux-panepals/config"
+	"github.com/i9wa4/tmux-panepals/docs"
+	helpdata "github.com/i9wa4/tmux-panepals/help"
+	skilldata "github.com/i9wa4/tmux-panepals/skills"
 )
 
 var roots = []struct {
@@ -40,14 +40,14 @@ func Read(topic string, refs ...string) ([]byte, error) {
 			return nil, fmt.Errorf("invalid help reference %q", refs[0])
 		}
 		if topic == "config" && refs[0] == "default" {
-			return configdata.Content.ReadFile("postman.md")
+			return configdata.Content.ReadFile("panepals.md")
 		}
 		filename = topic + "/references/" + refs[0] + ".md"
 
 	}
 	data, err := helpdata.Content.ReadFile(filename)
 	if err != nil {
-		return nil, fmt.Errorf("unknown help topic or reference %q; use tmux-a2a-postman help for installed topics: %w", filename, err)
+		return nil, fmt.Errorf("unknown help topic or reference %q; use panepals help for installed topics: %w", filename, err)
 	}
 	return data, nil
 }

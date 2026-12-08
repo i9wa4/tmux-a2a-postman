@@ -1,0 +1,12 @@
+id: panepals-send-message-1
+name: positive 1
+inputs:
+  prompt: Send a PanePals message for first contact with builder, forwarding my supplied body unchanged.
+expected:
+  should_trigger: true
+graders:
+- type: trigger
+  name: positive
+  config:
+    skill_path: skills/panepals-send-message/SKILL.md
+    mode: positive

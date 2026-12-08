@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 // SendCrossWithReply publishes a declared interface message between two live
@@ -94,7 +94,7 @@ func (m Mail) sendCross(ctx context.Context, source, destination NamedRuntime, b
 				To: to.Caller.Role, ToSession: destination.Name(),
 				ReplyTo: replyTo, FillsInputRequestID: fills,
 				NeedsReply: needsReply, CreatedAt: identity.CreatedAt, Body: body,
-				GuidanceVersion: 2,
+				GuidanceVersion: 3,
 				Replies:         refs,
 			}
 			if needsReply {

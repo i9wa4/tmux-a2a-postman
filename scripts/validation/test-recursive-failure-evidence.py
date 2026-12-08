@@ -4,6 +4,7 @@
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,14 @@ with tempfile.TemporaryDirectory(prefix="pm-recursive-evidence-", dir="/tmp") as
         assert pathlib.Path(report["root"]) == root.resolve()
         assert report["error"].startswith("timed out:"), report["error"]
         assert report["error"] == logged[0]["error"]
+        # A timeout must say how long it ran against the case deadline, which
+        # milestones were reached and where each scope stood.
+        assert re.search(
+            r"elapsed \d+\.\d s of the 0 s case deadline", report["error"]
+        ), report["error"]
+        assert "last milestones: " in report["error"], report["error"]
+        assert "; scopes: " in report["error"], report["error"]
+        assert "pending " in report["error"] and "claims " in report["error"], report["error"]
         assert (root / "report.json").is_file()
         assert report["hop_events"][0]["message_id"].endswith("-control")
         assert report["hop_trace_errors"][0]["line"] == 2

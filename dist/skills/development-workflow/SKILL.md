@@ -7,4 +7,4 @@ description: |
   DO NOT USE FOR: Syntax questions or mechanical edits with an obvious check.
 ---
 
-Read and follow `tmux-a2a-postman skill development-workflow`.
+Read and follow `panepals skill development-workflow`.

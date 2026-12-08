@@ -8,7 +8,7 @@ notification. Historical process-local adapters, phony registries and daemon
 supervisors are absent and are not reconstructed. There is no new task database.
 
 The exact configured interface workspace/session handles external intake and
-reports; its orchestrator owns delegation, and descendants return through
+reports; its coordinator owns delegation, and descendants return through
 parents. Directory relatives do not inherit the channel. #901 is
 closed and is not a prerequisite. The adapter shares ordinary notification's
 limitation around simultaneous direct human typing: it does not preserve drafts
@@ -19,17 +19,17 @@ runtime sandboxing remain separate.
 
 ## 2. Provision one persistent binding
 
-Add these scalar fields to the intended `postman.md` frontmatter alongside the
+Add these scalar fields to the intended `panepals.md` frontmatter alongside the
 existing topology and common/role instructions:
 
 ```yaml
 interface_node: messenger
-external_mailbox_root: /home/alice/.local/state/postman-external/project-a
+external_mailbox_root: /home/alice/.local/state/panepals-external/project-a
 external_workspace: ~/work/project-a
 external_session: project-a
 ```
 
-The workspace is Postman's exact canonical HOME-relative native agent-pane
+The workspace is PanePals's exact canonical HOME-relative native agent-pane
 directory, independent of the CLI subprocess cwd or old session creation root.
 The named native session and interface role must match fresh evidence. A child
 team can own its own explicitly provisioned binding; its parent and other
@@ -38,7 +38,7 @@ sessions sharing the configuration cannot access that binding.
 Provision the parent directory. The first scan creates only the final root,
 `inbox/`, `outbox/`, `read/`, `binding.json` and `.lock`. Use owned mode 0700
 directories and owned regular single-link mode 0600 files. The absolute root
-must be canonical without symlink components and separate from internal Postman
+must be canonical without symlink components and separate from internal PanePals
 workspace storage. Distinct root/workspace/session/node tuples require separate
 roots; reusing a provisioned root for another tuple is rejected. Agent/tmux
 restart preserves the same binding and files. Nothing is automatically pruned or
@@ -64,14 +64,14 @@ actual native context:
 
 ```sh
 env TMUX='/absolute/canonical/tmux.sock,0,0' TMUX_PANE='%7' \
-  tmux-a2a-postman channel-sync --config /absolute/postman.md
+  panepals channel-sync --config /absolute/panepals.md
 ```
 
-The invoking integration supplies the intended socket/pane. Postman verifies
+The invoking integration supplies the intended socket/pane. PanePals verifies
 their current native role, session, incarnation and canonical workspace; these
 environment strings alone are not identity evidence. Run an initial scan on
 startup/reconnect and recovery scans after missed events/interrupted calls. An
-optional external watcher can invoke the command; Postman requires no resident
+optional external watcher can invoke the command; PanePals requires no resident
 watcher or daemon. Without a caller, there is no autonomous intake. Check
 failures and retry unchanged identities after fixing their cause. Do not add
 empty POP or status polling to conceal a missing producer trigger.
@@ -115,10 +115,10 @@ On genuine notification, POP normally and read the entire returned Markdown
 through EOF. Its external guidance identifies the report command:
 
 Choose a fresh quoted delimiter absent as a complete report-body line; see
-`tmux-a2a-postman help send-heredoc` for the same shell boundary.
+`panepals help send-heredoc` for the same shell boundary.
 
 ```sh
-tmux-a2a-postman channel-report-heredoc --to m-<claimed-id> --state done <<'POSTMAN_BODY_7f4c39b2'
+panepals channel-report-heredoc --to m-<claimed-id> --state done <<'POSTMAN_BODY_7f4c39b2'
 Describe the subject, actual result, evidence and remaining limitations.
 POSTMAN_BODY_7f4c39b2
 ```

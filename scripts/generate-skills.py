@@ -20,7 +20,7 @@ def generate(root, check=False):
             raise ValueError(f"{source}: name must match the directory")
         name = source.parent.name
         target = root / "dist" / "skills" / name / "SKILL.md"
-        expected[target] = f"---\n{header}\n---\n\nRead and follow `tmux-a2a-postman skill {name}`.\n"
+        expected[target] = f"---\n{header}\n---\n\nRead and follow `panepals skill {name}`.\n"
     if not expected:
         raise ValueError("no skills/*/SKILL.md sources found")
     # Only entries belong in the distribution tree. Never silently ship stale
