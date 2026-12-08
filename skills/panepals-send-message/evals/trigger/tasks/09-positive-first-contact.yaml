@@ -1,0 +1,12 @@
+id: panepals-send-message-9
+name: first contact with a configured role
+inputs:
+  prompt: Send my first PanePals message to the reviewer role with the body I supplied.
+expected:
+  should_trigger: true
+graders:
+- type: trigger
+  name: positive
+  config:
+    skill_path: skills/panepals-send-message/SKILL.md
+    mode: positive

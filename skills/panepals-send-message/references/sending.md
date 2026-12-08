@@ -1,5 +1,10 @@
 # send-heredoc — publish mail and attempt a bounded input notification — sending
 
+This reference owns the procedure for an ordinary send or reply. When
+replying, read the POP'd archive completely first. Use
+`panepals help send-heredoc` only when you need exact syntax or limits, then
+read the outcome after sending.
+
 ## 1. Send
 
 1. Resolve the sender and intended recipient against the current workspace,

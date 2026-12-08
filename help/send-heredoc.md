@@ -69,4 +69,6 @@ total post-commit work remains bounded to eight seconds. A separate bounded
 session snapshot never changes delivery success. Send does not wait for a reply.
 
 For the operating procedure, run `panepals skill panepals-send-message`
-and read the matching references.
+and read the matching references. This page is for exact syntax and limits;
+an ordinary send or reply needs it only when the Skill's sending reference
+leaves a detail open.
