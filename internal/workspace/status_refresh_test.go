@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 func configuredStatusFixture(t *testing.T, f tmuxFixture, m Mail) Tmux {
 	t.Helper()
 	rt := f.adapter()
-	path := filepath.Join(f.home, "postman.md")
+	path := filepath.Join(f.home, "panepals.md")
 	if err := os.WriteFile(path, []byte("## `edges`\n```mermaid\ngraph LR\nworker --- approver\n```\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

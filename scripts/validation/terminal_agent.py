@@ -71,7 +71,7 @@ def process():
                 raise RuntimeError("notification split, interleaved or corrupted: " + line)
             notices_seen = 0
             for notice in notices:
-                if notice.count("You've got mail. Run `tmux-a2a-postman pop` to claim your next unread message and print its archived file path.") != 1:
+                if notice.count("You've got mail. Run `panepals pop` to claim your next unread message and print its archived file path.") != 1:
                     raise RuntimeError("corrupted notification: " + notice)
                 notices_seen += 1
             for _ in range(notices_seen):
@@ -122,7 +122,7 @@ try:
                     case = os.environ["POSTMAN_SMOKE_CASE"]
                     absorb_first = case in ["newline-retry", "concurrent", "approval-burst"] and draft and draft_enters == 0
                     absorb_rapid = case == "concurrent" and draft and rapid
-                    if role in ["worker", "approver"] and (case == "absorbed-enter" or absorb_first or absorb_rapid):
+                    if role in ["builder", "approver"] and (case == "absorbed-enter" or absorb_first or absorb_rapid):
                         absorbed_enters += 1
                         draft_enters += 1
                         draft.append(10)

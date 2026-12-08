@@ -1,6 +1,6 @@
 # Directories — private mail and event-triggered observations
 
-${XDG_STATE_HOME:-$HOME/.local/state}/tmux-a2a-postman/
+${XDG_STATE_HOME:-$HOME/.local/state}/panepals/
 
 ```sh
 locks/<workspace>.lock
@@ -31,7 +31,7 @@ and truncated prefixes; an unexpected collision fails instead of merging data.
 Keys without `%2D` need no alias.
 
 This alias is an owned symlink to exactly the relative canonical basename.
-Postman verifies the link and real workspace; internal reads/writes continue
+PanePals verifies the link and real workspace; internal reads/writes continue
 using the real directory with the original no-follow ownership checks. It does
 not move or rewrite mail, receipts, transactions, decisions, observations or
 logs. Older compatible binaries use the same mailbox and lock. Missing aliases
@@ -51,7 +51,7 @@ Historical runtime/notice-locks and runtime/input-guards are ignored and left
 untouched. Current notifications use per-message attempts without a destination
 lock or persisted draft guard.
 
-An optional external_mailbox_root is separate from internal Postman state:
+An optional external_mailbox_root is separate from internal PanePals state:
 
 ```sh
 inbox/ outbox/ read/ binding.json .lock

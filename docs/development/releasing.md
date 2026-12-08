@@ -12,13 +12,13 @@ or `gh skill publish dist/skills --dry-run`.
 
 Before merging a release candidate PR, send the exact head and base SHAs,
 acceptance criteria, checks and open findings through the verified parent route
-for Guardian and independent Critic review. The roles and routing are defined in
-[config/postman.md](../../config/postman.md). Hold the merge if either review is
-missing or has an unresolved material finding. Their reports are evidence for
-the human decision; they are not GitHub approving reviews. The candidate also
-needs an eligible independent GitHub approval and the required `ci` check on the
-exact PR head before merge. Recheck both after a new push. A passing check or a
-review of an earlier head does not carry forward.
+for `review-lead` and independent `review-peer` review. The roles and routing
+are defined in [config/panepals.md](../../config/panepals.md). Hold the merge if
+either review is missing or has an unresolved material finding. Their reports
+are evidence for the human decision; they are not GitHub approving reviews. The
+candidate also needs an eligible independent GitHub approval and the required
+`ci` check on the exact PR head before merge. Recheck both after a new push. A
+passing check or a review of an earlier head does not carry forward.
 
 This repository's current `main` ruleset does **not** yet enforce that approval:
 its required approving review count is zero, code-owner review has no
@@ -33,7 +33,7 @@ an approved PR that can, without using a live release. The documentation PR
 does not change those settings or establish enforcement by itself.
 
 **Hold release publication until the remaining gates in
-[#1112](https://github.com/i9wa4/tmux-a2a-postman/issues/1112) are installed and
+[#1112](https://github.com/i9wa4/tmux-panepals/issues/1112) are installed and
 verified.** A future workflow must prove the tag target is the exact merged PR
 commit on `main` and that required `ci` succeeded for that same SHA. The current
 tag workflow lacks this check, and a new workflow cannot guard older tagged
@@ -41,6 +41,9 @@ commits that still contain the old publisher. Tag creation or publishing
 credentials need an effective separately approved control for those historical
 refs. Do not infer safety from branch currency, an earlier PR-head check, or a
 documentation change.
+
+Releases v0.14.0 and v0.14.1 were published before these gates existed. This
+hold applies to later releases.
 
 ### 1.2. Release steps
 
@@ -56,7 +59,7 @@ documentation change.
    ```
 
 3. **Held while the
-   [#1112](https://github.com/i9wa4/tmux-a2a-postman/issues/1112) hold is
+   [#1112](https://github.com/i9wa4/tmux-panepals/issues/1112) hold is
    active: do not run this step.** When the hold is lifted, from the reviewed
    release commit, create and push only its annotated tag (must match
    `v[0-9]*`). Confirm `HEAD` and the freshly fetched `FETCH_HEAD` both match
@@ -95,8 +98,8 @@ tag ruleset for `v*` with:
 
 - `Restrict updates`: enabled
 - `Restrict deletions`: enabled
-- `Restrict creations`: enabled while the
-  [#1112](https://github.com/i9wa4/tmux-a2a-postman/issues/1112) hold in section
+- `Restrict creations`: enable while the
+  [#1112](https://github.com/i9wa4/tmux-panepals/issues/1112) hold in section
   1.1 is active, so that only a separately approved control can create tags.
   After the hold is lifted, disabled unless tag creators are explicitly listed
   as bypass actors
@@ -104,7 +107,7 @@ tag ruleset for `v*` with:
 ## 4. Manual Release Trigger
 
 The release workflow can be run manually from the
-[Actions tab](https://github.com/i9wa4/tmux-a2a-postman/actions/workflows/release.yml).
+[Actions tab](https://github.com/i9wa4/tmux-panepals/actions/workflows/release.yml).
 The current manual run validates skills and invokes GoReleaser even when no
 tag ref is present; it does not publish skills. This path is **not** exempt from
 the release hold above and must not be used for publication while the gate is
@@ -115,7 +118,7 @@ using manual dispatch for a release.
 
 ## 5. Verify Release
 
-Check [Releases page](https://github.com/i9wa4/tmux-a2a-postman/releases) for
+Check [Releases page](https://github.com/i9wa4/tmux-panepals/releases) for
 completion. A successful release has:
 
 - skills validated by `nix run '.#skill-check'`
@@ -125,5 +128,5 @@ completion. A successful release has:
 After release, confirm install discovery works:
 
 ```bash
-gh skill preview i9wa4/tmux-a2a-postman postman-send-message@vX.Y.Z
+gh skill preview i9wa4/panepals panepals-send-message@vX.Y.Z
 ```

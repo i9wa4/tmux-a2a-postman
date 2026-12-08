@@ -41,7 +41,7 @@ func TestResourcesPublishCompleteAndSeparateConcurrentGenerations(t *testing.T) 
 		})
 	}
 	group.Wait()
-	entries, err := os.ReadDir(filepath.Join(cache, "tmux-a2a-postman", "resources"))
+	entries, err := os.ReadDir(filepath.Join(cache, "panepals", "resources"))
 	if err != nil || len(entries) != 2 {
 		t.Fatalf("publication leaked partial sets: %v, %v", entries, err)
 	}
@@ -115,7 +115,7 @@ func TestResourcesValidateBeforeMutationAndRefuseManagedRootSymlink(t *testing.T
 	if err := os.MkdirAll(cache, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(cache, "tmux-a2a-postman")); err != nil {
+	if err := os.Symlink(outside, filepath.Join(cache, "panepals")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := materialize(context.Background(), cache, identity, source, modes); err == nil {

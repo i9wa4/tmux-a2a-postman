@@ -114,6 +114,11 @@ func (m Mail) RefreshServerStatus(parent context.Context, server ServerContext, 
 	deadline, _ := ctx.Deadline()
 	workCtx, stopWork := context.WithDeadline(ctx, deadline.Add(-statusFinalVerificationReserve))
 	defer stopWork()
+	if verified, err := launchServer(ctx, server); err != nil {
+		return result, err
+	} else if verified == nil {
+		return result, ErrUnknown
+	}
 	dir, err := m.Store.statusDir(server, true)
 	if err != nil {
 		return result, err

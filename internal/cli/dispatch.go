@@ -79,7 +79,7 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		h.Help(args)
 		return Result{}
 	default:
-		return Result{Label: "postman", Err: fmt.Errorf("unknown command %q", command), ShowUsage: true}
+		return Result{Label: "panepals", Err: fmt.Errorf("unknown command %q", command), ShowUsage: true}
 	}
 	if isSubcommandHelpRequest(args) && hasCommandHelpTopic(command) {
 		h.Help([]string{command})
@@ -88,5 +88,5 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 	if workspaceCommand && (cfg.ConfigProvided || cfg.ConfigPath != "") {
 		args = append([]string{"--config", cfg.ConfigPath}, args...)
 	}
-	return Result{Label: "postman " + command, Err: handler(args)}
+	return Result{Label: "panepals " + command, Err: handler(args)}
 }

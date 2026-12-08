@@ -1,6 +1,6 @@
-module github.com/i9wa4/tmux-a2a-postman
+module github.com/i9wa4/tmux-panepals
 
-go 1.26
+go 1.26.0
 
 require (
 	github.com/creack/pty v1.1.24

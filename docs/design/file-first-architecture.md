@@ -12,7 +12,7 @@ unchanged. A role present in another directory is neither a local binding nor
 verified absent, so it cannot silently remove a configured approval gate.
 Native identity and ownership are still required; cwd alone grants no identity.
 
-State lives below `${XDG_STATE_HOME:-$HOME/.local/state}/tmux-a2a-postman`:
+State lives below `${XDG_STATE_HOME:-$HOME/.local/state}/panepals`:
 
 ```text
 locks/<workspace>.lock
