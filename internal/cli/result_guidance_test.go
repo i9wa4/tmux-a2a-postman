@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func resultCount(n int) *int { return &n }
@@ -29,34 +29,34 @@ func TestResultGuidance(t *testing.T) {
 			workspace.NodeStatus{UnreadCount: one, InboundCount: one},
 			true, false, false,
 			[]string{"Own required responses remain"},
-			[]string{"tmux-a2a-postman pop"},
+			[]string{"panepals pop"},
 		},
 		{
 			"failed POP despite positive observation", "pop", "",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: one},
 			false, false, false,
 			[]string{"Own required responses remain"},
-			[]string{"tmux-a2a-postman pop"},
+			[]string{"panepals pop"},
 		},
 		{
 			"empty POP without obligations", "pop", "",
 			workspace.NodeStatus{UnreadCount: zero, InboundCount: zero, OutboundCount: one},
 			true, false, false,
 			nil,
-			[]string{"tmux-a2a-postman pop", "Own required responses remain", "Sent requests await responses"},
+			[]string{"panepals pop", "Own required responses remain", "Sent requests await responses"},
 		},
 		{
 			"send with own unread", "mail", "",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: zero, OutboundCount: one},
 			true, false, false,
-			[]string{"Run `tmux-a2a-postman pop`", "read its complete archive through EOF"},
+			[]string{"Run `panepals pop`", "read its complete archive through EOF"},
 			[]string{"Sent requests await responses"},
 		},
 		{
 			"exact reply leaves own unread", "mail", "",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: zero, OutboundCount: zero},
 			true, false, false,
-			[]string{"Run `tmux-a2a-postman pop`"},
+			[]string{"Run `panepals pop`"},
 			[]string{"Own required responses remain"},
 		},
 		{
@@ -64,14 +64,14 @@ func TestResultGuidance(t *testing.T) {
 			workspace.NodeStatus{UnreadCount: zero, InboundCount: one, OutboundCount: one},
 			true, false, false,
 			[]string{"Own required responses remain", "approve-execution or decline-execution for typed requests", "Keep long-running work pending"},
-			[]string{"Sent requests await responses", "Run `tmux-a2a-postman pop`"},
+			[]string{"Sent requests await responses", "Run `panepals pop`"},
 		},
 		{
 			"outbound only", "execute", "",
 			workspace.NodeStatus{UnreadCount: zero, InboundCount: zero, OutboundCount: one},
 			true, false, false,
 			[]string{"Sent requests await responses", "Wait for a genuine reply"},
-			[]string{"Run `tmux-a2a-postman pop`", "Own required responses remain"},
+			[]string{"Run `panepals pop`", "Own required responses remain"},
 		},
 		{
 			"zero obligations", "mail", "",
@@ -98,14 +98,14 @@ func TestResultGuidance(t *testing.T) {
 			"uncertain send still permits own mail", "mail", "",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: zero, OutboundCount: one},
 			false, false, false,
-			[]string{"Run `tmux-a2a-postman pop`"},
+			[]string{"Run `panepals pop`"},
 			[]string{"resend", "retry delivery"},
 		},
 		{
 			"external partial and pending", "channel-sync", "",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: one, OutboundCount: one},
 			false, false, true,
-			[]string{"Run `tmux-a2a-postman pop`", "External decisions are pending in channel.pending"},
+			[]string{"Run `panepals pop`", "External decisions are pending in channel.pending"},
 			[]string{"Sent requests await responses", "retry"},
 		},
 		{
@@ -146,14 +146,14 @@ func TestResultGuidanceExternalMore(t *testing.T) {
 			"bounded follow-up with zero own work",
 			workspace.NodeStatus{UnreadCount: zero, InboundCount: zero, OutboundCount: zero},
 			true,
-			[]string{"channel.more", "After handling accepted mail", "tmux-a2a-postman channel-sync"},
-			[]string{"tmux-a2a-postman pop", "Sent requests await responses"},
+			[]string{"channel.more", "After handling accepted mail", "panepals channel-sync"},
+			[]string{"panepals pop", "Sent requests await responses"},
 		},
 		{
 			"own unread before another scan",
 			workspace.NodeStatus{UnreadCount: one, InboundCount: one, OutboundCount: one},
 			true,
-			[]string{"tmux-a2a-postman pop", "channel.more", "tmux-a2a-postman channel-sync"},
+			[]string{"panepals pop", "channel.more", "panepals channel-sync"},
 			[]string{"Sent requests await responses"},
 		},
 		{
@@ -161,7 +161,7 @@ func TestResultGuidanceExternalMore(t *testing.T) {
 			workspace.NodeStatus{UnreadCount: zero, InboundCount: zero, OutboundCount: one},
 			false,
 			nil,
-			[]string{"tmux-a2a-postman channel-sync", "Sent requests await responses"},
+			[]string{"panepals channel-sync", "Sent requests await responses"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

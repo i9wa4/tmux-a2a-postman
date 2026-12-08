@@ -37,6 +37,12 @@ func newTmuxFixture(t *testing.T) tmuxFixture {
 	for key, value := range map[string]string{"HOME": f.home, "ZDOTDIR": f.home, "XDG_CONFIG_HOME": filepath.Join(f.home, "config"), "XDG_DATA_HOME": filepath.Join(f.home, "data"), "XDG_CACHE_HOME": filepath.Join(f.home, "cache"), "BASH_ENV": "", "ENV": "", "HISTFILE": filepath.Join(f.home, "history"), "INPUTRC": filepath.Join(f.home, "inputrc")} {
 		t.Setenv(key, value)
 	}
+	// The fixture home has no shell startup files. An interactive Zsh then stops
+	// at its new-user wizard (zsh-newuser-install) and waits for a key, so a
+	// launched pane command never runs. An empty startup file suppresses it.
+	if err := os.WriteFile(filepath.Join(f.home, ".zshenv"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	f.repo = filepath.Join(f.home, "repo")
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

@@ -27,6 +27,27 @@ func externalFixture(t *testing.T) (Mail, externalTestRuntime, ExternalBinding) 
 	return m, rt, b
 }
 
+func TestExternalFixtureCanonicalizesAliasedTempRoot(t *testing.T) {
+	tempRoot, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	realTemp := filepath.Join(tempRoot, "real")
+	aliasTemp := filepath.Join(tempRoot, "alias")
+	if err := os.Mkdir(realTemp, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(realTemp, aliasTemp); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", aliasTemp)
+	_, _, binding := externalFixture(t)
+	canonical, err := filepath.EvalSymlinks(binding.Root)
+	if err != nil || binding.Root != canonical {
+		t.Fatalf("fixture root retains temp alias: %q, %v", binding.Root, err)
+	}
+}
+
 func publishExternal(t *testing.T, b ExternalBinding, name, body string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(b.Root, "inbox", name), []byte(body), 0o600); err != nil {

@@ -25,7 +25,7 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 	sent, err := f.run(f.worker, "own request", "send-heredoc", "--config", f.config, "--to", "peer")
 	if err != nil || !sent.Success || sent.Self.UnreadCount == nil || *sent.Self.UnreadCount != 2 ||
 		sent.Self.InboundCount == nil || *sent.Self.InboundCount != 2 || sent.Self.OutboundCount == nil || *sent.Self.OutboundCount != 1 ||
-		!strings.Contains(sent.Instruction, "tmux-a2a-postman pop") || !strings.Contains(sent.Instruction, "Own required responses remain") ||
+		!strings.Contains(sent.Instruction, "panepals pop") || !strings.Contains(sent.Instruction, "Own required responses remain") ||
 		strings.Contains(sent.Instruction, "Sent requests await responses") {
 		t.Fatal("mixed post-send guidance", sent, err)
 	}
@@ -44,7 +44,7 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 		if remaining == 0 {
 			empty, err := f.run(f.worker, "", "pop", "--config", f.config)
 			if err != nil || !empty.Success || empty.MarkdownPath != nil || empty.Self.InboundCount == nil || *empty.Self.InboundCount != 1 ||
-				!strings.Contains(empty.Instruction, "Own required responses remain") || strings.Contains(empty.Instruction, "tmux-a2a-postman pop") {
+				!strings.Contains(empty.Instruction, "Own required responses remain") || strings.Contains(empty.Instruction, "panepals pop") {
 				t.Fatal("empty POP lost claimed reply obligation or suggested another POP", empty, err)
 			}
 		}
@@ -52,7 +52,7 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 		if err != nil || !replied.Success {
 			t.Fatal("exact response", replied, err)
 		}
-		if remaining > 0 && !strings.Contains(replied.Instruction, "tmux-a2a-postman pop") {
+		if remaining > 0 && !strings.Contains(replied.Instruction, "panepals pop") {
 			t.Fatal("reply did not surface remaining unread", replied)
 		}
 	}
@@ -77,7 +77,7 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 	var execution protocolOutput
 	if len(lines) == 0 || json.Unmarshal([]byte(lines[len(lines)-1]), &execution) != nil ||
 		!execution.Success || execution.Executed == nil || !*execution.Executed ||
-		!strings.Contains(execution.Instruction, "tmux-a2a-postman pop") ||
+		!strings.Contains(execution.Instruction, "panepals pop") ||
 		!strings.Contains(stderr.String(), "child-stderr") {
 		t.Fatal("execution final JSON or guidance", stderr.String(), execution)
 	}
@@ -91,7 +91,7 @@ func TestPostOperationGuidanceNativeMailAndExecution(t *testing.T) {
 	}
 	lines = strings.Split(strings.TrimSpace(stderr.String()), "\n")
 	if json.Unmarshal([]byte(lines[len(lines)-1]), &execution) != nil || execution.Success || execution.ExitCode == nil || *execution.ExitCode != 7 ||
-		!strings.Contains(execution.Instruction, "tmux-a2a-postman pop") {
+		!strings.Contains(execution.Instruction, "panepals pop") {
 		t.Fatal("failed execution result", stderr.String(), execution)
 	}
 }
@@ -115,13 +115,13 @@ func TestPostOperationGuidanceVerifiedExternalBinding(t *testing.T) {
 	}
 	synced, err := f.run(f.worker, "", "channel-sync", "--config", config)
 	if err != nil || !synced.Success || synced.Self.UnreadCount == nil || *synced.Self.UnreadCount != 1 ||
-		!strings.Contains(synced.Instruction, "tmux-a2a-postman pop") {
+		!strings.Contains(synced.Instruction, "panepals pop") {
 		t.Fatal("verified channel sync guidance", synced, err)
 	}
 	failedReport, err := f.run(f.worker, "no claimed external request", "channel-report-heredoc", "--config", config,
 		"--to", "m-00000000000000000000000000000000", "--state", "done")
 	if err == nil || failedReport.Success || failedReport.Self.UnreadCount == nil || *failedReport.Self.UnreadCount != 1 ||
-		!strings.Contains(failedReport.Instruction, "tmux-a2a-postman pop") {
+		!strings.Contains(failedReport.Instruction, "panepals pop") {
 		t.Fatal("verified failed report lost self/guidance", failedReport, err)
 	}
 	nativeClaim, err := f.run(f.worker, "", "pop", "--config", config)
@@ -328,7 +328,7 @@ func TestPostOperationGuidanceTypedDecisions(t *testing.T) {
 			}
 			decision, err := f.decide(request, approve)
 			if err != nil || !decision.Success || decision.Self.UnreadCount == nil || *decision.Self.UnreadCount != 1 ||
-				!strings.Contains(decision.Instruction, "tmux-a2a-postman pop") || strings.Contains(decision.Instruction, "Sent requests await responses") {
+				!strings.Contains(decision.Instruction, "panepals pop") || strings.Contains(decision.Instruction, "Sent requests await responses") {
 				t.Fatal("typed decision guidance", decision, err)
 			}
 			_ = cmd.Wait()

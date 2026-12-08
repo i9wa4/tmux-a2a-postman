@@ -7,7 +7,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func (c workspaceCommand) externalBinding(ctx context.Context) (workspace.NamedRuntime, workspace.ExternalBinding, error) {
@@ -27,10 +28,14 @@ func RunWorkspaceChannelSync(args []string) (retErr error) {
 	var c *workspaceCommand
 	verified := false
 	defer func() {
-		out := map[string]any{"success": retErr == nil, "as_of": time.Now().UTC().Format(time.RFC3339Nano), "channel": result}
+		now := time.Now()
+		out := map[string]any{"success": retErr == nil, "as_of": now.UTC().Format(time.RFC3339Nano), "display_as_of": displaytime.Format(now, time.Local), "channel": result}
 		if verified {
 			root, at, self := collectPostOperationSelf(c, nil)
 			out["workspace"], out["as_of"], out["self"] = root, at, self
+			if display, err := displaytime.FromRFC3339(at, time.Local); err == nil {
+				out["display_as_of"] = display
+			}
 			if instruction := resultGuidance(self, "channel-sync", retErr == nil, false, "", len(result.Pending) > 0, result.More); instruction != "" {
 				out["instruction"] = instruction
 			}
@@ -82,10 +87,15 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 	pendingReport := false
 	defer func() {
 		out["success"] = retErr == nil
-		out["as_of"] = time.Now().UTC().Format(time.RFC3339Nano)
+		now := time.Now()
+		out["as_of"] = now.UTC().Format(time.RFC3339Nano)
+		out["display_as_of"] = displaytime.Format(now, time.Local)
 		if verified {
 			root, at, self := collectPostOperationSelf(c, nil)
 			out["workspace"], out["as_of"], out["self"] = root, at, self
+			if display, err := displaytime.FromRFC3339(at, time.Local); err == nil {
+				out["display_as_of"] = display
+			}
 			existing := ""
 			if pendingReport {
 				existing = "This pending external report requests an exact external decision; retain its scope and follow the channel decision procedure. It does not grant execution approval."

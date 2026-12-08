@@ -12,7 +12,7 @@ in bounded memory before parsing/configuration. Only a successfully verified
 native configured caller can attach a private destination:
 
 ```text
-${XDG_STATE_HOME:-$HOME/.local/state}/tmux-a2a-postman/
+${XDG_STATE_HOME:-$HOME/.local/state}/panepals/
   <verified-workspace-key>/agents/<verified-node>/logs/
     YYYY-MM-DD/inv-<32-random-hex-digits>.jsonl
 ```
@@ -48,8 +48,11 @@ agent diagnostic destination.
 ## 2. JSONL envelope
 
 Every complete newline-terminated object contains `schema_version: 1`,
-`invocation_id`, zero-based increasing `seq`, UTC RFC3339Nano `time`, and
-`event`. Events are:
+`invocation_id`, zero-based increasing `seq`, UTC RFC3339Nano `time`,
+`display_time` for the same instant in the machine-local timezone with a
+numeric UTC offset, and `event`. The UTC `time` and log-directory date remain
+canonical; `display_time` is for people and must not be used for correlation or
+partitioning. Events are:
 
 | Event         | Additional fields                                                                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,7 +119,7 @@ write is intentionally outside the internal end boundary.
 Phase spans are inclusive. A containing mail/execution/notification phase
 can overlap its smaller spans; IDs correlate starts and ends. Do not sum
 nested/overlapping durations. Approval waiting is decision latency; shell
-startup and child runtime are not Postman CPU time. Repeated approval/notice
+startup and child runtime are not PanePals CPU time. Repeated approval/notice
 observations and lock attempts accumulate metrics rather than emit a line for
 every iteration. A long approval wait or child run flushes its phase start
 before waiting so a killed process leaves useful partial evidence.
@@ -163,7 +166,7 @@ continued execution, or permission to retry an effect.
 Select only your own authorized logs, for example:
 
 ```sh
-python3 "$postman_resources/help/invocation-diagnostics/scripts/analyze-invocations.py" /absolute/own/agent/logs \
+python3 "$panepals_resources/help/invocation-diagnostics/scripts/analyze-invocations.py" /absolute/own/agent/logs \
   --date 2026-11-02 --node builder --command pop --build COMMIT \
   --config sha256:FINGERPRINT --min-summary-files 100
 ```
@@ -201,9 +204,9 @@ it does not benchmark agent comprehension or notification acceptance in an AI
 TUI. Teardown touches only its owned fixture.
 
 Measured comparison and the regression budget are recorded in
-[the validation report](https://github.com/i9wa4/tmux-a2a-postman/blob/main/docs/validation/964-invocation-timing.md).
+[the validation report](https://github.com/i9wa4/tmux-panepals/blob/main/docs/validation/964-invocation-timing.md).
 
-The read-only analyzer is bundled: set `postman_resources` to the absolute
-output of `tmux-a2a-postman resources`; Python 3 is an explicit prerequisite.
+The read-only analyzer is bundled: set `panepals_resources` to the absolute
+output of `panepals resources`; Python 3 is an explicit prerequisite.
 The optional development benchmark above requires the matching source checkout
 and its fixture dependencies; it is not part of the installed CLI workflow.

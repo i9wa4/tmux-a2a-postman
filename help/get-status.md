@@ -1,7 +1,7 @@
 # get-status — return the saved server snapshot verbatim
 
 ```sh
-tmux-a2a-postman get-status [--config <ignored-path>]
+panepals get-status [--config <ignored-path>]
 ```
 
 TMUX selects the explicit socket,PID,index; no agent caller is inferred and
@@ -29,5 +29,5 @@ refresh, persistent invocation log or pruning occurs. Missing/malformed or
 incompatible snapshots return status=unavailable plus reason, stderr and
 nonzero. A valid old snapshot stays old. Reading it does not verify live
 incarnation. Run refresh-status explicitly when collection is needed; do not
-poll empty POP. See `tmux-a2a-postman help cli-spec` and `help server-status`
+poll empty POP. See `panepals help cli-spec` and `help server-status`
 for the exact contract.

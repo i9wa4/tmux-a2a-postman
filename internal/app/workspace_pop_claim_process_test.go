@@ -8,8 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestWorkspacePopProcessReportsRemainingBatchAndContinuation(t *testing.T) {
@@ -36,7 +37,7 @@ func TestWorkspacePopProcessReportsRemainingBatchAndContinuation(t *testing.T) {
 			for _, fragment := range []string{
 				fmt.Sprintf("Remaining unread messages after this POP: %d", remaining),
 				"After fully reading and handling this archive",
-				"run `tmux-a2a-postman pop` again without waiting for another notification",
+				"run `panepals pop` again without waiting for another notification",
 				"stop on zero, unknown, or an empty POP",
 			} {
 				if !strings.Contains(got.Instruction, fragment) {
@@ -53,6 +54,9 @@ func TestWorkspacePopProcessReportsRemainingBatchAndContinuation(t *testing.T) {
 	empty, err := f.run(f.worker, "", "pop", "--config", f.config)
 	if err != nil || !empty.Success || empty.MarkdownPath != nil || empty.Instruction != "" || empty.Self.UnreadCount == nil || *empty.Self.UnreadCount != 0 {
 		t.Fatal("empty POP must end the batch", empty, err)
+	}
+	if empty.DisplayAsOf == "" || empty.DisplayCreatedAt != "" {
+		t.Fatal("empty POP needs an operation time but no invented message time", empty)
 	}
 }
 
@@ -173,6 +177,16 @@ func TestWorkspacePopProcessFirstClaimIsDurable(t *testing.T) {
 	if archived.ID != sent.ID || archived.Body != body || archived.CreatedAt != sent.CreatedAt {
 		t.Fatal(archived)
 	}
+	for _, pair := range [][2]string{{got.AsOf, got.DisplayAsOf}, {archived.CreatedAt, got.DisplayCreatedAt}} {
+		canonical, err := time.Parse(time.RFC3339Nano, pair[0])
+		if err != nil {
+			t.Fatal("invalid canonical timestamp", pair[0], err)
+		}
+		displayed, err := time.Parse(time.RFC3339Nano, pair[1])
+		if err != nil || !displayed.Equal(canonical) || !strings.ContainsAny(pair[1][len(pair[1])-6:], "+-") {
+			t.Fatal("display time must preserve the instant with a numeric offset", pair, err)
+		}
+	}
 	raw, err := os.ReadFile(strings.TrimSuffix(expected, ".md") + ".pop.json")
 	var receipt workspace.ClaimReceipt
 	if err != nil || json.Unmarshal(raw, &receipt) != nil || receipt.Version != 1 || receipt.ID != sent.ID || receipt.Role != "worker" || receipt.ClaimedAt == "" {
@@ -183,9 +197,34 @@ func TestWorkspacePopProcessFirstClaimIsDurable(t *testing.T) {
 	}
 	second, err := f.run(f.worker, "", "pop", "--config", f.config)
 	if err != nil || !second.Success || second.MarkdownPath != nil || second.Self.InboundCount == nil || *second.Self.InboundCount != 1 ||
-		!strings.Contains(second.Instruction, "Own required responses remain (self.inbound_count)") || strings.Contains(second.Instruction, "tmux-a2a-postman pop") ||
+		!strings.Contains(second.Instruction, "Own required responses remain (self.inbound_count)") || strings.Contains(second.Instruction, "panepals pop") ||
 		second.Self.LastPopAt == nil || *second.Self.LastPopAt != receipt.ClaimedAt {
 		t.Fatal("empty POP changed receipt/time", second, err)
+	}
+}
+
+func TestWorkspacePopProcessDisplaysLocalOffsetFromNonUTCHost(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	f.timeZone = "Asia/Tokyo"
+	const body = "non-UTC display check"
+	if sent, err := f.run(f.peer, body, "send-heredoc", "--config", f.config, "--to", "worker"); err != nil || !sent.Success {
+		t.Fatal(sent, err)
+	}
+	sent := f.sent("peer", body)
+	got, err := f.run(f.worker, "", "pop", "--config", f.config)
+	if err != nil || !got.Success || got.MarkdownPath == nil {
+		t.Fatal(got, err)
+	}
+	archived := readProtocolArchive(t, *got.MarkdownPath)
+	if archived.ID != sent.ID || archived.CreatedAt != sent.CreatedAt || archived.Body != body {
+		t.Fatal("archive changed", archived)
+	}
+	for _, pair := range [][2]string{{got.AsOf, got.DisplayAsOf}, {archived.CreatedAt, got.DisplayCreatedAt}} {
+		canonical, canonicalErr := time.Parse(time.RFC3339Nano, pair[0])
+		displayed, displayErr := time.Parse(time.RFC3339Nano, pair[1])
+		if canonicalErr != nil || displayErr != nil || !strings.HasSuffix(pair[0], "Z") || !strings.HasSuffix(pair[1], "+09:00") || !displayed.Equal(canonical) {
+			t.Fatalf("POP local display differs from canonical instant: %q %q %v %v", pair[0], pair[1], canonicalErr, displayErr)
+		}
 	}
 }
 

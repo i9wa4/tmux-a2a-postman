@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // collectPostOperationSelf uses the existing bounded, role-bound summary. It

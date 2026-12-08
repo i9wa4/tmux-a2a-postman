@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // resultGuidance describes only actions supported by the operation result and
@@ -19,9 +19,9 @@ func resultGuidance(self workspace.NodeStatus, operation string, success, claime
 	suppressNextPop := operation == "pop" && (!success || !claimed)
 	if !suppressNextPop && self.UnreadCount != nil && *self.UnreadCount > 0 {
 		if operation == "pop" && claimed {
-			parts = append(parts, fmt.Sprintf("Remaining unread messages after this POP: %d (self.unread_count). After fully reading and handling this archive, run `tmux-a2a-postman pop` again without waiting for another notification. Continue only while the latest operation reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.", *self.UnreadCount))
+			parts = append(parts, fmt.Sprintf("Remaining unread messages after this POP: %d (self.unread_count). After fully reading and handling this archive, run `panepals pop` again without waiting for another notification. Continue only while the latest operation reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.", *self.UnreadCount))
 		} else {
-			parts = append(parts, "Own unread mail remains (self.unread_count). Run `tmux-a2a-postman pop` to claim the next message, read its complete archive through EOF, and follow that archive's response contract. Continue only while the latest result reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.")
+			parts = append(parts, "Own unread mail remains (self.unread_count). Run `panepals pop` to claim the next message, read its complete archive through EOF, and follow that archive's response contract. Continue only while the latest result reports a positive self.unread_count; stop on zero, unknown, or an empty POP. Do not poll an empty inbox.")
 		}
 	}
 	if self.InboundCount != nil && *self.InboundCount > 0 {
@@ -31,7 +31,7 @@ func resultGuidance(self workspace.NodeStatus, operation string, success, claime
 		parts = append(parts, "External decisions are pending in channel.pending. Follow the exact channel decision procedure and filenames; a pending report is not an ordinary reply or approval.")
 	}
 	if operation == "channel-sync" && success && externalMore {
-		parts = append(parts, "Channel has more work (channel.more). After handling accepted mail, run `tmux-a2a-postman channel-sync` once for the next bounded scan, then reassess its result. Do not poll an empty POP.")
+		parts = append(parts, "Channel has more work (channel.more). After handling accepted mail, run `panepals channel-sync` once for the next bounded scan, then reassess its result. Do not poll an empty POP.")
 	}
 	if !suppressNextPop && self.OutboundCount != nil && *self.OutboundCount > 0 &&
 		self.UnreadCount != nil && *self.UnreadCount == 0 &&

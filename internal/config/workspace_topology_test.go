@@ -12,7 +12,7 @@ import (
 
 func topologyFixture(t *testing.T, content string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "postman.md")
+	path := filepath.Join(t.TempDir(), "panepals.md")
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestWorkspaceTopologyReadsReviewerWithoutCatalogSideEffects(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	// Configuration symlinks are distinct from the strict runtime-record rules.
-	alias := filepath.Join(t.TempDir(), "postman.md")
+	alias := filepath.Join(t.TempDir(), "panepals.md")
 	if err := os.Symlink(path, alias); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestWorkspaceTopologyReadsReviewerWithoutCatalogSideEffects(t *testing.T) {
 }
 
 func TestWorkspaceTopologyAcceptsExistingTemplateSections(t *testing.T) {
-	path, err := filepath.Abs(filepath.Join("testdata", "postman-with-templates.md"))
+	path, err := filepath.Abs(filepath.Join("testdata", "panepals-with-templates.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,8 +46,8 @@ func TestWorkspaceTopologyAcceptsExistingTemplateSections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"agent", "approver", "diplomat", "guardian", "messenger", "orchestrator", "reviewer", "worker", "worker-alt"}
-	if !slices.Equal(got.Nodes, want) || got.Reviewer != "approver" || got.InterfaceNode != "messenger" || !slices.Contains(got.Edges["orchestrator"], "worker") {
+	want := []string{"agent", "approver", "builder", "builder-alt", "coordinator", "diplomat", "messenger", "review-lead", "review-peer"}
+	if !slices.Equal(got.Nodes, want) || got.Reviewer != "approver" || got.InterfaceNode != "messenger" || !slices.Contains(got.Edges["coordinator"], "builder") {
 		t.Fatal("template sections changed routing or role discovery", got)
 	}
 }

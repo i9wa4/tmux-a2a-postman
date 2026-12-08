@@ -2,9 +2,9 @@
 
 This design is **planned**, not an installed task CLI. The existing `tasks.md`
 record remains authoritative until #1135 implements and verifies a migration.
-This document owns task lifecycle, authority and file consistency. CLI Help
-will own exact syntax when commands exist; `postman-records` owns agent recovery
-procedure, and `postman.md` owns team responsibilities. #1137 supplies only
+This document owns task lifecycle, authority and file consistency. CLI Help will
+own exact syntax when commands exist; `panepals-records` owns agent recovery
+procedure, and `panepals.md` owns team responsibilities. #1137 supplies only
 task-root foundation, while #1142 supplies first-use Skill reading.
 
 ## 1. Task facts and authority
@@ -42,7 +42,7 @@ parent acceptor. An assignee's body update, submission or caller-supplied
 grant fields cannot create or expand authority. Missing or ambiguous grants
 reject registration; coordinator role and a parent link alone are
 insufficient. Top-level registration is unsupported in the initial CLI:
-`postman.md` role prose is not a durable, verifiable human grant. Enabling it
+`panepals.md` role prose is not a durable, verifiable human grant. Enabling it
 requires a trusted human-decision path to record a durable receipt, never
 caller-supplied, bound to the exact workspace, new task ID, full authored-body
 digest, registrar, assignee and acceptor. Under the lock, the CLI must verify

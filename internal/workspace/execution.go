@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 // ApprovalResolver must distinguish positively verified absence ("", nil)

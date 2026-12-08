@@ -12,14 +12,17 @@ import (
 
 func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "absent", "postman.md")
+	path := filepath.Join(t.TempDir(), "absent", "panepals.md")
 	source := Source{Path: path, Builtin: true}
 	topology, err := source.Load(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(topology.Nodes) != 8 || topology.Reviewer != "approver" || topology.InterfaceNode != "orchestrator" {
+	if len(topology.Nodes) != 8 || topology.Reviewer != "approver" || topology.InterfaceNode != "coordinator" {
 		t.Fatal(topology)
+	}
+	if !slices.Contains(topology.Edges["review-peer"], "approver") || slices.Contains(topology.Edges["agent"], "approver") {
+		t.Fatal("unexpected builtin approval routes", topology.Edges)
 	}
 	policy, err := topology.RecipientPolicy(ctx, path)
 	if err != nil {
@@ -40,12 +43,12 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 		!strings.Contains(policy.Common, "Run other shell\ncommands through `execute-heredoc`") ||
 		!strings.Contains(policy.Common, "omitting arguments, heredoc body, secrets\nand private paths") ||
 		strings.Contains(policy.Common, "Run shell commands through `execute-heredoc`") ||
-		!strings.Contains(policy.Nodes["orchestrator"].Instructions, "Own completion of this session") ||
+		!strings.Contains(policy.Nodes["coordinator"].Instructions, "Own completion of this session") ||
 		!strings.Contains(policy.Nodes["messenger"].Instructions, "Relay requests and follow-ups") ||
 		!strings.Contains(policy.Nodes["approver"].Instructions, "Apply human authorization supplied with the request") {
 		t.Fatal("builtin direct interface or optional messenger guidance missing")
 	}
-	for _, text := range []string{"postman-records", "subagent-review", "development-workflow", "git-github-operations", "stay-lazy", "postman-send-message"} {
+	for _, text := range []string{"panepals-records", "subagent-review", "development-workflow", "git-github-operations", "stay-lazy", "panepals-send-message"} {
 		if !strings.Contains(policy.Catalog, text) {
 			t.Fatal("unreachable builtin procedure", text)
 		}
@@ -57,7 +60,7 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 	if len(presets) != 3 {
 		t.Fatal("unexpected builtin preset set", presets)
 	}
-	reviewPreset := presets["preset-p"]
+	reviewPreset := presets["env-a"]
 	if len(reviewPreset.Columns) != 2 || len(reviewPreset.Columns[1].Panes) != 3 {
 		t.Fatal("unexpected builtin review preset", reviewPreset)
 	}
@@ -74,13 +77,13 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 		t.Fatal("builtin dev differs from original two-pane layout", dev)
 	}
 	for name, want := range map[string][][]string{
-		"preset-p": {
-			{"messenger|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "orchestrator|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", "worker|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium", "worker-alt|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium"},
-			{"approver|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "guardian|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", reviewRole + "|codex --yolo --no-alt-screen --no-daemon --model gpt-5.6-sol --config model_reasoning_effort=high"},
+		"env-a": {
+			{"messenger|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "coordinator|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", "builder|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium", "builder-alt|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium"},
+			{"approver|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "review-lead|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", "review-peer|codex --yolo --no-alt-screen --no-daemon --model gpt-5.6-sol --config model_reasoning_effort=high"},
 		},
-		"preset-w": {
-			{"messenger|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "orchestrator|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium", "worker|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "worker-alt|claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium"},
-			{"approver|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "guardian|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", reviewRole + "|claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model \"opus[1m]\" --effort medium"},
+		"env-b": {
+			{"messenger|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "coordinator|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=medium", "builder|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "builder-alt|claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet --effort medium"},
+			{"approver|codex --yolo --no-alt-screen --no-daemon --model gpt-6-luna --config model_reasoning_effort=high", "review-lead|codex --yolo --no-alt-screen --no-daemon --model gpt-6-sol --config model_reasoning_effort=high", "review-peer|claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model \"opus[1m]\" --effort medium"},
 		},
 	} {
 		var got [][]string
@@ -134,7 +137,7 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 func TestBuiltinSourceRejectsExistingEntriesAndCancellation(t *testing.T) {
 	for _, kind := range []string{"directory", "invalid", "dangling", "unreadable"} {
 		t.Run(kind, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "postman.md")
+			path := filepath.Join(t.TempDir(), "panepals.md")
 			switch kind {
 			case "directory":
 				if err := os.Mkdir(path, 0o700); err != nil {
@@ -145,7 +148,7 @@ func TestBuiltinSourceRejectsExistingEntriesAndCancellation(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "unreadable":
-				if err := os.WriteFile(path, []byte("## `worker`\nCustom\n"), 0o000); err != nil {
+				if err := os.WriteFile(path, []byte("## `builder`\nCustom\n"), 0o000); err != nil {
 					t.Fatal(err)
 				}
 			case "dangling":

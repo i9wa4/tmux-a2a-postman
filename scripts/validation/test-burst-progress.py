@@ -33,7 +33,7 @@ class BurstProgressTests(unittest.TestCase):
     def test_inbox_and_other_agents_do_not_count_as_approver_progress(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory) / "state"
-            for tail in ["work/agents/approver/inbox/m-new.md", "work/agents/worker/read/m-old.pop.json"]:
+            for tail in ["work/agents/approver/inbox/m-new.md", "work/agents/builder/read/m-old.pop.json"]:
                 path = state / tail
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()

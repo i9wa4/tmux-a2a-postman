@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestDocumentedPracticalConfigRendersRecipientSpecificContext(t *testing.T) {
@@ -26,7 +26,7 @@ func TestDocumentedPracticalConfigRendersRecipientSpecificContext(t *testing.T) 
 	}
 	msg := workspace.Message{ID: "m-example", From: "manager", To: "builder", NeedsReply: true}
 	rendered := renderRecipientContext(policy, topology, path, "team", msg)
-	for _, want := range []string{generatedSection(policy.Common), generatedSection(policy.Nodes["builder"].Instructions), "`postman-records`", "You can talk to:", "Review exact execution requests", "--to m-example", "Allowed contacts: approver, manager", "through EOF"} {
+	for _, want := range []string{generatedSection(policy.Common), generatedSection(policy.Nodes["builder"].Instructions), "`panepals-records`", "You can talk to:", "Review exact execution requests", "--to m-example", "Allowed contacts: approver, manager", "through EOF"} {
 		if !strings.Contains(rendered, want) {
 			t.Fatalf("missing %q in %s", want, rendered)
 		}
@@ -39,7 +39,7 @@ func TestDocumentedPracticalConfigRendersRecipientSpecificContext(t *testing.T) 
 func TestShippedFootersDoNotTargetOrdinaryReplyIDs(t *testing.T) {
 	const id = "m-0123456789abcdef0123456789abcdef"
 	for _, fixture := range []struct{ name, from, to, footerText string }{
-		{"minimal.md", "worker", "orchestrator", "Reply using"},
+		{"minimal.md", "builder", "coordinator", "Reply using"},
 		{"practical.md", "builder", "manager", "For ordinary mail, reply using"},
 	} {
 		t.Run(fixture.name, func(t *testing.T) {
