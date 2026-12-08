@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 var ErrBusy = errors.New("workspace mutation is busy")
@@ -44,7 +44,8 @@ type runtimeRecord struct {
 	Bindings []Binding `json:"bindings"`
 }
 
-// DefaultStateRoot requires absolute HOME/XDG paths, without consulting cwd.
+// DefaultStateRoot returns the PanePals state root below absolute HOME/XDG
+// paths. It never consults cwd.
 func DefaultStateRoot(home, xdg string) (string, error) {
 	if !filepath.IsAbs(home) {
 		return "", errors.New("HOME must be absolute")
@@ -55,7 +56,7 @@ func DefaultStateRoot(home, xdg string) (string, error) {
 	if !filepath.IsAbs(xdg) {
 		return "", errors.New("XDG_STATE_HOME must be absolute")
 	}
-	return filepath.Join(xdg, "tmux-a2a-postman"), nil
+	return filepath.Join(xdg, "panepals"), nil
 }
 
 // WithVerified holds a nonblocking interprocess lock only through registration

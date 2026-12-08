@@ -1,6 +1,6 @@
 # Repository development instructions
 
-This file guides work on Postman itself. A user's runtime `postman.md` defines
+This file guides work on PanePals itself. A user's runtime `panepals.md` defines
 team routing and cooperation; it is not this repository's development guide.
 Follow the
 [system-wide design principles](docs/design/project-design-philosophy.md).

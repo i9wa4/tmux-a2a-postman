@@ -29,7 +29,7 @@ class GeneratedSkillTests(unittest.TestCase):
 
     def test_lossless_header_single_line_and_idempotence(self):
         GENERATE(self.root)
-        self.assertEqual(self.target.read_text(), HEADER + "\nRead and follow `tmux-a2a-postman skill postman-example`.\n")
+        self.assertEqual(self.target.read_text(), HEADER + "\nRead and follow `panepals skill postman-example`.\n")
         before = self.target.stat().st_mtime_ns
         GENERATE(self.root)
         GENERATE(self.root, check=True)
@@ -54,7 +54,7 @@ class GeneratedSkillTests(unittest.TestCase):
             GENERATE(self.root, check=True)
         GENERATE(self.root)
         self.assertIn("Updated work.", self.target.read_text())
-        self.assertTrue(self.target.read_text().endswith("Read and follow `tmux-a2a-postman skill postman-example`.\n"))
+        self.assertTrue(self.target.read_text().endswith("Read and follow `panepals skill postman-example`.\n"))
 
     def test_references_helpers_and_evaluations_are_never_distributed(self):
         for filename in ["references/guide.md", "scripts/helper.py", "evals/eval.yaml"]:

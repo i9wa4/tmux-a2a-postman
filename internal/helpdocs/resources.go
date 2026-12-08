@@ -117,7 +117,7 @@ func materialize(ctx context.Context, cache, identity string, source fs.FS, mode
 		return "", err
 	}
 	defer func() { _ = cacheRoot.Close() }()
-	app, err := privateSubdir(cacheRoot, "tmux-a2a-postman")
+	app, err := privateSubdir(cacheRoot, "panepals")
 	if err != nil {
 		return "", err
 	}
@@ -127,7 +127,7 @@ func materialize(ctx context.Context, cache, identity string, source fs.FS, mode
 		return "", err
 	}
 	defer func() { _ = base.Close() }()
-	destination := filepath.Join(cache, "tmux-a2a-postman", "resources", identity)
+	destination := filepath.Join(cache, "panepals", "resources", identity)
 	if _, err := base.Lstat(identity); err == nil {
 		if err := validateSet(base, identity, files); err != nil {
 			return "", fmt.Errorf("cached resource set is invalid; preserve it for diagnosis and remove it explicitly before retrying: %w", err)

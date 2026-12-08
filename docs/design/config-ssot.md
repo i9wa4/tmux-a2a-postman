@@ -2,8 +2,8 @@
 
 ## 1. Current configuration
 
-Configuration-reading commands read one bounded absolute `postman.md`. Default
-selection is `$XDG_CONFIG_HOME/tmux-a2a-postman/postman.md`, or the
+Configuration-reading commands read one bounded absolute `panepals.md`. Default
+selection is `$XDG_CONFIG_HOME/panepals/panepals.md`, or the
 corresponding `HOME/.config` path. `--config` is the explicit selector; relative
 or simultaneous selectors fail. Each configuration-reading child invocation
 rereads the selected file. The resident foreground `daemon` does not read it. No
@@ -18,7 +18,7 @@ Mermaid `---` edges define local peers; `command_approver_node` selects a
 reviewer and `interface_node` selects an interface role. Nearest live interface
 panes in containing canonical workspace directories define direct routes.
 Native tmux evidence must still verify both endpoints. See the canonical
-[format reference](../../help/postman-md.md).
+[format reference](../../help/panepals-md.md).
 
 ## 2. Agent runtime differences
 

@@ -9,10 +9,10 @@ Startup-only persona delivery does not replace per-message context.
 The reference is the shipped v0.9.5 behavior, especially:
 
 - [default draft and footer](https://github.com/i9wa4/tmux-a2a-postman/blob/v0.9.5/internal/config/postman.default.toml)
-- [common/role and recipient contacts](https://github.com/i9wa4/tmux-a2a-postman/blob/v0.9.5/internal/envelope/envelope.go)
-- [ordinary-send rendering and literal body boundary](https://github.com/i9wa4/tmux-a2a-postman/blob/v0.9.5/internal/cli/send_message.go)
-- [configured skill catalog](https://github.com/i9wa4/tmux-a2a-postman/blob/v0.9.5/internal/config/skill_catalog.go)
-- [catalog insertion into common_template](https://github.com/i9wa4/tmux-a2a-postman/blob/v0.9.5/internal/config/markdown.go)
+- [common/role and recipient contacts](https://github.com/i9wa4/tmux-panepals/blob/v0.9.5/internal/envelope/envelope.go)
+- [ordinary-send rendering and literal body boundary](https://github.com/i9wa4/tmux-panepals/blob/v0.9.5/internal/cli/send_message.go)
+- [configured skill catalog](https://github.com/i9wa4/tmux-panepals/blob/v0.9.5/internal/config/skill_catalog.go)
+- [catalog insertion into common_template](https://github.com/i9wa4/tmux-panepals/blob/v0.9.5/internal/config/markdown.go)
 
 | Historical content                                          | Current rendering contract                                                                                                                                                               |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,6 +25,19 @@ The reference is the shipped v0.9.5 behavior, especially:
 | Configured message_footer                                   | Preserve applicable configured guidance with safe current substitutions                                                                                                                  |
 | Sender Message and visible separator                        | Keep the sender-authored UTF-8 bytes exactly, including headings, fences, dollar signs, comments and trailing newlines                                                                   |
 | POP read-body instruction                                   | Put an explicit full-file instruction in POP JSON whenever it returns an archive path                                                                                                    |
+
+The visible `Timestamp` and a configured `{timestamp}` footer are local-time
+presentations of the mail's validated `created_at`, with a numeric UTC offset.
+They can accompany a UTC message ID such as
+`m-20261101T053000.000000000Z-Ab12Cd` without changing that ID or its archive
+path. During a repeated wall hour, `2026-11-01T01:30:00-04:00` and
+`2026-11-01T01:30:00-05:00` are distinct instants. The immutable metadata,
+reply target and path remain canonical; readers must not derive ordering or
+identity from the displayed local date.
+
+If the stored `created_at` is empty, the visible `Timestamp` reads
+`unavailable`. If it is present but not a valid RFC 3339 timestamp, it reads
+`invalid timestamp`. Malformed text is never shown as a local time.
 
 Old context IDs and removed flags are represented by current native workspace,
 session and exact reply references. A typed execution request presents the
@@ -41,8 +54,8 @@ bracketed placeholders; those placeholders are not summaries used in production.
 
 # Message
 
-From: orchestrator
-To: worker
+From: coordinator
+To: builder
 Session: project
 Message ID: m-20261101T120000.000000000Z-Ab12Cd
 Timestamp: 2026-11-01T21:00:00+09:00
@@ -59,10 +72,10 @@ Reply policy: required
 Read every applicable skill before starting work. Skill files live under
 the configured skill roots.
 
-- `postman-send-message`: [configured SKILL.md description]
-- `postman-records`: [configured SKILL.md description]
+- `panepals-send-message`: [configured SKILL.md description]
+- `panepals-records`: [configured SKILL.md description]
 
-### worker instructions
+### builder instructions
 
 [Complete configured recipient policy, preserving fenced code.]
 
@@ -70,7 +83,7 @@ the configured skill roots.
 
 You can talk to:
 
-- orchestrator: Task coordinator.
+- coordinator: Task coordinator.
 - approver: Command approval owner.
 
 Read this complete archived Markdown through EOF before handling it. You may
@@ -79,7 +92,7 @@ successful `pop`; use `execute-heredoc` for other shell commands.
 A reply is required. Reply to this actual message ID with quoted heredoc:
 
 ```sh
-tmux-a2a-postman send-heredoc --to m-20261101T120000.000000000Z-Ab12Cd <<'POSTMAN_BODY_7f4c39b2'
+panepals send-heredoc --to m-20261101T120000.000000000Z-Ab12Cd <<'POSTMAN_BODY_7f4c39b2'
 <your reply>
 POSTMAN_BODY_7f4c39b2
 ```
@@ -110,11 +123,11 @@ review traffic all retain their appropriate recipient context.
 
 An interface recipient's contacts include its verified immediate parent and
 every verified direct child. Cross-session mail fails before publication with a
-recovery reason if Postman cannot verify the complete recipient contact set.
+recovery reason if PanePals cannot verify the complete recipient contact set.
 Locally addressed interface mail can still be delivered to its separately
 verified local recipient when directory verification fails. Its context lists
 only configured local routes and explicitly says parent and child contacts are
-unavailable; it does not advertise unverified directory addresses. Postman
+unavailable; it does not advertise unverified directory addresses. PanePals
 rechecks the local sender and recipient bindings before this delivery. A pane
 with no current configuration registration is not a contact; a stale
 registration must be re-registered by a normal operation in that interface
@@ -137,7 +150,7 @@ start at H4, retaining nested subsections up to Markdown's H6 limit. Fenced code
 is preserved literally.
 
 The sender body is a separate, exact byte region. It may contain its own H1 or
-other Markdown; Postman does not rewrite it to impose a heading convention.
+other Markdown; PanePals does not rewrite it to impose a heading convention.
 The single-H1 guarantee applies to generated context, not arbitrary sender
 content. A formatter is not run over received archives or historical mail.
 Captured Markdown is stored verbatim with its existing byte count and digest,
@@ -150,14 +163,17 @@ A claimed path includes this additional JSON field:
 
 ```json
 {
-  "instruction": "Read the complete file by running `cat '/home/example/.local/state/tmux-a2a-postman/work/agents/worker/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
+  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
 }
 ```
 
-The existing workspace/as_of/success/path/self fields remain. An empty POP has
-a null path and no instruction. The notification does not choose which mail
-POP claims. The receiver reads the returned file fully,
-including the actual sender body and generated guidance, before acting.
+The existing workspace/as_of/success/path/self fields remain. POP also returns
+`display_as_of`; a claimed archive has `display_created_at` from its validated
+creation instant. Both display fields use local time with a numeric offset. An
+empty POP has a null path, no message display time and no instruction. The
+notification does not choose which mail POP claims. The receiver reads the
+returned file fully, including the actual sender body and generated guidance,
+before acting.
 
 ## 4. Persistence and validation
 

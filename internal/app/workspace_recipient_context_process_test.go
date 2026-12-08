@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -25,7 +26,7 @@ func TestWorkspaceMailRetainsRecipientPolicyCatalogContactsAndLiteralBody(t *tes
 		"## `peer`\n### `role`\nCommand reviewer and sender.\n### Contract\nPEER_POLICY\n" +
 		"## `worker`\n### `role`\nPrimary executor.\n### Contract\nWORKER_POLICY through final worker instruction.\n" +
 		"## `guardian`\n### `role`\nFinal review owner.\n### Contract\nGUARDIAN_POLICY\n" +
-		"## `message_footer`\nConfigured note for {message_id}. Contacts: {can_talk_to}.\n"
+		"## `message_footer`\nConfigured note for {message_id}. Contacts: {can_talk_to}. Continue with {reply_command} {reply_arguments}.\n"
 	if err := os.WriteFile(f.config, []byte(configuration), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +51,7 @@ func TestWorkspaceMailRetainsRecipientPolicyCatalogContactsAndLiteralBody(t *tes
 		"\n### Common contract\n", "\n### worker instructions\n", "\n### Available Skills\n", "- `alpha`: First description line and its continuation.", "- `zeta`:",
 		"You can talk to:\n\n- guardian: Final review owner.\n- peer: Command reviewer and sender.",
 		"send-heredoc --config '", " --to " + sent.ID, "Configured note for " + sent.ID,
-		"\n## Sender Message\n", "Read this complete archived Markdown through EOF", "You may run `cat` directly only for the exact archive path returned by your own successful `pop`",
+		"\n## Sender Message\n", "Read this complete archived Markdown through EOF", "Invoke `send-heredoc` directly for new mail and exact-ID replies", "You may run `cat` directly only for the exact archive path returned by your own successful `pop`",
 	} {
 		if !strings.Contains(context, wanted) {
 			t.Fatalf("generated recipient context lacks %q:\n%s", wanted, context)
@@ -72,7 +73,10 @@ func TestWorkspaceMailRetainsRecipientPolicyCatalogContactsAndLiteralBody(t *tes
 	reply := f.sent("worker", replyBody)
 	if reply.NeedsReply || reply.Context == nil || len(reply.Replies) != 1 || reply.Replies[0].MessageID != sent.ID ||
 		!strings.Contains(reply.Context.Markdown, "PEER_POLICY") || strings.Contains(reply.Context.Markdown, "WORKER_POLICY") ||
-		!strings.Contains(reply.Context.Markdown, "No reply is required") {
+		!strings.Contains(reply.Context.Markdown, "No reply is required") ||
+		!strings.Contains(reply.Context.Markdown, "send-heredoc --config '") ||
+		!strings.Contains(reply.Context.Markdown, " --to <configured-role>") ||
+		regexp.MustCompile(`--to\s+`+regexp.QuoteMeta(reply.ID)+`\b`).MatchString(reply.Context.Markdown) {
 		t.Fatal("exact reply lost recipient policy or created a new obligation", reply)
 	}
 }

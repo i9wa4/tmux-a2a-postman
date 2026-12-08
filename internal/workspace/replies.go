@@ -15,15 +15,22 @@ func messageGuidance(msg Message) string {
 	case 1:
 		return messageGuidanceV1(msg)
 	case 2:
-		guidance := strings.ReplaceAll(messageGuidanceV1(msg), "postman reply guidance v1", "postman reply guidance v2")
-		if strings.Contains(guidance, "<<'POSTMAN_BODY'") {
-			guidance = strings.ReplaceAll(guidance, "POSTMAN_BODY", ReplyHeredocDelimiter(msg.ID))
-			guidance = strings.Replace(guidance, "```sh\n", replyHeredocCheck+"```sh\n", 1)
-		}
-		return guidance
+		return messageGuidanceV2(msg)
+	case 3:
+		guidance := strings.ReplaceAll(messageGuidanceV2(msg), "postman reply guidance v2", "postman reply guidance v3")
+		return strings.ReplaceAll(guidance, "tmux-a2a-postman ", "panepals ")
 	default:
 		return ""
 	}
+}
+
+func messageGuidanceV2(msg Message) string {
+	guidance := strings.ReplaceAll(messageGuidanceV1(msg), "postman reply guidance v1", "postman reply guidance v2")
+	if strings.Contains(guidance, "<<'POSTMAN_BODY'") {
+		guidance = strings.ReplaceAll(guidance, "POSTMAN_BODY", ReplyHeredocDelimiter(msg.ID))
+		guidance = strings.Replace(guidance, "```sh\n", replyHeredocCheck+"```sh\n", 1)
+	}
+	return guidance
 }
 
 const replyHeredocCheck = "Before constructing this command, check that no complete line of your actual body equals the quoted delimiter below. If one does, replace both delimiter lines with a fresh noncolliding value; otherwise following body lines could run in your shell.\n\n"
@@ -36,7 +43,13 @@ func ReplyHeredocDelimiter(id string) string { return "POSTMAN_BODY_" + id }
 // marker and collision rule as required replies and external reports.
 func OptionalReplyGuidance(msg Message) string {
 	marker := ReplyHeredocDelimiter(msg.ID)
-	return "\nIf a material response is needed, reply to this message ID; an exact reply creates no new reply obligation:\n\n" + replyHeredocCheck + "```sh\ntmux-a2a-postman send-heredoc --to " + msg.ID + " <<'" + marker + "'\n<your material response>\n" + marker + "\n```\n"
+	return "\nIf a material response is needed, reply to this message ID; an exact reply creates no new reply obligation:\n\n" + replyHeredocCheck + "```sh\npanepals send-heredoc --to " + msg.ID + " <<'" + marker + "'\n<your material response>\n" + marker + "\n```\n"
+}
+
+// IsOrdinaryReply distinguishes an answer from a fresh request and from
+// external or typed protocol messages with their own response procedures.
+func IsOrdinaryReply(msg Message) bool {
+	return !msg.NeedsReply && msg.Kind == "" && msg.External == nil && (len(msg.Replies) > 0 || msg.ReplyTo != "")
 }
 
 func messageGuidanceV1(msg Message) string {
@@ -80,6 +93,9 @@ func claimedReplySources(ws *os.Root, role string, ids []string) ([]Message, err
 		}
 		if _, err := time.Parse(time.RFC3339Nano, receipt.ClaimedAt); err != nil {
 			return nil, errors.New("invalid reply source receipt time")
+		}
+		if IsOrdinaryReply(msg) {
+			return nil, errors.New("cannot reply to an ordinary reply message ID; start a fresh request with send-heredoc --to <configured-role>")
 		}
 		if len(sources) > 0 {
 			first := sources[0]
@@ -143,7 +159,7 @@ func (m Mail) SendReply(ctx context.Context, rt Runtime, ids []string, body stri
 		if err != nil {
 			return err
 		}
-		msg = Message{ID: identity.ID, From: s.Caller.Role, To: first.From, Replies: replyReferences(sources), CreatedAt: identity.CreatedAt, Body: body, GuidanceVersion: 2}
+		msg = Message{ID: identity.ID, From: s.Caller.Role, To: first.From, Replies: replyReferences(sources), CreatedAt: identity.CreatedAt, Body: body, GuidanceVersion: 3}
 		staged, err := m.addLocalMessageContext(ctx, ws, s, &msg)
 		if err != nil {
 			return err

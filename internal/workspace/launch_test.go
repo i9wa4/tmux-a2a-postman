@@ -13,11 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 func nativeLaunchPlan(t *testing.T, f tmuxFixture, name string) LaunchPlan {
 	t.Helper()
+	if err := os.WriteFile(filepath.Join(f.home, ".zshrc"), []byte("# fixture shell\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	cwd := filepath.Join(f.home, name)
 	if err := os.Mkdir(cwd, 0o700); err != nil {
 		t.Fatal(err)
@@ -28,7 +31,7 @@ func nativeLaunchPlan(t *testing.T, f tmuxFixture, name string) LaunchPlan {
 		return string(raw)
 	}
 	source := "---\npresets:\n  dev:\n    columns:\n      - panes:\n          - role: first\n            command: " + command("first") + "\n      - panes:\n          - role: second\n            command: " + command("second") + "\n---\n## `edges`\n```mermaid\ngraph LR\nfirst --- second\n```\n"
-	path := filepath.Join(cwd, "postman.md")
+	path := filepath.Join(cwd, "panepals.md")
 	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}

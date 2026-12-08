@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 type launchProtocol struct {
@@ -62,7 +62,7 @@ func TestLaunchAgentsPreviewIsInertAndConfigurationFollowsRealConsoles(t *testin
 	commands := map[string]string{}
 	for _, role := range []string{"worker", "peer", "reviewer"} {
 		marker := filepath.Join(directory, role+".started")
-		commands[role] = fmt.Sprintf("printf '%%s\\n' \"$TMUX_A2A_POSTMAN_CONFIG\" > %s; pwd > %s; printf once\\n >> %s; exec sleep 120", launchShellWord(filepath.Join(directory, role+".config")), launchShellWord(filepath.Join(directory, role+".cwd")), launchShellWord(marker))
+		commands[role] = fmt.Sprintf("printf '%%s\\n' \"$PANEPALS_CONFIG\" > %s; pwd > %s; printf once\\n >> %s; exec sleep 120", launchShellWord(filepath.Join(directory, role+".config")), launchShellWord(filepath.Join(directory, role+".cwd")), launchShellWord(marker))
 	}
 	path := launchConfig(t, f, commands)
 	listed, err := launchCLI(t, f, "--config", path, "--list")
@@ -358,7 +358,7 @@ func TestBuiltinPresetsLaunchFromPaneCreatesOnlyItsOwnWindow(t *testing.T) {
 	}
 	f.tmux("set-option", "-g", "default-shell", filepath.Join(bin, "bash"))
 	f.tmux("set-environment", "-g", "PATH", bin+":"+os.Getenv("PATH"))
-	topology, err := (config.Source{Path: filepath.Join(f.home, ".config", "tmux-a2a-postman", "postman.md"), Builtin: true}).Load(context.Background())
+	topology, err := (config.Source{Path: filepath.Join(f.home, ".config", "panepals", "panepals.md"), Builtin: true}).Load(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -628,16 +628,25 @@ func TestLaunchedTerminalAgentsOwnFullReadRepliesAndExecutionApproval(t *testing
 		t.Skip("python3 unavailable")
 	}
 	f := newRebuiltCLIFixture(t)
+	// An empty fixture HOME makes interactive zsh stop at its first-run menu.
+	if err := os.WriteFile(filepath.Join(f.home, ".zshrc"), []byte("# test fixture\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	t.Logf("owned launched protocol fixture: %s", f.dir)
+	// An isolated HOME needs a startup file when the host default shell is zsh;
+	// otherwise zsh-newuser-install intercepts the launched fixture command.
+	if err := os.WriteFile(filepath.Join(f.home, ".zshrc"), []byte("# fixture shell\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	directory := filepath.Join(f.home, "launched")
 	evidence := filepath.Join(f.dir, "launch-evidence")
-	for _, path := range []string{directory, evidence, filepath.Join(f.home, ".config", "tmux-a2a-postman")} {
+	for _, path := range []string{directory, evidence, filepath.Join(f.home, ".config", "panepals")} {
 		if err := os.MkdirAll(path, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// Falling back to the ordinary default would reject all chosen roles.
-	if err := os.WriteFile(filepath.Join(f.home, ".config", "tmux-a2a-postman", "postman.md"), []byte("## `unrelated`\nWrong default policy.\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(f.home, ".config", "panepals", "panepals.md"), []byte("## `unrelated`\nWrong default policy.\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	marker := filepath.Join(directory, "executed-marker")
@@ -679,6 +688,10 @@ func TestLaunchedTerminalAgentsOwnFullReadRepliesAndExecutionApproval(t *testing
 					if raw, err := os.ReadFile(filepath.Join(evidence, role+".error.txt")); err == nil {
 						t.Logf("%s actor error: %s", role, raw)
 					}
+					ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+					out, err := f.tmuxFixture.Tmux(ctx, "capture-pane", "-p", "-t", panes[role], "-S", "-100")
+					cancel()
+					t.Logf("%s pane: %s (%v)", role, out, err)
 				}
 				t.Fatalf("%s timed out; launched panes may have exited; evidence=%s", label, evidence)
 			}

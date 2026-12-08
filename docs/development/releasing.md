@@ -9,6 +9,7 @@ branch publication plus validation commands such as `nix run '.#skill-check'`
 or `gh skill publish dist/skills --dry-run`.
 
 1. Commit all changes to main branch
+
 2. Run local pre-release checks:
 
    ```bash
@@ -30,6 +31,7 @@ or `gh skill publish dist/skills --dry-run`.
    ```
 
 4. GitHub Actions validates the skills with `nix run '.#skill-check'`
+
 5. GoReleaser creates the GitHub Release and uploads binary archives and
    checksums
 
@@ -60,13 +62,13 @@ tag ruleset for `v*` with:
 ## 4. Manual Release Trigger
 
 The release workflow can be run manually from the
-[Actions tab](https://github.com/i9wa4/tmux-a2a-postman/actions/workflows/release.yml).
+[Actions tab](https://github.com/i9wa4/tmux-panepals/actions/workflows/release.yml).
 Manual runs validate skills and run GoReleaser, but they do not publish skills
 because no tag ref is present.
 
 ## 5. Verify Release
 
-Check [Releases page](https://github.com/i9wa4/tmux-a2a-postman/releases) for
+Check [Releases page](https://github.com/i9wa4/tmux-panepals/releases) for
 completion. A successful release has:
 
 - skills validated by `nix run '.#skill-check'`
@@ -76,5 +78,5 @@ completion. A successful release has:
 After release, confirm install discovery works:
 
 ```bash
-gh skill preview i9wa4/tmux-a2a-postman postman-send-message@vX.Y.Z
+gh skill preview i9wa4/panepals panepals-send-message@vX.Y.Z
 ```

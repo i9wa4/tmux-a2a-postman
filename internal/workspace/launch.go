@@ -14,13 +14,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/config"
+	"github.com/i9wa4/tmux-panepals/internal/config"
 )
 
 const (
-	LaunchConfigEnvironment = "TMUX_A2A_POSTMAN_CONFIG"
+	LaunchConfigEnvironment = "PANEPALS_CONFIG"
+	// Keep the legacy ownership token so pre-rename launch records can still be verified and cleaned up.
 	launchOwnerEnvironment  = "TMUX_A2A_POSTMAN_LAUNCH_OWNER"
-	launchWindowOwnerOption = "@tmux-a2a-postman-launch-owner"
+	launchWindowOwnerOption = "@panepals-launch-owner"
 )
 
 type LaunchPlan struct {
@@ -76,7 +77,7 @@ type launchRecord struct {
 
 func DefaultLaunchSession(root, preset string) string {
 	sum := sha256.Sum256([]byte(root))
-	return "postman-" + preset + "-" + hex.EncodeToString(sum[:5])
+	return "panepals-" + preset + "-" + hex.EncodeToString(sum[:5])
 }
 
 // InvokingLaunchSession resolves only a native pane on the selected TMUX server.

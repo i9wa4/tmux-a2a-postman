@@ -8,7 +8,7 @@ import (
 func TestResolveBuildInfo_UsesTaggedModuleVersionWhenLDFlagsAreDefault(t *testing.T) {
 	info := &debug.BuildInfo{
 		Main: debug.Module{
-			Path:    "github.com/i9wa4/tmux-a2a-postman",
+			Path:    "github.com/i9wa4/tmux-panepals",
 			Version: "v1.2.3",
 		},
 	}
@@ -28,7 +28,7 @@ func TestResolveBuildInfo_UsesTaggedModuleVersionWhenLDFlagsAreDefault(t *testin
 func TestResolveBuildInfo_UsesVCSRevisionWhenLDFlagsAreDefault(t *testing.T) {
 	info := &debug.BuildInfo{
 		Main: debug.Module{
-			Path:    "github.com/i9wa4/tmux-a2a-postman",
+			Path:    "github.com/i9wa4/tmux-panepals",
 			Version: develVersion,
 		},
 		Settings: []debug.BuildSetting{
@@ -48,7 +48,7 @@ func TestResolveBuildInfo_UsesVCSRevisionWhenLDFlagsAreDefault(t *testing.T) {
 func TestResolveBuildInfo_KeepsLDFlagValues(t *testing.T) {
 	info := &debug.BuildInfo{
 		Main: debug.Module{
-			Path:    "github.com/i9wa4/tmux-a2a-postman",
+			Path:    "github.com/i9wa4/tmux-panepals",
 			Version: "v1.2.3",
 		},
 		Settings: []debug.BuildSetting{

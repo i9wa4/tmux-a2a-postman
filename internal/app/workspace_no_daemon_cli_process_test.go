@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/testfixture"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/testfixture"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 // rebuiltCLIFixture owns its tmux socket, HOME, state, and rebuilt executable.
@@ -63,7 +63,7 @@ func newRebuiltCLIFixture(t *testing.T) *rebuiltCLIFixture {
 	f := &rebuiltCLIFixture{
 		t: t, dir: dir, bin: filepath.Join(dir, "postman-cli"),
 		tmuxFixture: rt, home: filepath.Join(dir, "home"),
-		stateHome: filepath.Join(dir, "state"), config: filepath.Join(dir, "home", "work", "postman.md"),
+		stateHome: filepath.Join(dir, "state"), config: filepath.Join(dir, "home", "work", "panepals.md"),
 	}
 	t.Cleanup(func() {
 		if err := f.cleanModCache(); err != nil {
@@ -82,7 +82,7 @@ func newRebuiltCLIFixture(t *testing.T) *rebuiltCLIFixture {
 	}
 	buildCtx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
-	build := exec.CommandContext(buildCtx, "go", "build", "-o", f.bin, ".")
+	build := exec.CommandContext(buildCtx, "go", "build", "-o", f.bin, "./cmd/panepals")
 	build.Dir = repositorySource(t)
 	build.Env = f.buildEnv()
 	if out, err := build.CombinedOutput(); err != nil || buildCtx.Err() != nil {
@@ -249,7 +249,7 @@ func (f *rebuiltCLIFixture) replaceCLI(t *testing.T) {
 	replacement := f.bin + ".replacement"
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
-	build := exec.CommandContext(ctx, "go", "build", "-o", replacement, ".")
+	build := exec.CommandContext(ctx, "go", "build", "-o", replacement, "./cmd/panepals")
 	build.Dir = repositorySource(t)
 	build.Env = f.buildEnv()
 	if out, err := build.CombinedOutput(); err != nil || ctx.Err() != nil {
@@ -275,7 +275,7 @@ func TestWorkspaceRebuiltCLIFourNoDaemonCommands(t *testing.T) {
 	}
 	// Every core invocation must ignore even malformed obsolete TOML and the
 	// fixture's distinct POSTMAN_HOME. Only explicit Markdown and XDG state count.
-	configDir := filepath.Join(f.dir, "config", "tmux-a2a-postman")
+	configDir := filepath.Join(f.dir, "config", "panepals")
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}

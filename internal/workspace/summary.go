@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 // NodeStatus is the common get-status row and post-operation self shape. Null

@@ -307,7 +307,7 @@ func TestStoreValidatesCallerAndDefaultStateRoot(t *testing.T) {
 	if _, err := os.Stat(store.StateRoot); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("invalid caller created state")
 	}
-	if got, err := DefaultStateRoot("/home/user", ""); err != nil || got != "/home/user/.local/state/tmux-a2a-postman" {
+	if got, err := DefaultStateRoot("/home/user", ""); err != nil || got != "/home/user/.local/state/panepals" {
 		t.Fatal(got, err)
 	}
 	for _, pair := range [][2]string{{"relative", ""}, {"/home/user", "relative"}} {
