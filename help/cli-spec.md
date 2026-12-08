@@ -550,21 +550,21 @@ peer guidance, next-action and activity labels. These are replaced with the
 common counts/timestamps documented above. The full immutable mail remains in
 its archive. A notification never exposes the body.
 
-| Output                                                                    | Decision and reason                                                                                               |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `workspace`, `as_of`, `display_as_of`, operation `success`, common `self` | Keep compact context and operation result on every mail outcome; the display field shows the same instant locally |
-| Optional `instruction`                                                    | Derive applicable own mail/response guidance from the same post-operation `self` snapshot; retain POP archive reading first|
-| `nodes`, interface `parent`/`children`                                    | Removed projection; saved pane status/scope and declared relations replace it                                     |
-| `markdown_absolute_path`                                                  | Keep only POP's final archive path; empty is null                                                                 |
-| Metadata/body/receipt echo, old status labels, next-action/activity       | Remove redundant or inferred fields; archives and file facts are authoritative                                    |
-| `notification`                                                            | Show only unavailable/unknown; never reverse delivery success                                                     |
-| `reason`, `recovery_message_id`                                           | Keep failure diagnosis and stable recovery identity without a resend instruction                                  |
-| `recovery_operation_id`                                                   | Show for unknown execution outcomes to locate the exact audit without authorizing a retry                         |
-| Null counts/times                                                         | Keep unknown distinct from zero; diagnostics cannot change operation success                                      |
-| Child stdout/stderr and exit                                              | Keep distinct streams; only final execution JSON/progress uses stderr                                             |
-| `executed`, `exit_code`, `approval`                                       | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                                   |
-| Emoji error prefix and repeated command error text                        | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output           |
-| Help/error workflow dumps                                                 | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them                 |
+| Output                                                                    | Decision and reason                                                                                                         |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`, `as_of`, `display_as_of`, operation `success`, common `self` | Keep compact context and operation result on every mail outcome; the display field shows the same instant locally           |
+| Optional `instruction`                                                    | Derive applicable own mail/response guidance from the same post-operation `self` snapshot; retain POP archive reading first |
+| `nodes`, interface `parent`/`children`                                    | Removed projection; saved pane status/scope and declared relations replace it                                               |
+| `markdown_absolute_path`                                                  | Keep only POP's final archive path; empty is null                                                                           |
+| Metadata/body/receipt echo, old status labels, next-action/activity       | Remove redundant or inferred fields; archives and file facts are authoritative                                              |
+| `notification`                                                            | Show only unavailable/unknown; never reverse delivery success                                                               |
+| `reason`, `recovery_message_id`                                           | Keep failure diagnosis and stable recovery identity without a resend instruction                                            |
+| `recovery_operation_id`                                                   | Show for unknown execution outcomes to locate the exact audit without authorizing a retry                                   |
+| Null counts/times                                                         | Keep unknown distinct from zero; diagnostics cannot change operation success                                                |
+| Child stdout/stderr and exit                                              | Keep distinct streams; only final execution JSON/progress uses stderr                                                       |
+| `executed`, `exit_code`, `approval`                                       | Separate run/no-run/uncertain outcome and reviewer's reason from system failure                                             |
+| Emoji error prefix and repeated command error text                        | Remove after structured errors; retain a single diagnostic for global/unknown commands or broken output                     |
+| Help/error workflow dumps                                                 | Keep scoped command and workflow topics in embedded canonical Markdown; thin Skills point to them                           |
 
 ### 10.3. Every log and persisted record destination
 
