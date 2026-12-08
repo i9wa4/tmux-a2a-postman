@@ -121,8 +121,9 @@ After opening the agent terminal, start with one of these prompts:
 > Team: Use the panepals-send-message Skill to send this task to builder and
 > continue through PanePals replies: [your task].
 >
-> Lone agent: Use the panepals-start Skill to retrieve and read your own PanePals
-> role and operating instructions, then work on this request: [your task].
+> Lone agent: Use the panepals-start Skill to retrieve and read your own
+> PanePals role and operating instructions, then work on this request: [your
+> task].
 
 The team path starts with a real send; the lone-agent path reads
 `panepals get-instructions` without creating mail. Without the Skill
