@@ -11,14 +11,15 @@ description: |
 
 ## 1. Coordinate
 
-The caller coordinates native subagents for investigation, review, verification
-and judgment; do not review or fix the target yourself. Keep one brief with the
-case identity, target and baseline revisions, scope, acceptance criteria,
-perspectives, coordinators, evidence, authorized checks, repository and Skill
-guidance, and output. Give requested peers the same brief. Each covers every
-required perspective and returns reports without a separate synthesis. Tie
-reports to the case and revision; update the brief when target or criteria
-change and reassess earlier reports.
+First check [role routing](references/role-routing.md). The caller coordinates
+native subagents for investigation, review, verification and judgment; do not
+review or fix the target yourself. Keep one brief with the case identity, target
+and baseline revisions, scope, acceptance criteria, perspectives, coordinators,
+evidence, authorized checks, repository and Skill guidance, and output. Give
+requested peers the same brief. Each covers every required perspective and
+returns reports without a separate synthesis. Tie reports to the case and
+revision; update the brief when target or criteria change and reassess earlier
+reports.
 
 ## 2. Review
 
