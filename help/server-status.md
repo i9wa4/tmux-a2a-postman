@@ -2,9 +2,10 @@
 
 `refresh-status` owns finite observation of one explicitly selected tmux server.
 `get-status` returns the saved JSON bytes unchanged; `get-status-oneline`
-renders that same document using the current clock for glyph aging. Neither
-reader calls tmux, loads configuration, enumerates mail, creates directories,
-takes locks, registers agents, refreshes, or writes invocation diagnostics.
+renders that same document using the current clock for glyph aging, and
+`get-graph` projects it as a team graph. None of the readers calls tmux, loads
+configuration, enumerates mail, creates directories, takes locks, registers
+agents, refreshes, or writes invocation diagnostics.
 
 ## 1. Server and schema boundary
 
@@ -12,7 +13,7 @@ TMUX is `absolute-socket,PID,index`, split at the last two commas so socket
 paths can contain commas. PID 0 explicitly means unknown. A nonzero caller PID
 must match the saved/native server PID. No TMUX_PANE, cwd or guessed agent
 identity is needed. `--config` is accepted for invocation compatibility but
-never loaded by these three commands and cannot select a subset of a shared
+never loaded by these four commands and cannot select a subset of a shared
 server cache.
 
 The version 1 document contains:
@@ -80,12 +81,12 @@ use the attributed status/scope. Role names alone are ambiguous across sessions.
 For interface adjacency, compare current registered interface pane roots for
 nearest canonical parent/child containment. Each peer's interface role comes
 from that peer's own registered configuration. Missing, changed or ambiguous
-native/configuration matches are unknown; cached status alone does not
-authorize a send. There is no
-top-level workspace/nodes/parent/children projection. Managers separately
-establish direct reports from their assigned role policy. Global observation
-does not authorize reading peer inbox bodies, controlling unrelated workspaces
-or bypassing configured routes.
+native/configuration matches are unknown; cached status alone does not authorize
+a send. The saved status has no top-level workspace/nodes/parent/children
+projection; `get-graph` (#1157) derives a separate non-authoritative view that
+never authorizes a send. Managers separately establish direct reports from their
+assigned role policy. Global observation does not authorize reading peer inbox
+bodies, controlling unrelated workspaces or bypassing configured routes.
 
 ## 3. Bounded collection and concurrency
 
@@ -158,7 +159,7 @@ resident collector, timer, per-client queue or implicit reader refresh exists.
 | `native_frame.readFrame`                                                            | Shared low-level bounded native read primitive                                                                                            |
 | Notification paste/settle/C-m/confirmation                                          | Synchronous recipient-only safety reads via readFrame, independent of refresh lock/cadence/cache                                          |
 | Former `CaptureSession`, capture admission/index, `OperatorStatus` getter collector | Removed; historical files retained without a second writer                                                                                |
-| Both getters                                                                        | Read/validate one existing document; oneline pure glyph aging; no persistent diagnostic writer                                            |
+| All getters                                                                         | Read/validate one existing document; oneline pure glyph aging, graph pure projection; no persistent diagnostic writer                     |
 
 A supplemental refresh failure never changes committed message IDs, recovery
 IDs, claim paths, success/exit status or operation-local self. It emits a
