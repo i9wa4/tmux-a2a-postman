@@ -1,4 +1,4 @@
-"""Use Postman's common terminal editor with the recursive fixture recipient."""
+"""Use PanePals's common terminal editor with the recursive fixture recipient."""
 
 import json
 import os

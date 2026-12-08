@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,8 +14,8 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 var ErrBusy = errors.New("workspace mutation is busy")
@@ -50,8 +51,29 @@ type runtimeRecord struct {
 	Bindings []Binding `json:"bindings"`
 }
 
-// DefaultStateRoot requires absolute HOME/XDG paths, without consulting cwd.
+// DefaultStateRoot validates a migrated root without activating it. It requires
+// absolute HOME/XDG paths and never consults cwd.
 func DefaultStateRoot(home, xdg string) (string, error) {
+	return defaultStateRoot(home, xdg, false)
+}
+
+// ActivateDefaultStateRoot validates the original migration snapshot again and
+// records the first verified state use before normal mutations begin.
+func ActivateDefaultStateRoot(home, xdg string) (string, error) {
+	return defaultStateRoot(home, xdg, true)
+}
+
+// ActivateMigratedStateRoot is for verified Store operations with an explicit
+// state root. Non-default test roots have no legacy migration to activate.
+func ActivateMigratedStateRoot(stateRoot string) error {
+	if filepath.Base(stateRoot) != "panepals" {
+		return nil
+	}
+	_, err := defaultStateRoot(filepath.Dir(stateRoot), filepath.Dir(stateRoot), true)
+	return err
+}
+
+func defaultStateRoot(home, xdg string, activate bool) (string, error) {
 	if !filepath.IsAbs(home) {
 		return "", errors.New("HOME must be absolute")
 	}
@@ -61,7 +83,89 @@ func DefaultStateRoot(home, xdg string) (string, error) {
 	if !filepath.IsAbs(xdg) {
 		return "", errors.New("XDG_STATE_HOME must be absolute")
 	}
-	return filepath.Join(xdg, "tmux-a2a-postman"), nil
+	newRoot := filepath.Join(xdg, "panepals")
+	legacyRoot := filepath.Join(xdg, "tmux-a2a-postman")
+	if _, err := os.Lstat(legacyRoot); err == nil {
+		manifest := filepath.Join(newRoot, "migration.json")
+		if info, err := os.Lstat(manifest); err != nil || !info.Mode().IsRegular() || privateMigrationEntry(manifest, info) != nil {
+			return "", fmt.Errorf("legacy state exists at %s; complete the explicit offline PanePals migration before using %s", legacyRoot, newRoot)
+		}
+		var record migrationManifest
+		data, err := os.ReadFile(manifest)
+		if err != nil || json.Unmarshal(data, &record) != nil || record.Version != 1 || !record.Completed || record.Source != legacyRoot || record.Destination != newRoot {
+			return "", fmt.Errorf("legacy state at %s has no valid completed migration manifest", legacyRoot)
+		}
+		// The published snapshot must be intact before the first runtime use.
+		// After activation, normal mail operations change the destination tree,
+		// so its original digest is no longer an invariant.
+		if !record.Activated {
+			if got, err := migrationDigest(newRoot); err != nil || got != record.DestinationSHA256 {
+				return "", errors.New("completed migration destination changed before activation")
+			}
+			if got, err := migrationDigest(legacyRoot); err != nil || got != record.SourceSHA256 {
+				return "", errors.New("completed migration source changed before activation")
+			}
+			if record.ConfigDestination != "" {
+				config, err := os.ReadFile(record.ConfigDestination)
+				if err != nil {
+					return "", fmt.Errorf("completed migration config unavailable before activation: %w", err)
+				}
+				sum := sha256.Sum256(config)
+				if hex.EncodeToString(sum[:]) != record.ConfigSHA256 {
+					return "", errors.New("completed migration config changed before activation")
+				}
+			}
+			if activate {
+				root, err := os.OpenRoot(newRoot)
+				if err != nil {
+					return "", err
+				}
+				record.Activated = true
+				writeErr := activateMigrationManifest(root, record)
+				closeErr := root.Close()
+				if writeErr != nil {
+					return "", writeErr
+				}
+				if closeErr != nil {
+					return "", closeErr
+				}
+			}
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	return newRoot, nil
+}
+
+func activateMigrationManifest(root *os.Root, record migrationManifest) error {
+	raw, err := json.Marshal(record)
+	if err != nil {
+		return err
+	}
+	temp, err := randomName()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Remove(temp) }()
+	file, err := root.OpenFile(temp, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return err
+	}
+	_, writeErr := file.Write(raw)
+	if writeErr == nil {
+		writeErr = file.Sync()
+	}
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if err := root.Rename(temp, "migration.json"); err != nil {
+		return err
+	}
+	return syncDirectory(root)
 }
 
 // WithVerified holds a nonblocking interprocess lock only through registration

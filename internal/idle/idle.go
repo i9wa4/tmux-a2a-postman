@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/agentruntime"
+	"github.com/i9wa4/tmux-panepals/internal/agentruntime"
 )
 
 const (

@@ -18,8 +18,8 @@ func TestRunVersion_WritesJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("version output is not JSON: %v\n%s", err, stdout.String())
 	}
-	if got.Name != "tmux-a2a-postman" {
-		t.Fatalf("name = %q, want tmux-a2a-postman", got.Name)
+	if got.Name != "panepals" {
+		t.Fatalf("name = %q, want panepals", got.Name)
 	}
 	if got.Version == "" {
 		t.Fatal("version is empty")

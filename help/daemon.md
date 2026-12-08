@@ -1,7 +1,7 @@
-# daemon [--config <absolute-postman.md>] [--every <duration>] -- heartbeat
+# daemon [--config <absolute-panepals.md>] [--every <duration>] -- heartbeat
 
 Opt-in foreground scheduler for one command. It asks the currently resolved
-`tmux-a2a-postman` CLI for the next heartbeat due time, sleeps, then runs a
+`panepals` CLI for the next heartbeat due time, sleeps, then runs a
 fresh CLI subprocess and waits for it to exit. The child reads the current
 selected default body. `--every` replaces the schedule query's interval.
 The daemon inherits the child's stdout and stderr directly and stops on a

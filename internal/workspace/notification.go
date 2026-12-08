@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/diagnostic"
+	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 )
 
 // NoticeResult is a terminal submission heuristic, separate from durable mail and POP.
@@ -149,7 +149,7 @@ func (s Store) notifyCommitted(ctx context.Context, source, destination Runtime,
 // works in both plain line-oriented consoles and bracketed-paste TUIs. No mail
 // body, model runtime API, or executable shell source is delivered here.
 func noticePrompt(msg Message) string {
-	return "<!-- message start --> Hello, " + msg.To + "! You've got mail. Run `tmux-a2a-postman pop` to claim your next unread message and print its archived file path. <!-- end of message -->"
+	return "<!-- message start --> Hello, " + msg.To + "! You've got mail. Run `panepals pop` to claim your next unread message and print its archived file path. <!-- end of message -->"
 }
 
 func (t Tmux) prepareNotice(ctx context.Context, target Binding) error {

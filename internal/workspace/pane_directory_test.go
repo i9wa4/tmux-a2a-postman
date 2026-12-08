@@ -83,7 +83,7 @@ func TestForeignNativeRoleDirectoryCannotBecomeAbsentApprover(t *testing.T) {
 			t.Fatal("present foreign approver became verified absent")
 		}
 	}
-	config := filepath.Join(t.TempDir(), "postman.md")
+	config := filepath.Join(t.TempDir(), "panepals.md")
 	if err := os.WriteFile(config, []byte("## `edges`\n```mermaid\ngraph LR\nworker --- approver:::command_approver_node\n```\n## `worker`\nWorker\n## `approver`\nApprover\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

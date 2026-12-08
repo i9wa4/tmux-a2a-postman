@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/displaytime"
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func (c workspaceCommand) externalBinding(ctx context.Context) (workspace.NamedRuntime, workspace.ExternalBinding, error) {

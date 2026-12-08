@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/binding"
+	"github.com/i9wa4/tmux-panepals/internal/binding"
 )
 
 // DirectoryPeerState is why a configured parent or child is, or is not, a

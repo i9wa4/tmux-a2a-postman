@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/workspace"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
@@ -26,7 +26,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 		"HOME": home, "ZDOTDIR": home, "XDG_CONFIG_HOME": filepath.Join(home, "config"),
 		"XDG_STATE_HOME": filepath.Join(home, "state"), "XDG_DATA_HOME": filepath.Join(home, "data"),
 		"XDG_CACHE_HOME": filepath.Join(home, "cache"), "HISTFILE": filepath.Join(home, "history"),
-		"TMUX_A2A_POSTMAN_CONFIG": "",
+		"PANEPALS_CONFIG": "",
 	} {
 		t.Setenv(key, value)
 	}
@@ -55,10 +55,10 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	}
 	parentPane := runTmux("-f", "/dev/null", "new-session", "-d", "-s", "parent", "-c", parentRoot,
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
-	runTmux("select-pane", "-t", parentPane, "-T", "orchestrator")
+	runTmux("select-pane", "-t", parentPane, "-T", "coordinator")
 	childPane := runTmux("new-session", "-d", "-s", "child", "-c", childRoot,
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
-	runTmux("select-pane", "-t", childPane, "-T", "orchestrator")
+	runTmux("select-pane", "-t", childPane, "-T", "coordinator")
 	serverPID := runTmux("display-message", "-p", "-t", parentPane, "#{pid}")
 	t.Setenv("TMUX", socket+","+serverPID+",0")
 
@@ -108,7 +108,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 			(!strings.Contains(string(archive), "Unverified contacts (not usable routes") ||
 				!strings.Contains(string(archive), "child ` beta ` at ` ~/parent/beta `: liveness unknown") ||
 				strings.Contains(string(archive), "Parent and child contacts are unavailable") ||
-				strings.Contains(string(archive), "beta:orchestrator (child)")) {
+				strings.Contains(string(archive), "beta:coordinator (child)")) {
 			// Per-peer degradation (#1080): the verified contacts stay listed and the
 			// unverified peer is shown with its reason, never as a usable route.
 			t.Fatal("uncertain directory contact was not shown as unverified", string(archive))
@@ -154,7 +154,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	t.Setenv("POSTMAN_TEST_LOG", logPath)
 	t.Setenv("POSTMAN_REAL_TMUX", realTmux)
 	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+oldPath)
-	local, localErr := invoke(messengerPane, "local interface task\n", RunWorkspaceSendHeredoc, "--to", "orchestrator")
+	local, localErr := invoke(messengerPane, "local interface task\n", RunWorkspaceSendHeredoc, "--to", "coordinator")
 	if err := os.Setenv("PATH", oldPath); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if result, err := invoke(messengerPane, "invalid reply to reply\n", RunWorkspaceSendHeredoc, "--to", localAnswer.ID); err == nil || !strings.Contains(err.Error(), "start a fresh request") || result.Success || result.RecoveryMessageID != "" {
 		t.Fatalf("local reply-to-reply was not rejected before publication: %+v %v", result, err)
 	}
-	if result, err := invoke(messengerPane, "fresh local request\n", RunWorkspaceSendHeredoc, "--to", "orchestrator"); err != nil || !result.Success {
+	if result, err := invoke(messengerPane, "fresh local request\n", RunWorkspaceSendHeredoc, "--to", "coordinator"); err != nil || !result.Success {
 		t.Fatalf("fresh local named request: %+v %v", result, err)
 	}
 	_ = claim(parentPane, "fresh local request\n")
@@ -186,7 +186,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parentConfig := filepath.Join(home, "state", "tmux-a2a-postman", parentName, "runtime",
+	parentConfig := filepath.Join(home, "state", "panepals", parentName, "runtime",
 		"status-config-p"+strings.TrimPrefix(parentPane, "%")+".json")
 	registered, err := os.ReadFile(parentConfig)
 	if err != nil {
@@ -247,7 +247,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if result, err := invoke(childPane, "prior builtin parent must reject\n", RunWorkspaceSendHeredoc, "--to", "parent:orchestrator"); err == nil || result.Success || result.RecoveryMessageID != "" {
+	if result, err := invoke(childPane, "prior builtin parent must reject\n", RunWorkspaceSendHeredoc, "--to", "parent:coordinator"); err == nil || result.Success || result.RecoveryMessageID != "" {
 		t.Fatalf("CLI prior-built-in parent admitted mail: %+v %v", result, err)
 	}
 	if result, err := invoke(parentPane, "", RunWorkspacePop); err != nil || !result.Success {
@@ -256,7 +256,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if result, err := invoke(messengerPane, "", RunWorkspacePop); err != nil || !result.Success {
 		t.Fatalf("normal messenger operation failed to re-register: %+v %v", result, err)
 	}
-	if result, err := invoke(childPane, "re-registered builtin parent\n", RunWorkspaceSendHeredoc, "--to", "parent:orchestrator"); err != nil || !result.Success {
+	if result, err := invoke(childPane, "re-registered builtin parent\n", RunWorkspaceSendHeredoc, "--to", "parent:coordinator"); err != nil || !result.Success {
 		t.Fatalf("CLI re-registered parent send: %+v %v", result, err)
 	}
 	archiveResult, err := invoke(parentPane, "", RunWorkspacePop)
@@ -266,7 +266,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	archive, err := os.ReadFile(**archiveResult.MarkdownPath)
 	if err != nil || !strings.Contains(string(archive), "re-registered builtin parent\n") ||
 		!strings.Contains(string(archive), "<!-- postman recipient context v1 -->") ||
-		!strings.Contains(string(archive), "### orchestrator instructions") ||
+		!strings.Contains(string(archive), "### coordinator instructions") ||
 		!strings.Contains(string(archive), "Team task coordinator; receives requests through the configured interface") {
 		t.Fatalf("CLI prior-built-in parent archive context: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if err != nil || json.Unmarshal(data, &reRegistered) != nil || reRegistered.Version != 3 || reRegistered.Fingerprint != currentFingerprint {
 		t.Fatalf("other parent registration did not refresh through normal operation: %v %+v", err, reRegistered)
 	}
-	if result, err := invoke(childPane, "mixed builtin parent second\n", RunWorkspaceSendHeredoc, "--to", "parent:orchestrator"); err != nil || !result.Success {
+	if result, err := invoke(childPane, "mixed builtin parent second\n", RunWorkspaceSendHeredoc, "--to", "parent:coordinator"); err != nil || !result.Success {
 		t.Fatalf("CLI mixed-built-in parent second send: %+v %v", result, err)
 	}
 	secondResult, err := invoke(parentPane, "", RunWorkspacePop)
@@ -292,7 +292,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	secondArchive, err := os.ReadFile(**secondResult.MarkdownPath)
 	if err != nil || !strings.Contains(string(secondArchive), "mixed builtin parent second\n") ||
 		!strings.Contains(string(secondArchive), "<!-- postman recipient context v1 -->") ||
-		!strings.Contains(string(secondArchive), "### orchestrator instructions") {
+		!strings.Contains(string(secondArchive), "### coordinator instructions") {
 		t.Fatalf("CLI mixed-built-in parent second archive context: %v", err)
 	}
 	bindingPath := filepath.Join(filepath.Dir(parentConfig), "binding.json")
@@ -316,7 +316,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 		}
 	}
 	if !changed {
-		t.Fatal("parent orchestrator binding absent")
+		t.Fatal("parent coordinator binding absent")
 	}
 	bindingData, err = json.Marshal(saved)
 	if err != nil {
@@ -325,7 +325,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if err := os.WriteFile(bindingPath, bindingData, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := invoke(childPane, "stale parent must reject\n", RunWorkspaceSendHeredoc, "--to", "parent:orchestrator"); err == nil || result.Success || result.RecoveryMessageID != "" {
+	if result, err := invoke(childPane, "stale parent must reject\n", RunWorkspaceSendHeredoc, "--to", "parent:coordinator"); err == nil || result.Success || result.RecoveryMessageID != "" {
 		t.Fatalf("CLI stale parent pane admitted mail: %+v %v", result, err)
 	}
 	for _, entry := range entries {
@@ -353,8 +353,8 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	for _, direction := range []struct {
 		name, target, sourcePane, targetPane string
 	}{
-		{"parent to child", "child:orchestrator", parentPane, childPane},
-		{"child to parent", "parent:orchestrator", childPane, parentPane},
+		{"parent to child", "child:coordinator", parentPane, childPane},
+		{"child to parent", "parent:coordinator", childPane, parentPane},
 	} {
 		t.Run(direction.name, func(t *testing.T) {
 			body := "directory task: " + direction.name + "\n"
@@ -362,8 +362,8 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 				t.Fatalf("CLI task send: %+v %v", result, err)
 			}
 			request := claim(direction.targetPane, body)
-			if !request.NeedsReply || request.FromSession+":orchestrator" == direction.target ||
-				request.ToSession+":orchestrator" != direction.target {
+			if !request.NeedsReply || request.FromSession+":coordinator" == direction.target ||
+				request.ToSession+":coordinator" != direction.target {
 				t.Fatalf("task owner/route: %+v", request)
 			}
 			answerBody := "directory answer: " + direction.name + "\n"
@@ -391,7 +391,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(home, "state", "tmux-a2a-postman", name, "runtime",
+		path := filepath.Join(home, "state", "panepals", name, "runtime",
 			"status-config-p"+strings.TrimPrefix(pane, "%")+".json")
 		if err := os.Remove(path); err != nil {
 			t.Fatal(err)
@@ -404,7 +404,7 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	}
 	betaPane := runTmux("new-session", "-d", "-s", "beta", "-c", betaRoot,
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
-	runTmux("select-pane", "-t", betaPane, "-T", "orchestrator")
+	runTmux("select-pane", "-t", betaPane, "-T", "coordinator")
 	if result, err := invoke(betaPane, "", RunWorkspacePop); err != nil || !result.Success {
 		t.Fatalf("register beta: %+v %v", result, err)
 	}
@@ -416,14 +416,14 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	betaStatusPath := filepath.Join(home, "state", "tmux-a2a-postman", betaName, "runtime",
+	betaStatusPath := filepath.Join(home, "state", "panepals", betaName, "runtime",
 		"status-config-p"+strings.TrimPrefix(betaPane, "%")+".json")
 	betaRegistered, err := os.ReadFile(betaStatusPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	betaConfig := removeProvenance(betaRoot, betaPane)
-	if result, err := invoke(parentPane, "off-route beta must not veto alpha\n", RunWorkspaceSendHeredoc, "--to", "child:orchestrator"); err != nil || !result.Success {
+	if result, err := invoke(parentPane, "off-route beta must not veto alpha\n", RunWorkspaceSendHeredoc, "--to", "child:coordinator"); err != nil || !result.Success {
 		t.Fatalf("valid child send blocked by beta: %+v %v", result, err)
 	}
 	request := claim(childPane, "off-route beta must not veto alpha\n")
@@ -451,27 +451,27 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 	if len(answer.Replies) != 1 || answer.Replies[0].MessageID != request.ID {
 		t.Fatalf("off-route beta changed exact reply correlation: %+v", answer)
 	}
-	if result, err := invoke(parentPane, "unknown beta reject\n", RunWorkspaceSendHeredoc, "--to", "beta:orchestrator"); err == nil || result.Success || result.RecoveryMessageID != "" {
+	if result, err := invoke(parentPane, "unknown beta reject\n", RunWorkspaceSendHeredoc, "--to", "beta:coordinator"); err == nil || result.Success || result.RecoveryMessageID != "" {
 		t.Fatalf("unknown beta became a route or durable draft: %+v %v", result, err)
 	}
 
 	siblingPane := runTmux("new-session", "-d", "-s", "sibling", "-c", siblingRoot,
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
-	runTmux("select-pane", "-t", siblingPane, "-T", "orchestrator")
-	if result, err := invoke(parentPane, "sibling reject\n", RunWorkspaceSendHeredoc, "--to", "sibling:orchestrator"); err == nil || result.Success {
+	runTmux("select-pane", "-t", siblingPane, "-T", "coordinator")
+	if result, err := invoke(parentPane, "sibling reject\n", RunWorkspaceSendHeredoc, "--to", "sibling:coordinator"); err == nil || result.Success {
 		t.Fatalf("CLI accepted sibling route: %+v %v", result, err)
 	}
 	middlePane := runTmux("new-session", "-d", "-s", "middle", "-c", filepath.Join(parentRoot, "branch"),
 		"-P", "-F", "#{pane_id}", "exec sleep 120")
-	runTmux("select-pane", "-t", middlePane, "-T", "orchestrator")
+	runTmux("select-pane", "-t", middlePane, "-T", "coordinator")
 	if result, err := invoke(middlePane, "", RunWorkspacePop); err != nil || !result.Success {
 		t.Fatalf("register intermediate configuration: %+v %v", result, err)
 	}
-	if result, err := invoke(parentPane, "skipped-level reject\n", RunWorkspaceSendHeredoc, "--to", "child:orchestrator"); err == nil || result.Success {
+	if result, err := invoke(parentPane, "skipped-level reject\n", RunWorkspaceSendHeredoc, "--to", "child:coordinator"); err == nil || result.Success {
 		t.Fatalf("CLI accepted intermediate shortcut: %+v %v", result, err)
 	}
 	removeProvenance(filepath.Join(parentRoot, "branch"), middlePane)
-	if result, err := invoke(parentPane, "unknown intermediate reject\n", RunWorkspaceSendHeredoc, "--to", "child:orchestrator"); err == nil || result.Success || result.RecoveryMessageID != "" {
+	if result, err := invoke(parentPane, "unknown intermediate reject\n", RunWorkspaceSendHeredoc, "--to", "child:coordinator"); err == nil || result.Success || result.RecoveryMessageID != "" {
 		t.Fatalf("unknown intermediate admitted mail before durable stage: %+v %v", result, err)
 	}
 }

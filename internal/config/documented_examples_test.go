@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/i9wa4/tmux-a2a-postman/internal/helpdocs"
+	"github.com/i9wa4/tmux-panepals/internal/helpdocs"
 )
 
 func TestDocumentedConfigurations(t *testing.T) {
@@ -34,7 +34,7 @@ func TestDocumentedConfigurations(t *testing.T) {
 				if policy.Nodes["builder"].Role != "Implement scoped changes and supply test evidence." || !strings.Contains(policy.Nodes["builder"].Instructions, "assigned worktree") {
 					t.Fatal(policy.Nodes["builder"])
 				}
-				for _, skill := range []string{"stay-lazy", "postman-send-message", "postman-records", "development-workflow"} {
+				for _, skill := range []string{"stay-lazy", "panepals-send-message", "panepals-records", "development-workflow"} {
 					if !strings.Contains(policy.Catalog, "`"+skill+"`") {
 						t.Fatal("selected installed metadata missing", skill)
 					}
@@ -50,7 +50,7 @@ func TestDocumentedConfigurations(t *testing.T) {
 }
 
 func TestDocumentedInstalledReferenceContainsCompleteUsableConfig(t *testing.T) {
-	raw, err := helpdocs.Read("postman-md")
+	raw, err := helpdocs.Read("panepals-md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestDocumentedInstalledReferenceContainsCompleteUsableConfig(t *testing.T) 
 		t.Fatal(topology, err)
 	}
 	policy, err := topology.RecipientPolicy(context.Background(), path)
-	if err != nil || policy.Nodes["worker"].Role == "" || policy.Footer == "" {
+	if err != nil || policy.Nodes["builder"].Role == "" || policy.Footer == "" {
 		t.Fatal(policy, err)
 	}
 }
