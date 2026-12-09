@@ -5,9 +5,10 @@ one. Read its title, body and relevant discussion. For a new Issue branch,
 compose a short English slug describing the intended change:
 `issue-<number>-<slug>`, lowercase kebab case, at most five words and 50
 characters, using letters, digits and hyphens and preferably starting with a
-verb. Follow an explicit user name or repository convention. Reuse an already
-verified matching branch without renaming it. A bare number is an exceptional
-fallback when a meaningful valid slug cannot be formed; state that limit.
+verb. Follow an explicit user-given slug or the repository's branch-name
+convention. Reuse an already verified matching branch without renaming it. A
+bare number is an exceptional fallback when a meaningful valid slug cannot be
+formed; state that limit.
 
 Check the repository root and the intended worktree path. `<repo-root>` is the
 main clone: the parent of `git rev-parse --path-format=absolute
