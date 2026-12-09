@@ -1,0 +1,533 @@
+package githubsync
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+type fakeChannel struct {
+	delivered map[string]string
+	order     []string
+	reports   []Report
+	intakes   int
+	deliverFn func(name string) error
+}
+
+func (f *fakeChannel) Deliver(_ context.Context, name string, text []byte) (bool, error) {
+	if f.deliverFn != nil {
+		if err := f.deliverFn(name); err != nil {
+			return false, err
+		}
+	}
+	if _, ok := f.delivered[name]; ok {
+		return false, nil
+	}
+	if f.delivered == nil {
+		f.delivered = map[string]string{}
+	}
+	f.delivered[name] = string(text)
+	f.order = append(f.order, name)
+	return true, nil
+}
+func (f *fakeChannel) Intake(context.Context) error              { f.intakes++; return nil }
+func (f *fakeChannel) Reports(context.Context) ([]Report, error) { return f.reports, nil }
+
+type getCall struct{ endpoint, etag string }
+
+type fakeClient struct {
+	comments []comment // served by GET, filtered like the API (id order, paged)
+	etag     string
+	gets     []getCall
+	posts    []string
+	getFn    func(endpoint, etag string) (Response, bool)
+	postFn   func(body string) (Response, error)
+	nextID   int64
+}
+
+func (f *fakeClient) Get(_ context.Context, endpoint, etag string) (Response, error) {
+	f.gets = append(f.gets, getCall{endpoint, etag})
+	if f.getFn != nil {
+		if resp, ok := f.getFn(endpoint, etag); ok {
+			return resp, nil
+		}
+	}
+	if etag != "" && etag == f.etag {
+		return Response{Status: 304, Header: map[string]string{}}, nil
+	}
+	body, _ := json.Marshal(f.page(endpoint))
+	return Response{Status: 200, Header: map[string]string{"etag": f.etag}, Body: body}, nil
+}
+
+func (f *fakeClient) page(endpoint string) []comment {
+	q := endpoint[strings.Index(endpoint, "?")+1:]
+	since, page := "", 1
+	for _, kv := range strings.Split(q, "&") {
+		switch {
+		case strings.HasPrefix(kv, "since="):
+			since = strings.ReplaceAll(strings.TrimPrefix(kv, "since="), "%3A", ":")
+		case strings.HasPrefix(kv, "page="):
+			if _, err := fmt.Sscanf(strings.TrimPrefix(kv, "page="), "%d", &page); err != nil {
+				panic(err)
+			}
+		}
+	}
+	var all []comment
+	for _, c := range f.comments {
+		if since == "" || c.CreatedAt >= since {
+			all = append(all, c)
+		}
+	}
+	lo, hi := (page-1)*pageSize, page*pageSize
+	if lo > len(all) {
+		lo = len(all)
+	}
+	if hi > len(all) {
+		hi = len(all)
+	}
+	return all[lo:hi]
+}
+
+func (f *fakeClient) Post(_ context.Context, _ string, body []byte) (Response, error) {
+	f.posts = append(f.posts, string(body))
+	if f.postFn != nil {
+		return f.postFn(string(body))
+	}
+	f.nextID++
+	id := 9000 + f.nextID
+	f.comments = append(f.comments, comment{ID: id, Body: string(body), CreatedAt: fmt.Sprintf("2026-12-09T01:00:%02dZ", f.nextID)})
+	out, _ := json.Marshal(comment{ID: id})
+	return Response{Status: 201, Body: out}, nil
+}
+
+func ts(n int) string { return fmt.Sprintf("2026-12-09T00:00:%02dZ", n) }
+
+func newPass(t *testing.T) (Options, *fakeClient, *fakeChannel, *strings.Builder) {
+	t.Helper()
+	issue, err := ParseIssueURL("https://github.com/o/r/issues/7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, channel, stderr := &fakeClient{etag: `"e1"`}, &fakeChannel{}, &strings.Builder{}
+	now := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
+	return Options{
+		Issue: issue, StatePath: filepath.Join(t.TempDir(), "state", "7.json"), Client: client, Channel: channel,
+		Now: func() time.Time { return now }, Stderr: stderr,
+	}, client, channel, stderr
+}
+
+func mustRun(t *testing.T, o Options) Result {
+	t.Helper()
+	result, err := Run(context.Background(), o)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	return result
+}
+
+func TestParseIssueURL(t *testing.T) {
+	for _, tc := range []struct {
+		in string
+		ok bool
+	}{
+		{"https://github.com/o/r/issues/7", true},
+		{"https://github.com/o/r/issues/7/", true},
+		{"https://github.com/o/r/issues/0", false},
+		{"https://github.com/o/r/pull/7", false},
+		{"http://github.com/o/r/issues/7", false},
+		{"https://example.com/o/r/issues/7", false},
+		{"https://github.com/o/r/issues/7#issuecomment-1", false},
+		{"https://github.com/o/r/issues/7?x=1", false},
+		{"https://user@github.com/o/r/issues/7", false},
+		{"https://github.com/o/r/issues/x", false},
+		{"", false},
+	} {
+		if _, err := ParseIssueURL(tc.in); (err == nil) != tc.ok {
+			t.Errorf("%q: err=%v want ok=%t", tc.in, err, tc.ok)
+		}
+	}
+}
+
+func TestFirstRunMarksNewestSeenAndDeliversNothing(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "old one", CreatedAt: ts(1)}, {ID: 12, Body: "old two", CreatedAt: ts(2)}}
+	if r := mustRun(t, o); r.Delivered != 0 || len(channel.delivered) != 0 {
+		t.Fatalf("first run delivered %+v %v", r, channel.delivered)
+	}
+	st, _ := loadState(o.StatePath)
+	if !st.Initialized || st.LastSeenID != 12 || st.LastSeenCreatedAt != ts(2) {
+		t.Fatalf("state %+v", st)
+	}
+	client.comments = append(client.comments, comment{ID: 13, Body: "new", CreatedAt: ts(3)})
+	client.etag = `"e2"`
+	if r := mustRun(t, o); r.Delivered != 1 || channel.delivered["13.md"] != "new" || channel.intakes != 1 {
+		t.Fatalf("second run %+v %v intakes=%d", r, channel.delivered, channel.intakes)
+	}
+}
+
+func TestSinceFilterIDFilterAndEditedOlderCommentsAreNotRedelivered(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "a", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	// An older comment edited later comes back from the API but is below last_seen.
+	client.comments = []comment{{ID: 11, Body: "a edited", CreatedAt: ts(1)}, {ID: 12, Body: "b", CreatedAt: ts(2)}}
+	client.etag = `"e2"`
+	mustRun(t, o)
+	if _, ok := channel.delivered["11.md"]; ok || channel.delivered["12.md"] != "b" || len(channel.delivered) != 1 {
+		t.Fatalf("delivered %v", channel.delivered)
+	}
+	last := client.gets[len(client.gets)-1].endpoint
+	if !strings.Contains(last, "since=2026-12-09T00%3A00%3A01Z") || !strings.Contains(last, "per_page=100") {
+		t.Fatalf("endpoint %q", last)
+	}
+}
+
+func TestRepeatedPassDeliversNothingTwiceAndAlreadyDeliveredNamesAreNotErrors(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "a", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	client.comments = append(client.comments, comment{ID: 12, Body: "b", CreatedAt: ts(2)})
+	client.etag = `"e2"`
+	mustRun(t, o)
+	mustRun(t, o)
+	mustRun(t, o)
+	if len(channel.order) != 1 || channel.order[0] != "12.md" || channel.intakes != 1 {
+		t.Fatalf("order=%v intakes=%d", channel.order, channel.intakes)
+	}
+}
+
+func TestETagIsSentOnlyForTheExactURLAndAnswers304(t *testing.T) {
+	o, client, _, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "a", CreatedAt: ts(1)}}
+	mustRun(t, o) // first run: no since, then stores the etag for that URL
+	client.gets = nil
+	mustRun(t, o) // URL now carries since: different from the stored one, so no If-None-Match
+	if len(client.gets) != 1 || client.gets[0].etag != "" {
+		t.Fatalf("gets %+v", client.gets)
+	}
+	client.gets = nil
+	mustRun(t, o) // same URL again: conditional, 304
+	if len(client.gets) != 1 || client.gets[0].etag != `"e1"` {
+		t.Fatalf("gets %+v", client.gets)
+	}
+	st, _ := loadState(o.StatePath)
+	if st.ETagURL != client.gets[0].endpoint || st.ETag != `"e1"` {
+		t.Fatalf("state %+v", st)
+	}
+}
+
+func TestFullPageIsNotTrustedOn304AndPagesAreFollowed(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 1, Body: "seed", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	// 150 updated comments since the seed: page 1 is full, page 2 has the rest.
+	client.comments = nil
+	for i := 0; i < 150; i++ {
+		client.comments = append(client.comments, comment{ID: int64(100 + i), Body: fmt.Sprintf("c%d", i), CreatedAt: fmt.Sprintf("2026-12-09T00:%02d:%02dZ", 1+i/60, i%60)})
+	}
+	client.comments = append([]comment{{ID: 1, Body: "seed", CreatedAt: ts(1)}}, client.comments...)
+	client.etag = `"e2"`
+	client.gets = nil
+	if r := mustRun(t, o); r.Delivered != 150 || len(client.gets) != 2 {
+		t.Fatalf("delivered=%d gets=%d", r.Delivered, len(client.gets))
+	}
+	st, _ := loadState(o.StatePath)
+	if st.LastSeenID != 249 || len(channel.delivered) != 150 {
+		t.Fatalf("state %+v", st)
+	}
+	// With a stored full-page ETag, a 304 on page 1 must not end the fetch.
+	st.ETag, st.ETagURL, st.ETagFull = `"e9"`, commentsURL(o, st, 1), true
+	if err := saveState(o.StatePath, st); err != nil {
+		t.Fatal(err)
+	}
+	client.etag, client.gets = `"e9"`, nil
+	mustRun(t, o)
+	if len(client.gets) == 0 || client.gets[0].etag != "" {
+		t.Fatalf("a full-page etag was sent: %+v", client.gets)
+	}
+}
+
+func TestReplyIsPostedWithHeaderAndRecordedAndNotEchoed(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.\n", SourceFile: "11.md"}, {ID: "m-2", Body: "No source", SourceFile: ""}, {ID: "m-3", Body: "decision", SourceFile: "answer--m-1--x--approve.md"}}
+	r := mustRun(t, o)
+	if r.Posted != 3 || len(client.posts) != 3 {
+		t.Fatalf("posted %+v %v", r, client.posts)
+	}
+	want := []string{
+		"to https://github.com/o/r/issues/7#issuecomment-11\n\nDone.",
+		"to https://github.com/o/r/issues/7\n\nNo source",
+		"to https://github.com/o/r/issues/7\n\ndecision",
+	}
+	for i := range want {
+		if client.posts[i] != want[i] {
+			t.Errorf("post %d: %q want %q", i, client.posts[i], want[i])
+		}
+	}
+	st, _ := loadState(o.StatePath)
+	if len(st.Pending) != 0 || st.Posted["m-1"] != 9001 {
+		t.Fatalf("state %+v", st)
+	}
+	// Our own comments come back from GitHub; they are never delivered as requests.
+	client.etag = `"e3"`
+	mustRun(t, o)
+	if len(channel.delivered) != 0 || len(client.posts) != 3 {
+		t.Fatalf("echo: delivered=%v posts=%d", channel.delivered, len(client.posts))
+	}
+}
+
+func TestUncertainPostIsMatchedNotRepostedAndNotEchoed(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	client.postFn = func(body string) (Response, error) {
+		// GitHub created the comment, but the answer never arrived.
+		client.comments = append(client.comments, comment{ID: 500, Body: body + "\r\n", CreatedAt: ts(5)})
+		return Response{}, errors.New("connection reset")
+	}
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "outcome unknown") {
+		t.Fatalf("err=%v", err)
+	}
+	st, _ := loadState(o.StatePath)
+	if st.Pending["m-1"] == "" || len(st.Posted) != 0 {
+		t.Fatalf("state %+v", st)
+	}
+	client.postFn = nil
+	client.etag = `"e4"`
+	r := mustRun(t, o)
+	if r.Posted != 0 || len(client.posts) != 1 || len(channel.delivered) != 0 {
+		t.Fatalf("result=%+v posts=%d delivered=%v", r, len(client.posts), channel.delivered)
+	}
+	st, _ = loadState(o.StatePath)
+	if st.Posted["m-1"] != 500 || len(st.Pending) != 0 {
+		t.Fatalf("state %+v", st)
+	}
+}
+
+func TestLeftoverPendingWithoutMatchingCommentIsPostedAgain(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	client.postFn = func(string) (Response, error) { return Response{}, errors.New("timeout") }
+	_, _ = Run(context.Background(), o)
+	client.postFn = nil
+	if r := mustRun(t, o); r.Posted != 1 || len(client.posts) != 2 {
+		t.Fatalf("result=%+v posts=%d", r, len(client.posts))
+	}
+}
+
+func TestPostRateLimitMeansNotSentAndWaits(t *testing.T) {
+	o, client, channel, stderr := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	client.postFn = func(string) (Response, error) {
+		return Response{Status: 429, Header: map[string]string{"retry-after": "120"}}, nil
+	}
+	r := mustRun(t, o)
+	if r.Skipped == "" || !strings.Contains(stderr.String(), "reply m-1 not sent") {
+		t.Fatalf("result=%+v stderr=%q", r, stderr.String())
+	}
+	st, _ := loadState(o.StatePath)
+	if len(st.Pending) != 0 || len(st.Posted) != 0 || st.NotBefore != "2026-12-09T02:02:00Z" {
+		t.Fatalf("state %+v", st)
+	}
+}
+
+func TestPostRefusalIsAnErrorAndNotPending(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	for _, status := range []int{401, 404, 422} {
+		client.postFn = func(string) (Response, error) { return Response{Status: status}, nil }
+		if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "was not posted") {
+			t.Fatalf("status %d err=%v", status, err)
+		}
+		if st, _ := loadState(o.StatePath); len(st.Pending) != 0 {
+			t.Fatalf("status %d left pending %+v", status, st)
+		}
+	}
+}
+
+func TestPost5xxIsUncertainAndKeepsPending(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	client.postFn = func(string) (Response, error) { return Response{Status: 502}, nil }
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "outcome unknown") {
+		t.Fatalf("err=%v", err)
+	}
+	if st, _ := loadState(o.StatePath); st.Pending["m-1"] == "" {
+		t.Fatal("pending was dropped")
+	}
+}
+
+func TestGetRateLimitSetsNotBeforeAndLaterRunsSkipWithOneLine(t *testing.T) {
+	o, client, _, stderr := newPass(t)
+	client.getFn = func(string, string) (Response, bool) {
+		return Response{Status: 403, Header: map[string]string{"x-ratelimit-remaining": "0", "x-ratelimit-reset": fmt.Sprint(time.Date(2026, 12, 9, 2, 10, 0, 0, time.UTC).Unix())}}, true
+	}
+	r := mustRun(t, o)
+	if !strings.Contains(r.Skipped, "2026-12-09T02:10:00Z") || strings.Count(stderr.String(), "\n") != 1 {
+		t.Fatalf("result=%+v stderr=%q", r, stderr.String())
+	}
+	client.gets = nil
+	stderr.Reset()
+	if r := mustRun(t, o); r.Skipped == "" || len(client.gets) != 0 || strings.Count(stderr.String(), "\n") != 1 {
+		t.Fatalf("second run %+v gets=%d stderr=%q", r, len(client.gets), stderr.String())
+	}
+	later := o
+	later.Now = func() time.Time { return time.Date(2026, 12, 9, 2, 10, 1, 0, time.UTC) }
+	client.getFn = nil
+	client.comments = []comment{{ID: 11, Body: "x", CreatedAt: ts(1)}}
+	if r := mustRun(t, later); r.Skipped != "" || len(client.gets) == 0 {
+		t.Fatalf("after the wait: %+v", r)
+	}
+}
+
+func TestGet5xxWaitsAMinuteAndAuthErrorsAreErrors(t *testing.T) {
+	o, client, _, _ := newPass(t)
+	client.getFn = func(string, string) (Response, bool) { return Response{Status: 503}, true }
+	if r := mustRun(t, o); !strings.Contains(r.Skipped, "2026-12-09T02:01:00Z") {
+		t.Fatalf("%+v", r)
+	}
+	o.StatePath = filepath.Join(t.TempDir(), "s.json")
+	for _, status := range []int{401, 403, 404} {
+		client.getFn = func(string, string) (Response, bool) { return Response{Status: status}, true }
+		if _, err := Run(context.Background(), o); err == nil {
+			t.Fatalf("status %d was not an error", status)
+		}
+	}
+}
+
+func TestRateDelayForms(t *testing.T) {
+	now := time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name   string
+		header map[string]string
+		want   time.Duration
+	}{
+		{"seconds", map[string]string{"retry-after": "30"}, 30 * time.Second},
+		{"http date", map[string]string{"retry-after": now.Add(90 * time.Second).Format(http.TimeFormat)}, 90 * time.Second},
+		{"past http date", map[string]string{"retry-after": now.Add(-time.Hour).Format(http.TimeFormat)}, time.Second},
+		{"reset", map[string]string{"x-ratelimit-reset": fmt.Sprint(now.Add(5 * time.Minute).Unix())}, 5 * time.Minute},
+		{"nothing", map[string]string{}, defaultRateWait},
+	} {
+		if got := rateDelay(Response{Header: tc.header}, now); got != tc.want {
+			t.Errorf("%s: %v want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestOversizedOrNULCommentFailsVisiblyAndIsNotSkipped(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "seed", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	client.comments = append(client.comments, comment{ID: 12, Body: strings.Repeat("x", 32*1024+1), CreatedAt: ts(2)})
+	client.etag = `"e2"`
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "comment 12") {
+		t.Fatalf("err=%v", err)
+	}
+	st, _ := loadState(o.StatePath)
+	if st.LastSeenID != 11 || len(channel.delivered) != 0 {
+		t.Fatalf("state %+v delivered=%v", st, channel.delivered)
+	}
+	client.comments[1].Body = "fixed"
+	client.etag = `"e3"`
+	mustRun(t, o)
+	if channel.delivered["12.md"] != "fixed" {
+		t.Fatalf("delivered %v", channel.delivered)
+	}
+	client.comments = append(client.comments, comment{ID: 13, Body: "a\x00b", CreatedAt: ts(3)})
+	client.etag = `"e4"`
+	if _, err := Run(context.Background(), o); err == nil {
+		t.Fatal("NUL comment accepted")
+	}
+}
+
+func TestEmptyCommentsAreSkippedButAdvance(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "seed", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	client.comments = append(client.comments, comment{ID: 12, Body: " \n", CreatedAt: ts(2)}, comment{ID: 13, Body: "real", CreatedAt: ts(3)})
+	client.etag = `"e2"`
+	mustRun(t, o)
+	if len(channel.delivered) != 1 || channel.delivered["13.md"] != "real" {
+		t.Fatalf("delivered %v", channel.delivered)
+	}
+}
+
+func TestCrashAfterDeliveryBeforeStateKeepsDeliveryIdempotent(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "seed", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	client.comments = append(client.comments, comment{ID: 12, Body: "new", CreatedAt: ts(2)})
+	client.etag = `"e2"`
+	channel.delivered = map[string]string{"12.md": "new"} // delivered by a pass that died before saving
+	if r := mustRun(t, o); r.Delivered != 0 {
+		t.Fatalf("redelivered: %+v", r)
+	}
+	if st, _ := loadState(o.StatePath); st.LastSeenID != 12 {
+		t.Fatalf("state %+v", st)
+	}
+}
+
+func TestStateFileIsPrivateAtomicAndUnreadableStateIsAnError(t *testing.T) {
+	o, client, _, _ := newPass(t)
+	client.comments = []comment{{ID: 11, Body: "seed", CreatedAt: ts(1)}}
+	mustRun(t, o)
+	dir := filepath.Dir(o.StatePath)
+	for path, want := range map[string]os.FileMode{dir: 0o700, o.StatePath: 0o600} {
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != want {
+			t.Fatalf("%s: %v %v", path, info, err)
+		}
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".state-") {
+			t.Fatalf("leftover temp file %s", e.Name())
+		}
+	}
+	if err := os.WriteFile(o.StatePath, []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "unreadable") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestSecondProcessCannotUseTheSameIssueState(t *testing.T) {
+	o, _, _, _ := newPass(t)
+	unlock, err := lockState(o.StatePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "another github-sync") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestFirstRunWithNoCommentsStartsEmptyAndDeliversLaterOnes(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	mustRun(t, o)
+	client.comments = []comment{{ID: 5, Body: "first ever", CreatedAt: ts(1)}}
+	client.etag = `"e2"`
+	mustRun(t, o)
+	if channel.delivered["5.md"] != "first ever" {
+		t.Fatalf("delivered %v", channel.delivered)
+	}
+}

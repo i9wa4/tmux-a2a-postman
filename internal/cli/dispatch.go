@@ -12,6 +12,7 @@ type Handlers struct {
 	Skill            func([]string) error
 	LaunchAgents     func([]string) error
 	ChannelSync      func([]string) error
+	GithubSync       func([]string) error
 	ChannelReport    func([]string) error
 	Pop              func([]string) error
 	GetSessionStatus func([]string) error
@@ -48,6 +49,8 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		handler = h.LaunchAgents
 	case "channel-sync":
 		handler = h.ChannelSync
+	case "github-sync":
+		handler = h.GithubSync
 	case "channel-report-heredoc":
 		handler = h.ChannelReport
 	case "pop":
