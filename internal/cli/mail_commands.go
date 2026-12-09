@@ -331,7 +331,7 @@ func (c *workspaceCommand) sendRemote(ctx context.Context, trace *diagnostic.Rec
 		if err != nil {
 			return err
 		}
-		if _, err := githubsync.ReadClaim(claimPath); errors.Is(err, os.ErrNotExist) {
+		if _, _, err := githubsync.ReadClaim(claimPath); errors.Is(err, os.ErrNotExist) {
 			return errors.New("no Issue is bound yet; run github-sync ISSUE_URL first")
 		} else if err != nil {
 			return err

@@ -83,8 +83,13 @@ func Run(ctx context.Context, o Options) (Result, error) {
 		o.Now = time.Now
 	}
 	started := o.Now().UTC()
+	var claimedAt time.Time
 	if o.BindingPath != "" {
-		if err := claimBinding(o.BindingPath, o.Issue); err != nil {
+		if err := claimBinding(o.BindingPath, o.Issue, started); err != nil {
+			return result, err
+		}
+		var err error
+		if _, claimedAt, err = ReadClaim(o.BindingPath); err != nil {
 			return result, err
 		}
 	}
@@ -158,7 +163,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 			return result, err
 		}
 	}
-	return post(ctx, o, &st, result, save, wait)
+	return post(ctx, o, &st, claimedAt, result, save, wait)
 }
 
 func say(o Options, line string) {
@@ -329,13 +334,14 @@ func rateDelay(r Response, now time.Time) time.Duration {
 // replyTarget returns the comment a report answers, but only when this Issue
 // delivered that comment. Reports without a source, or answering a comment of
 // another Issue or one seen before the first run, are never posted here.
-func replyTarget(o Options, st *State, report Report) (string, bool) {
+func replyTarget(o Options, st *State, claimedAt time.Time, report Report) (string, bool) {
 	if report.Fresh {
 		// A sourceless message goes to the claimed Issue only, and only when
-		// it was sent after this Issue's first run, so switching the claim
-		// never repeats an older message into another Issue.
+		// it was sent after both this Issue's first run and the current claim
+		// was made, so switching the claim, even back to an earlier Issue,
+		// never repeats an older message into an Issue.
 		first, err := time.Parse(time.RFC3339Nano, st.FirstRunAt)
-		if o.BindingPath == "" || err != nil || report.CreatedAt.Before(first) {
+		if o.BindingPath == "" || err != nil || report.CreatedAt.Before(first) || report.CreatedAt.Before(claimedAt) {
 			return "", false
 		}
 		return o.Issue.URL(), true
@@ -358,7 +364,7 @@ func replyText(target string, report Report) string {
 // post publishes each report once. The pending record is written before the
 // POST; a refusal clears it ("not sent"); an uncertain outcome keeps it so the
 // next pass can match it against the fetched comments instead of resending.
-func post(ctx context.Context, o Options, st *State, result Result, save func() error, wait func(string, time.Duration) (Result, error)) (Result, error) {
+func post(ctx context.Context, o Options, st *State, claimedAt time.Time, result Result, save func() error, wait func(string, time.Duration) (Result, error)) (Result, error) {
 	reports, err := o.Channel.Reports(ctx)
 	if err != nil {
 		return result, err
@@ -367,7 +373,7 @@ func post(ctx context.Context, o Options, st *State, result Result, save func() 
 		if _, done := st.Posted[report.ID]; done || strings.TrimSpace(report.Body) == "" {
 			continue
 		}
-		target, ours := replyTarget(o, st, report)
+		target, ours := replyTarget(o, st, claimedAt, report)
 		if !ours {
 			if !st.Unposted[report.ID] {
 				st.Unposted[report.ID] = true
