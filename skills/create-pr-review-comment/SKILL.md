@@ -13,16 +13,13 @@ description: |
 # Create PR Review Comment
 
 `create-pr-review-comment 3578`, a PR URL, or an unambiguous current branch
-starts Japanese review-comment drafting. Preparing a worktree isolates the
-actual PR revision without disturbing the caller; create it at
-`<repo-root>/.worktrees/pr-<number>-<head-label>`, never in a sibling
-directory. Use `git-github-operations` for its native
-procedure; preparation does not launch a tmux session or resident agent.
+starts Japanese review-comment drafting. Prepare or reuse a verified PR
+worktree by following `git-github-operations`.
 
 1. Resolve the repository and explicit PR number/URL. Without one, find the
    unique current-branch PR with `gh`; ask only if no unique target exists.
 2. Fetch body, discussion, reviews, commits, files, diff, exact head/base and
-   descriptive title. Prepare or reuse a verified PR worktree when needed.
+   descriptive title.
 3. Send one initial brief with URL, title, head/base, worktree, original
    requirements, accepted corrections, acceptance criteria and Japanese output
    rules. Use `subagent-review` and its `references/report.md` annotation
