@@ -1,10 +1,14 @@
 # Skills — embedded source and thin distribution
 
-Six canonical packages live under `skills/<name>/`: `stay-lazy`,
-`development-workflow`, `git-github-operations`, `panepals-send-message`,
-`subagent-review`, and `panepals-records`. Each package contains a complete
-`SKILL.md` and any needed references or helper scripts. Read a full entry or
-one Markdown reference from the matching binary:
+Seven canonical packages live under `skills/<name>/`. Two are core:
+`panepals-send-message` and `panepals-records`. Five are optional:
+`subagent-review`, `development-workflow`, `stay-lazy`,
+`git-github-operations` and `create-pr-review-comment`. Optional means not
+installed by default; every package is always embedded and readable. The tier of
+each package is set in `skills/tiers.json`, and bare `panepals skill` lists them
+with their tiers. Each package contains a complete `SKILL.md` and any needed
+references or helper scripts. Read a full entry or one Markdown reference from
+the matching binary:
 
 ```sh
 panepals skill panepals-send-message
@@ -17,7 +21,9 @@ explicit `resources` bundle; see `help resources`.
 
 `dist/skills/<name>/SKILL.md` contains the source frontmatter and the fixed
 one-line instruction to read the binary's matching entry. These Git-tracked
-files are the installable discovery entries for client Skill mechanisms. A
+files are the installable discovery entries for client Skill mechanisms;
+`dist/skill-lists/core.txt` and `dist/skill-lists/optional.txt` list the names
+of each tier, one per line. A
 consumer may install them with its supported client or declarative package
 method, alongside the **same revision** of the PanePals binary. An installed
 entry has no independent procedure body.

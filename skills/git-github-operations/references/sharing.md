@@ -7,6 +7,9 @@ comment operation and inspect the resulting page or API response to confirm the
 published file/body and destination. Keep source revision and meaningful
 limitations with the result.
 
+For Issue sharing, select or summarize the intended artifact for review before
+publishing; do not automatically upload the full canonical work log.
+
 A secret or unlisted Gist is discoverable by anyone who has its URL; it is not
 access-controlled. Do not put credentials, private machine paths or personal
 destination settings in the public embedded Skill package. If authorization for
@@ -15,8 +18,6 @@ through the configured route. Preserve a failed or uncertain publication result;
 do not blindly repeat a possibly committed operation.
 
 For Gist publication and verification, read [Gist delivery](gist-delivery.md)
-with `panepals skill git-github-operations gist-delivery`. For Issue
-creation and snapshot comments, read [Issue mailbox](issue-mailbox.md) with
-`panepals skill git-github-operations issue-mailbox`. The binary
-materializes their scripts through `panepals resources`; a source file
+with `panepals skill git-github-operations gist-delivery`. The binary
+materializes its script through `panepals resources`; a source file
 needs no task record.

@@ -26,6 +26,9 @@ class GeneratedSkillTests(unittest.TestCase):
         self.source.parent.mkdir(parents=True)
         self.source.write_text(HEADER + "\nDetailed procedure.\n")
         self.target = self.root / "dist/skills/postman-example/SKILL.md"
+        self.tiers = self.root / "skills/tiers.json"
+        self.tiers.write_text('{"postman-example": "optional"}\n')
+        self.lists = self.root / "dist/skill-lists"
 
     def test_lossless_header_single_line_and_idempotence(self):
         GENERATE(self.root)
@@ -69,6 +72,31 @@ class GeneratedSkillTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "obsolete distribution files"):
             GENERATE(self.root, check=True)
 
+    def test_tier_lists_are_generated_checked_and_leave_dist_skills_flat(self):
+        GENERATE(self.root)
+        self.assertEqual((self.lists / "core.txt").read_text(), "")
+        self.assertEqual((self.lists / "optional.txt").read_text(), "postman-example\n")
+        GENERATE(self.root, check=True)
+        self.tiers.write_text('{"postman-example": "core"}\n')
+        with self.assertRaisesRegex(ValueError, "stale Skills"):
+            GENERATE(self.root, check=True)
+        GENERATE(self.root)
+        self.assertEqual((self.lists / "core.txt").read_text(), "postman-example\n")
+        self.assertEqual((self.lists / "optional.txt").read_text(), "")
+        self.assertEqual([p.relative_to(self.root / "dist/skills").as_posix() for p in (self.root / "dist/skills").rglob("*") if p.is_file()], ["postman-example/SKILL.md"])
+
+    def test_tiers_must_name_exactly_the_skills_with_known_tiers(self):
+        for text, message in [
+            ("{}", "missing"),
+            ('{"postman-example": "optional", "ghost": "core"}', "extra"),
+            ('{"postman-example": "default-team"}', "unknown tiers"),
+        ]:
+            with self.subTest(text=text):
+                self.tiers.write_text(text)
+                with self.assertRaisesRegex(ValueError, message):
+                    GENERATE(self.root)
+                self.assertFalse(self.target.exists())
+
     def test_invalid_source_and_empty_inventory_fail(self):
         for source in ["no frontmatter", HEADER.replace("name: postman-example", "name: wrong")]:
             with self.subTest(source=source):
@@ -85,8 +113,12 @@ class GeneratedSkillTests(unittest.TestCase):
         second = self.root / "skills/other/SKILL.md"
         second.parent.mkdir()
         second.write_text(HEADER.replace("postman-example", "other"))
+        self.tiers.write_text('{"postman-example": "optional", "other": "optional"}\n')
         GENERATE(self.root)
         second.unlink()
+        with self.assertRaisesRegex(ValueError, "extra"):
+            GENERATE(self.root)
+        self.tiers.write_text('{"postman-example": "optional"}\n')
         with self.assertRaisesRegex(ValueError, "obsolete Skills"):
             GENERATE(self.root, check=True)
         GENERATE(self.root)
