@@ -36,8 +36,11 @@ func TestReplyGuidanceV2ChecksDelimiterWithoutChangingV1(t *testing.T) {
 	msg.External = nil
 	msg.NeedsReply = false
 	optional := OptionalReplyGuidance(msg)
-	if !strings.Contains(optional, "panepals send --to "+id+" --body-file ") || strings.Contains(optional, "<<'") {
-		t.Fatal("optional reply guidance lacks the body-file form", optional)
+	if !strings.Contains(optional, "<<'"+marker+"'") || !strings.Contains(optional, "check that no complete line") {
+		t.Fatal("optional reply guidance lacks collision check", optional)
+	}
+	if again := ContinueConversationGuidance(msg); !strings.Contains(again, "`panepals send-heredoc --to <configured-role>`") {
+		t.Fatal("version 3 continue-conversation text changed", again)
 	}
 }
 
@@ -56,6 +59,14 @@ func TestReplyGuidanceV4TeachesBodyFileCommands(t *testing.T) {
 		strings.Contains(external, "<<'") || strings.Contains(external, "heredoc") {
 		t.Fatal("v4 external guidance does not teach --body-file", external)
 	}
+	msg.NeedsReply = false
+	if optional := OptionalReplyGuidance(msg); !strings.Contains(optional, "panepals send --to "+id+" --body-file ") || strings.Contains(optional, "<<'") {
+		t.Fatal("v4 optional guidance does not teach --body-file", optional)
+	}
+	if again := ContinueConversationGuidance(msg); !strings.Contains(again, "panepals send --to <configured-role> --body-file <absolute path>") {
+		t.Fatal("v4 continue-conversation text does not teach --body-file", again)
+	}
+	msg.NeedsReply = true
 	msg.External = nil
 	msg.Kind = "execution-request"
 	if typed := ReplyGuidance(msg); !strings.Contains(typed, "panepals approve-execution --to "+id) {

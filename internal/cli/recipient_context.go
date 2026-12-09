@@ -239,7 +239,7 @@ func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.Recipient
 		guidance = strings.Replace(guidance, "exact command, reason, cwd and shell above", "exact command, reason, cwd and shell in Sender Message below", 1)
 	}
 	if workspace.IsOrdinaryReply(msg) {
-		guidance += "\nTo continue the conversation, start a fresh request with `panepals send --to <configured-role> --body-file <absolute path>`; this reply's message ID cannot be a reply target.\n"
+		guidance += workspace.ContinueConversationGuidance(msg)
 	} else if !msg.NeedsReply && msg.Kind == "" {
 		guidance += workspace.OptionalReplyGuidance(msg)
 	}

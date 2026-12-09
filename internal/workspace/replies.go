@@ -45,9 +45,23 @@ func ReplyHeredocDelimiter(id string) string { return "POSTMAN_BODY_" + id }
 const replyBodyFileNote = "Write the body with a file tool to a new, uniquely named Markdown file in an allowed place (by default `/tmp` or `$TMPDIR`), then pass its absolute path. The command only reads the file.\n\n"
 
 // OptionalReplyGuidance gives the material-response example for a message that
-// needs no reply.
+// needs no reply. Version 4 shows the body-file command; earlier versions keep
+// the heredoc form (and its delimiter check) they were written with.
 func OptionalReplyGuidance(msg Message) string {
-	return "\nIf a material response is needed, reply to this message ID; an exact reply creates no new reply obligation. " + replyBodyFileNote + "```sh\npanepals send --to " + msg.ID + " --body-file /tmp/<new-unique-name>.md\n```\n"
+	if msg.GuidanceVersion >= 4 {
+		return "\nIf a material response is needed, reply to this message ID; an exact reply creates no new reply obligation. " + replyBodyFileNote + "```sh\npanepals send --to " + msg.ID + " --body-file /tmp/<new-unique-name>.md\n```\n"
+	}
+	marker := ReplyHeredocDelimiter(msg.ID)
+	return "\nIf a material response is needed, reply to this message ID; an exact reply creates no new reply obligation:\n\n" + replyHeredocCheck + "```sh\npanepals send-heredoc --to " + msg.ID + " <<'" + marker + "'\n<your material response>\n" + marker + "\n```\n"
+}
+
+// ContinueConversationGuidance tells the reader of an ordinary reply how to
+// start a fresh request, in the command form of the message's guidance version.
+func ContinueConversationGuidance(msg Message) string {
+	if msg.GuidanceVersion >= 4 {
+		return "\nTo continue the conversation, start a fresh request with `panepals send --to <configured-role> --body-file <absolute path>`; this reply's message ID cannot be a reply target.\n"
+	}
+	return "\nTo continue the conversation, start a fresh request with `panepals send-heredoc --to <configured-role>`; this reply's message ID cannot be a reply target.\n"
 }
 
 // IsOrdinaryReply distinguishes an answer from a fresh request and from
@@ -72,7 +86,8 @@ func messageGuidanceV1(msg Message) string {
 }
 
 // messageGuidanceV4 teaches the body-file commands; versions 1 to 3 keep the
-// heredoc form their archives were written with.
+// heredoc form their archives were written with. This release reads version 4
+// but the writers still write version 3; a later release switches them.
 func messageGuidanceV4(msg Message) string {
 	start := "\n\n---\n<!-- postman reply guidance v4 -->\n"
 	end := "\n<!-- end postman reply guidance v4 -->\n"
@@ -116,7 +131,7 @@ func claimedReplySources(ws *os.Root, role string, ids []string) ([]Message, err
 			return nil, errors.New("invalid reply source receipt time")
 		}
 		if IsOrdinaryReply(msg) {
-			return nil, errors.New("cannot reply to an ordinary reply message ID; start a fresh request with send --to <configured-role> --body-file <absolute path>")
+			return nil, errors.New("cannot reply to an ordinary reply message ID; start a fresh request with send-heredoc --to <configured-role>")
 		}
 		if len(sources) > 0 {
 			first := sources[0]
@@ -180,7 +195,7 @@ func (m Mail) SendReply(ctx context.Context, rt Runtime, ids []string, body stri
 		if err != nil {
 			return err
 		}
-		msg = Message{ID: identity.ID, From: s.Caller.Role, To: first.From, Replies: replyReferences(sources), CreatedAt: identity.CreatedAt, Body: body, GuidanceVersion: 4}
+		msg = Message{ID: identity.ID, From: s.Caller.Role, To: first.From, Replies: replyReferences(sources), CreatedAt: identity.CreatedAt, Body: body, GuidanceVersion: 3}
 		staged, err := m.addLocalMessageContext(ctx, ws, s, &msg)
 		if err != nil {
 			return err

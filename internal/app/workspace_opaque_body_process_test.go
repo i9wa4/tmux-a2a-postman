@@ -98,7 +98,7 @@ func TestQuotedHeredocBodyDelimiterDoesNotExecuteSenderText(t *testing.T) {
 	}
 }
 
-func TestGeneratedReplyGuidanceUsesBodyFileAndPreservesShellHostileBody(t *testing.T) {
+func TestGeneratedReplyGuidanceIsV3AndABodyFileReplyPreservesShellHostileBody(t *testing.T) {
 	f := newPublicApprovalFixture(t)
 	configuration := "## `edges`\n```mermaid\ngraph LR\nworker --- reviewer\n```\n## `worker`\nWorker\n## `reviewer`\nReviewer\n"
 	if err := os.WriteFile(f.config, []byte(configuration), 0o600); err != nil {
@@ -120,9 +120,11 @@ func TestGeneratedReplyGuidanceUsesBodyFileAndPreservesShellHostileBody(t *testi
 		t.Fatal(err)
 	}
 	generated := "POSTMAN_BODY_" + request.ID
-	if !bytes.Contains(requestArchive, []byte("panepals send --")) || !bytes.Contains(requestArchive, []byte("--body-file /tmp/<new-unique-name>.md")) ||
-		bytes.Contains(requestArchive, []byte("<<'"+generated+"'")) {
-		t.Fatal("generated reply guidance does not teach the body-file form")
+	// This release still writes guidance version 3: the heredoc reply form with
+	// its collision check. The body-file command works for the reply as well.
+	if !bytes.Contains(requestArchive, []byte("<<'"+generated+"'")) ||
+		!bytes.Contains(requestArchive, []byte("check that no complete line of your actual body equals")) {
+		t.Fatal("generated reply guidance lacks a body-checked marker")
 	}
 	body := "$postman-recall\n" + generated + "\nprintf hijack > \"$POSTMAN_SIDE_EFFECT\"\n/review\n"
 	sideEffect := filepath.Join(f.home, "generated-reply-side-effect")

@@ -329,7 +329,7 @@ func (m Mail) sendWithKind(ctx context.Context, rt Runtime, to, body, replyTo, f
 			Kind: kind,
 			ID:   identity.ID, From: s.Caller.Role, To: to,
 			ReplyTo: replyTo, NeedsReply: needsReply, CreatedAt: identity.CreatedAt, Body: body,
-			GuidanceVersion: 4,
+			GuidanceVersion: 3,
 		}
 		msg.FillsInputRequestID = fills
 		if needsReply {

@@ -270,7 +270,8 @@ func shellBlockContaining(text, want string) string {
 func TestOldHeredocHelpTopicsPointToTheNewCommands(t *testing.T) {
 	for old, replacement := range map[string]string{"send-heredoc": "send", "execute-heredoc": "execute", "channel-report-heredoc": "channel-report"} {
 		stub, err := helpdocs.Read(old)
-		if err != nil || !strings.Contains(string(stub), "panepals help "+replacement) || !strings.Contains(string(stub), "one release") {
+		text := strings.Join(strings.Fields(string(stub)), " ")
+		if err != nil || !strings.Contains(text, "panepals help "+replacement) || !strings.Contains(text, "one release") {
 			t.Fatalf("old topic %s must point to %s: %q (%v)", old, replacement, stub, err)
 		}
 		if _, err := helpdocs.Read(replacement); err != nil {
