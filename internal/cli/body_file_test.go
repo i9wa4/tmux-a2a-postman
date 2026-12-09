@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,7 +116,7 @@ func TestBodyFileDefaultPlacesAreTmpAndTMPDIR(t *testing.T) {
 	} else if body, err := readBodyFile(real, nil); err != nil || body != "in tmp\n" {
 		t.Fatal("the resolved spelling of a /tmp path must be allowed too", real, body, err)
 	}
-	if places := bodyFilePlaces(nil); len(places) == 0 {
+	if places := bodyFilePlaces(nil, io.Discard); len(places) == 0 {
 		t.Fatal("default places must not be empty")
 	}
 }
@@ -178,5 +180,34 @@ func TestBodyFileCommandsDispatchAndOldNamesStay(t *testing.T) {
 		if got := Dispatch(command, nil, Config{}, h); got.Err != nil || !called[command] {
 			t.Fatalf("%s not dispatched to its own handler: %+v", command, got)
 		}
+	}
+}
+
+func TestMissingConfiguredPlaceIsNamedOnceAndDropped(t *testing.T) {
+	place := realDir(t)
+	missing := filepath.Join(place, "does-not-exist")
+	notADirectory := writeBody(t, filepath.Join(place, "plain-file"), "x\n")
+	var notice bytes.Buffer
+	places := bodyFilePlaces([]string{missing, place, notADirectory}, &notice)
+	if len(places) != 1 || places[0] != place {
+		t.Fatalf("only the existing directory must stay: %v", places)
+	}
+	lines := strings.Split(strings.TrimSuffix(notice.String(), "\n"), "\n")
+	if len(lines) != 2 || !strings.Contains(lines[0], missing) || !strings.Contains(lines[1], notADirectory) ||
+		!strings.Contains(lines[0], "body_file_places") || !strings.Contains(lines[0], "ignored") {
+		t.Fatalf("each dropped place must be named on its own line: %q", notice.String())
+	}
+	notice.Reset()
+	bodyFilePlaces(nil, &notice)
+	if notice.Len() != 0 {
+		t.Fatalf("a default place that is absent is not a configuration mistake: %q", notice.String())
+	}
+}
+
+func TestNoExistingConfiguredPlaceRefusesAndNamesTheKey(t *testing.T) {
+	path := writeBody(t, filepath.Join(realDir(t), "body.md"), "hello\n")
+	_, err := readBodyFile(path, []string{filepath.Join(realDir(t), "gone")})
+	if err == nil || !strings.Contains(err.Error(), "body_file_places") || !strings.Contains(err.Error(), "fix the body_file_places key") {
+		t.Fatalf("a configured list with no existing directory must be refused naming the key: %v", err)
 	}
 }

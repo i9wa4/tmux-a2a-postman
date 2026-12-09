@@ -14,9 +14,10 @@ import (
 const maxBodyFileBytes = 60 * 1024
 
 // bodyFilePlaces returns the resolved directories a body file may lie in: the
-// configured list, or /tmp and $TMPDIR by default. Places that do not exist
-// cannot contain a file and are left out.
-func bodyFilePlaces(configured []string) []string {
+// configured list, or /tmp and $TMPDIR by default. A place that does not exist,
+// or is not a directory, cannot contain a file: it is dropped, and a configured
+// one is named once on standard error so a typo does not go unnoticed.
+func bodyFilePlaces(configured []string, notice io.Writer) []string {
 	candidates := configured
 	if len(candidates) == 0 {
 		candidates = []string{"/tmp"}
@@ -27,7 +28,16 @@ func bodyFilePlaces(configured []string) []string {
 	var places []string
 	for _, candidate := range candidates {
 		real, err := filepath.EvalSymlinks(candidate)
+		if err == nil {
+			var info os.FileInfo
+			if info, err = os.Stat(real); err == nil && !info.IsDir() {
+				err = errors.New("not a directory")
+			}
+		}
 		if err != nil {
+			if len(configured) > 0 {
+				fmt.Fprintf(notice, "panepals: body_file_places entry %s does not exist or is not a directory and is ignored\n", candidate)
+			}
 			continue
 		}
 		places = append(places, real)
@@ -44,7 +54,13 @@ func insidePlace(real, place string) bool {
 // final symlink, and every later check uses that open file, so the file cannot
 // be swapped between the check and the read. The command only reads the file.
 func readBodyFile(path string, configured []string) (string, error) {
-	places := bodyFilePlaces(configured)
+	places := bodyFilePlaces(configured, os.Stderr)
+	if len(places) == 0 {
+		if len(configured) > 0 {
+			return "", errors.New("body file refused: no directory listed in body_file_places in the configuration exists; fix the body_file_places key")
+		}
+		return "", errors.New("body file refused: neither /tmp nor $TMPDIR is an existing directory; set body_file_places in the configuration")
+	}
 	refuse := func(reason string) error {
 		return fmt.Errorf("body file %s; allowed places: %s", reason, strings.Join(places, ", "))
 	}

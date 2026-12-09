@@ -26,8 +26,11 @@ allowed place. By default the allowed places are `/tmp` and the user's
 `$TMPDIR`; the `body_file_places` list in the configuration replaces them.
 The check uses the resolved real path, so `/tmp` seen as `/private/tmp` and
 `../` segments are judged by where the file really is. A refusal names the
-allowed places. JSON escaping and recovery metadata must also fit the
-durable-record limit, so some bodies have a smaller limit.
+allowed places. A configured place that does not exist (or is not a directory)
+is dropped, and one line on standard error names it; if no place is left, the
+command refuses and names the `body_file_places` key. JSON escaping and
+recovery metadata must also fit the durable-record limit, so some bodies have a
+smaller limit.
 
 The old `send-heredoc` reads the body from quoted heredoc stdin. It still works
 for one release and prints a one-line notice on standard error.

@@ -125,3 +125,37 @@ func TestOldHeredocCommandsStillWorkAndPrintOneNotice(t *testing.T) {
 		t.Fatalf("execute-heredoc must print its notice even on failure: %q", diagnostic)
 	}
 }
+
+func TestMissingConfiguredPlaceIsReportedAndEmptyListNamesTheKey(t *testing.T) {
+	f := newPublicApprovalFixture(t)
+	allowed, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(allowed, "no-such-place")
+	frontmatter := func(places ...string) string {
+		text := "---\nbody_file_places:\n"
+		for _, place := range places {
+			text += "  - " + place + "\n"
+		}
+		return text + "---\n## `edges`\n```mermaid\ngraph LR\nworker --- peer\n```\n## `worker`\nWorker\n## `peer`\nPeer\n"
+	}
+	body := filepath.Join(allowed, "inside.md")
+	if err := os.WriteFile(body, []byte("inside\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f.config, []byte(frontmatter(missing, allowed)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, combined, err := f.childOutput("", "send", "--config", f.config, "--to", "peer", "--body-file", body)
+	if err != nil || !strings.Contains(out, `"success":true`) || strings.Count(combined, "body_file_places entry "+missing+" does not exist or is not a directory and is ignored") != 1 {
+		t.Fatalf("the missing place must be named once and the send must still work: %v %q", err, combined)
+	}
+	if err := os.WriteFile(f.config, []byte(frontmatter(missing)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, combined, err = f.childOutput("", "send", "--config", f.config, "--to", "peer", "--body-file", body)
+	if err == nil || !strings.Contains(combined, "fix the body_file_places key") {
+		t.Fatalf("with no place left the refusal must name the key: %v %q", err, combined)
+	}
+}

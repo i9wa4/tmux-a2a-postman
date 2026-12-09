@@ -23,7 +23,7 @@ chain applies. The optional heartbeat commands read only the selected file's
 | YAML external fields             | Optional root/workspace/session scalar strings together   | Binds the named interface workspace/session to a separately provisioned file channel.       |
 | YAML `presets`                   | Optional named ordered columns/panes                      | Explicit `launch-agents` only; never evaluated by policy rendering or ordinary mail.        |
 | YAML `daemon.defaults.heartbeat` | Optional duration `every` of at least 1s and UTF-8 `body` | Used only by explicit heartbeat and foreground daemon commands.                             |
-| YAML `body_file_places`          | Optional list of 1 to 16 clean absolute directories       | Replaces the default `/tmp` and `$TMPDIR` as the places a `--body-file` may lie in.         |
+| YAML `body_file_places`          | Optional list of 1 to 16 clean absolute directories       | Replaces the default `/tmp` and `$TMPDIR`; a missing place is named on stderr, dropped.     |
 | H2 `edges`                       | One Mermaid graph, supported subset below                 | Validates allowed role routes and optional reviewer/interface designation.                  |
 | H2 `common_template`             | Optional Markdown                                         | Cooperative instructions included for every intended recipient.                             |
 | H2 role name                     | Optional role Markdown; roles can also be graph nodes     | Includes only the selected recipient's full role contract.                                  |
