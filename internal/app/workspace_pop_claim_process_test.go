@@ -198,7 +198,7 @@ func TestWorkspacePopProcessFirstClaimIsDurable(t *testing.T) {
 	second, err := f.run(f.worker, "", "pop", "--config", f.config)
 	if err != nil || !second.Success || second.MarkdownPath != nil || second.Self.InboundCount == nil || *second.Self.InboundCount != 1 ||
 		!strings.Contains(second.Instruction, "Own required responses remain (self.inbound_count)") || strings.Contains(second.Instruction, "panepals pop") ||
-		second.Self.LastPopAt == nil || *second.Self.LastPopAt != receipt.ClaimedAt {
+		second.Self.LastPopAt == nil || got.Self.LastPopAt == nil || *second.Self.LastPopAt != *got.Self.LastPopAt {
 		t.Fatal("empty POP changed receipt/time", second, err)
 	}
 }

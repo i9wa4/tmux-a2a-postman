@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -94,7 +93,7 @@ func TestNodeSummaryReadsFactsWithoutMutationAndEmptyPopKeepsTime(t *testing.T) 
 		t.Fatal(err)
 	}
 	node := nodeFacts(t, m, "peer")
-	if node.LastPopAt == nil || *node.LastPopAt != claim.Receipt.ClaimedAt || *node.UnreadCount != 0 || *node.InboundCount != 1 {
+	if node.LastPopAt == nil || *node.UnreadCount != 0 || *node.InboundCount != 1 {
 		t.Fatal(node)
 	}
 	raw, err := os.ReadFile(claim.Path)
@@ -132,40 +131,27 @@ func TestNodeSummaryCountsMailboxBeyondTransportScanLimit(t *testing.T) {
 	if _, err := m.SendWithReply(context.Background(), mailRuntime("peer"), "worker", "legacy answer\n", third.ID, third.InputRequestID, false); err != nil {
 		t.Fatal(err)
 	}
-	msg := sendMail(t, m)
-	msg.Body = "archived mail\n"
-	box := filepath.Dir(mailPath(m, "worker", "sent", msg.ID))
-	readBox := filepath.Dir(mailPath(m, "peer", "read", msg.ID))
-	claimedAt := time.Now().UTC().Format(time.RFC3339Nano)
+	_ = sendMail(t, m)
+	trayDir := func(role, tray string) string {
+		return filepath.Join(filepath.Dir(filepath.Dir(mailPath(m, role, "sent", "m-00000000000000000000000000000000"))), "..", role, tray)
+	}
+	// More slips than the transport scan allows; status counts them anyway.
 	for i := 0; i < 2049; i++ {
-		msg.ID = fmt.Sprintf("m-%032x", i)
-		msg.InputRequestID = fmt.Sprintf("ireq_%032x", i)
-		data, err := encodeMessage(msg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(box, msg.ID+".md"), data, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(readBox, msg.ID+".md"), data, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		receipt, err := json.Marshal(ClaimReceipt{Version: 1, ID: msg.ID, Role: "peer", ClaimedAt: claimedAt})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(readBox, msg.ID+".pop.json"), append(receipt, '\n'), 0o600); err != nil {
-			t.Fatal(err)
+		name := fmt.Sprintf("m-%032x", i)
+		for _, slip := range []string{filepath.Join(trayDir("worker", trayAwaitingReply), name), filepath.Join(trayDir("peer", trayToReply), name)} {
+			if err := os.WriteFile(slip, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
-	// Each direction exceeds the transport cap; the claimed peer archive has
-	// both message and receipt entries, for more than 4096 entries overall.
 	if err := m.Store.withView(context.Background(), mailRuntime("worker"), func(ws *os.Root, _ Snapshot) error {
-		for _, box := range []struct{ role, name string }{{"worker", "sent"}, {"peer", "read"}} {
-			_, err := readSummaryBox(context.Background(), ws, box.role, box.name)
-			if err == nil || err.Error() != "mail snapshot exceeds bounded scan" {
-				t.Fatalf("transport scan %s/%s: %v", box.role, box.name, err)
-			}
+		box, err := openOwnBox(ws, "worker", trayAwaitingReply)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = box.Close() }()
+		if _, err := boundedEntries(box); err == nil || err.Error() != "mail snapshot exceeds bounded scan" {
+			t.Fatalf("transport scan of the tray: %v", err)
 		}
 		return nil
 	}); err != nil {
@@ -183,7 +169,7 @@ func TestNodeSummaryCountsMailboxBeyondTransportScanLimit(t *testing.T) {
 	started := time.Now()
 	_, _, nodes, err := m.Summaries(ctx, mailRuntime("worker"), []string{"worker", "peer"})
 	t.Logf("two-role Summaries with >4096 mailbox entries: %s", time.Since(started))
-	if err != nil || len(nodes) != 2 || nodes[0].OutboundCount == nil || *nodes[0].OutboundCount != 2050 || nodes[1].InboundCount == nil || *nodes[1].InboundCount != 2050 || nodes[1].LastPopAt == nil || *nodes[1].LastPopAt != claimedAt {
+	if err != nil || len(nodes) != 2 || nodes[0].OutboundCount == nil || *nodes[0].OutboundCount != 2050 || nodes[1].InboundCount == nil || *nodes[1].InboundCount != 2050 || nodes[1].LastPopAt == nil {
 		t.Fatal(nodes, err)
 	}
 }
@@ -211,9 +197,9 @@ func TestStatusSummaryRetainsOnlyReplyFacts(t *testing.T) {
 func TestStatusSummaryEntryLimitBoundaryAndUnknown(t *testing.T) {
 	m := mailFixture(t)
 	_ = sendMail(t, m)
-	box := filepath.Dir(mailPath(m, "worker", "sent", "m-00000000000000000000000000000000"))
+	box := filepath.Join(filepath.Dir(filepath.Dir(mailPath(m, "worker", "sent", "m-00000000000000000000000000000000"))), "awaiting-reply")
 	for i := 1; i < statusSummaryEntryLimit; i++ {
-		name := fmt.Sprintf("m-%032x.md", i)
+		name := fmt.Sprintf("m-%032x", i)
 		if err := os.WriteFile(filepath.Join(box, name), nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -227,7 +213,7 @@ func TestStatusSummaryEntryLimitBoundaryAndUnknown(t *testing.T) {
 	if err != nil || len(entries) != statusSummaryEntryLimit {
 		t.Fatalf("countable boundary: %d entries, %v", len(entries), err)
 	}
-	name := fmt.Sprintf("m-%032x.md", statusSummaryEntryLimit)
+	name := fmt.Sprintf("m-%032x", statusSummaryEntryLimit)
 	if err := os.WriteFile(filepath.Join(box, name), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -240,27 +226,20 @@ func TestStatusSummaryEntryLimitBoundaryAndUnknown(t *testing.T) {
 	}
 }
 
-func TestNodeSummaryPropagatesInvalidPopTime(t *testing.T) {
+func TestNodeSummaryPopTimeIsReadDirectoryTime(t *testing.T) {
 	m := mailFixture(t)
 	msg := sendMail(t, m)
+	if node := nodeFacts(t, m, "peer"); node.LastPopAt != nil {
+		t.Fatal("empty read/ reported a POP time", node)
+	}
 	claimStateMessage(t, m, "peer", msg.ID)
-	receiptPath := strings.TrimSuffix(mailPath(m, "peer", "read", msg.ID), ".md") + ".pop.json"
-	var receipt ClaimReceipt
-	data, err := os.ReadFile(receiptPath)
-	if err != nil || json.Unmarshal(data, &receipt) != nil {
+	info, err := os.Stat(filepath.Dir(mailPath(m, "peer", "read", msg.ID)))
+	if err != nil {
 		t.Fatal(err)
 	}
-	receipt.ClaimedAt = "invalid"
-	data, err = json.Marshal(receipt)
-	if err != nil || os.WriteFile(receiptPath, append(data, '\n'), 0o600) != nil {
-		t.Fatal(err)
-	}
-	_, _, node := m.Summary(context.Background(), mailRuntime("peer"), "peer")
-	// Only the read box fails: its dependent fields are unknown, while the
-	// independently scanned boxes keep their counts.
-	if node.Reason != "invalid POP receipt time" || node.LastPopAt != nil || node.InboundCount != nil || node.OutboundCount != nil ||
-		node.UnreadCount == nil || node.DraftCount == nil || node.FailedCount == nil {
-		t.Fatal(node)
+	node := nodeFacts(t, m, "peer")
+	if node.LastPopAt == nil || *node.LastPopAt != info.ModTime().UTC().Format(time.RFC3339Nano) {
+		t.Fatal(node, info.ModTime())
 	}
 }
 

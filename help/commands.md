@@ -21,7 +21,8 @@ send-heredoc --to <node|session:interface|POP'd-id[,POP'd-id...]>: heredoc stdin
 heartbeat: send one verified interface request from literal heredoc or selected
 default. schedule-next heartbeat: query the current CLI's selected heartbeat
 interval as JSON. daemon [--every <duration>] -- heartbeat: optional foreground
-fresh-CLI loop. execute-heredoc --reason <why>: heredoc stdin, child streams and
+fresh-CLI loop. rebuild-trays: person-run repair of the reply trays; no
+arguments. execute-heredoc --reason <why>: heredoc stdin, child streams and
 final JSON on stderr. approve-execution --to <one-POP'd-execution-request-id>
 --reason <why>. decline-execution --to <one-POP'd-execution-request-id> --reason
 <why>. skill [<name> [reference]]: browse embedded Skills or read an entry or

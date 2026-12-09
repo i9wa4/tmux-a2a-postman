@@ -23,6 +23,7 @@ type Handlers struct {
 	SendHeredoc      func([]string) error
 	Heartbeat        func([]string) error
 	ScheduleNext     func([]string) error
+	RebuildTrays     func([]string) error
 	Daemon           func([]string) error
 	Version          func([]string) error
 	Help             func([]string)
@@ -66,6 +67,8 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		handler = h.DeclineExecution
 	case "send-heredoc":
 		handler = h.SendHeredoc
+	case "rebuild-trays":
+		handler = h.RebuildTrays
 	case "heartbeat":
 		handler = h.Heartbeat
 	case "schedule-next":

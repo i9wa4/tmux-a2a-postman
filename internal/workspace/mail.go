@@ -249,7 +249,7 @@ func mailBox(ws *os.Root, role, box string) (*os.Root, error) {
 		return nil, err
 	}
 	defer func(closeFn func() error) { _ = closeFn() }(agent.Close)
-	for _, dir := range []string{"draft", "inbox", "read", "sent", "failed", "pane"} {
+	for _, dir := range []string{"draft", "inbox", "read", "sent", "failed", "pane", trayToReply, trayAwaitingReply} {
 		handle, err := privateDir(agent, dir, true)
 		if err != nil {
 			return nil, err
@@ -545,6 +545,9 @@ func (m Mail) publish(ws *os.Root, msg Message) (retErr error) {
 	if err := ensureMessage(sent, msg); err != nil {
 		return err
 	}
+	if err := slipsAfterSend(ws, msg); err != nil {
+		return err
+	}
 	return m.step("send-sent")
 }
 
@@ -674,6 +677,9 @@ func (m Mail) archive(ws *os.Root, tx mailTransaction) (retErr error) {
 		return err
 	}
 	if err := syncDirectory(read); err != nil {
+		return err
+	}
+	if err := slipsAfterClaim(ws, msg); err != nil {
 		return err
 	}
 	return m.step("claim-receipt")

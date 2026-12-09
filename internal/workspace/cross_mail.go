@@ -269,6 +269,9 @@ func (m Mail) finishCross(sourceWS, destinationWS, journal *os.Root, tx mailTran
 	if err := ensureMessage(sent, msg); err != nil {
 		return err
 	}
+	if err := slipsAfterSend(sourceWS, msg); err != nil {
+		return err
+	}
 	if err := m.step("cross-sent"); err != nil {
 		return err
 	}

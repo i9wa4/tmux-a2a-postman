@@ -30,6 +30,7 @@ applicable results gain only additive optional `instruction`. Status follows §3
 | `pop`                      | Claim one own unread mail and return its final archive path     |
 | `send-heredoc`             | Send a new request or answer a claimed original request         |
 | `heartbeat`                | Send one reply-required request to the local verified interface |
+| `rebuild-trays`            | Person-run repair: rebuild the caller's two reply trays         |
 | `schedule-next heartbeat`  | Query the selected interval for a foreground daemon             |
 | `daemon -- heartbeat`      | Optional foreground loop invoking fresh CLI subprocesses        |
 | `execute-heredoc`          | Review and execute source in the caller's shell environment     |
@@ -130,22 +131,34 @@ Both an attributed saved pane `status` and operation `self` use these fields:
 }
 ```
 
-| Field                   | Meaning                                                           |
-| ----------------------- | ----------------------------------------------------------------- |
-| `unread_count`          | Message files in this node's inbox                                |
-| `inbound_count`         | Received reply-required requests without an exact sent reply      |
-| `outbound_count`        | Sent reply-required requests without an arriving exact reply      |
-| `draft_count`           | Fully staged messages whose delivery/save is not complete         |
-| `failed_count`          | Preserved messages with confirmed non-delivery evidence           |
-| `last_pop_at`           | Latest successful claim receipt's time, including internal claims |
-| `last_capture_at`       | Latest successfully saved observation of the current native pane  |
-| `last_screen_change_at` | Time a snapshot observed a difference from its valid predecessor  |
+| Field                   | Meaning                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| `unread_count`          | Message files in this node's inbox                               |
+| `inbound_count`         | To reply: to-reply slips plus reply-required mail in the inbox   |
+| `outbound_count`        | Awaiting reply: awaiting-reply slips not answered by inbox mail  |
+| `draft_count`           | Fully staged messages whose delivery/save is not complete        |
+| `failed_count`          | Preserved messages with confirmed non-delivery evidence          |
+| `last_pop_at`           | Directory time of `read/`; null while `read/` is empty           |
+| `last_capture_at`       | Latest successfully saved observation of the current native pane |
+| `last_screen_change_at` | Time a snapshot observed a difference from its valid predecessor |
 
-An empty POP does not update last_pop_at. Copying files or changing mtimes does
-not update it either. The first pane snapshot has no preceding difference;
-changing pane/process incarnation resets that comparison. Screen changes do
-not establish progress, notification acceptance, comprehension or task success.
-State-machine labels such as working/idle are deliberately deferred.
+An empty POP does not update last_pop_at. Any change to `read/` does, including
+copying files into it or an internal claim. The first pane snapshot has no
+preceding difference; changing pane/process incarnation resets that comparison.
+Screen changes do not establish progress, notification acceptance, comprehension
+or task success. State-machine labels such as working/idle are deliberately
+deferred.
+
+Status never reads or lists `read/` or `sent/`. Each role mailbox has two trays
+of empty slips named by message ID, `to-reply/` and `awaiting-reply/`. A POP of
+a reply-required request adds its to-reply slip; sending the answer removes it.
+Sending a reply-required request adds its awaiting-reply slip; the POP of the
+answer removes it. A failed delivery leaves no slip. The counts are the trays
+plus the inbox, so they stay cheap however much mail is archived. The trays
+start empty after an upgrade: requests that were open then are not counted until
+they are answered, or until a person runs `rebuild-trays`. In the send and POP
+`self` output only, the same two numbers also appear as `to_reply_count` and
+`awaiting_reply_count`; the saved status snapshot does not carry them.
 
 Counts concern message files, not receipts or failure sidecars. POP alone never
 closes a reply obligation. A matching reply closes its sender's outbound wait

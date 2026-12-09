@@ -7,6 +7,7 @@ pop                Claim one own unread message; return its archive path
 send-heredoc       Send a new request or reply to claimed message IDs
 heartbeat          Send one reply-required request to the verified interface
 schedule-next      Query the current CLI heartbeat schedule as JSON
+rebuild-trays      Person-run repair of the reply trays behind the counts
 daemon             Opt-in foreground wrapper for repeated fresh CLI calls
 execute-heredoc    Run source in an initialized shell after needed approval
 approve-execution  Approve one own POP'd execution request, with a reason
