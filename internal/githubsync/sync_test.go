@@ -704,3 +704,182 @@ func TestPendingRepliesStayWithTheOldIssueWhenTheClaimMoves(t *testing.T) {
 		t.Fatalf("pending reply moved: %+v", st)
 	}
 }
+
+func TestSourcelessMessageIsPostedToTheClaimedIssueOnly(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	seedAndDeliver(t, o, client)
+	sent := o.Now().Add(30 * time.Second)
+	channel.reports = []Report{{ID: "m-fresh", Body: "Hello from the interface\n", SourceFile: "remote.md", Fresh: true, CreatedAt: sent}}
+	r := mustRun(t, o)
+	if r.Posted != 1 || len(client.posts) != 1 || client.posts[0] != "to https://github.com/o/r/issues/7\n\nHello from the interface" {
+		t.Fatalf("result=%+v posts=%q", r, client.posts)
+	}
+	mustRun(t, o)
+	if len(client.posts) != 1 {
+		t.Fatalf("posted twice: %q", client.posts)
+	}
+	// Another Issue on the same binding is refused before it can post anything.
+	other := o
+	other.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	other.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	otherClient := &fakeClient{etag: `"x"`}
+	other.Client = otherClient
+	channel.reports = append(channel.reports, Report{ID: "m-fresh-2", Body: "second", Fresh: true, CreatedAt: sent})
+	if _, err := Run(context.Background(), other); err == nil {
+		t.Fatal("another Issue ran on the claimed binding")
+	}
+	if len(otherClient.posts) != 0 || len(otherClient.gets) != 0 {
+		t.Fatalf("the other Issue did work: gets=%d posts=%d", len(otherClient.gets), len(otherClient.posts))
+	}
+}
+
+func TestSourcelessMessageNeedsTheClaimAndDoesNotCrossAClaimSwitch(t *testing.T) {
+	// Without a claim path nothing sourceless is posted.
+	o, client, channel, stderr := newPass(t)
+	seedAndDeliver(t, o, client)
+	channel.reports = []Report{{ID: "m-fresh", Body: "unclaimed", Fresh: true, CreatedAt: o.Now().Add(time.Minute)}}
+	mustRun(t, o)
+	if len(client.posts) != 0 || !strings.Contains(stderr.String(), "report m-fresh not posted") {
+		t.Fatalf("posts=%q stderr=%q", client.posts, stderr.String())
+	}
+	// A message sent before this Issue's first run is never posted to it, so
+	// switching the claim does not repeat older messages into a new Issue.
+	o2, client2, channel2, _ := newPass(t)
+	o2.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	seedAndDeliver(t, o2, client2)
+	channel2.reports = []Report{{ID: "m-old", Body: "to the first Issue", Fresh: true, CreatedAt: o2.Now().Add(30 * time.Second)}}
+	mustRun(t, o2)
+	if len(client2.posts) != 1 {
+		t.Fatalf("first Issue posts %q", client2.posts)
+	}
+	if err := os.Remove(o2.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	next := o2
+	next.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	next.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	nextClient := &fakeClient{etag: `"n"`}
+	next.Client = nextClient
+	later := o2.Now().Add(10 * time.Minute)
+	next.Now = func() time.Time { return later }
+	channel2.reports = append(channel2.reports, Report{ID: "m-new", Body: "to the second Issue", Fresh: true, CreatedAt: later.Add(time.Minute)})
+	mustRun(t, next)
+	mustRun(t, next)
+	if len(nextClient.posts) != 1 || !strings.HasPrefix(nextClient.posts[0], "to https://github.com/o/public/issues/9\n\nto the second Issue") {
+		t.Fatalf("second Issue posts %q", nextClient.posts)
+	}
+}
+
+func TestSwitchingBackToAnIssueDoesNotPostTheOtherIssuesMessages(t *testing.T) {
+	oA, clientA, channel, _ := newPass(t)
+	oA.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	at := func(minutes int, seconds int) time.Time {
+		return time.Date(2026, 12, 9, 2, minutes, seconds, 0, time.UTC)
+	}
+	oA.Now = func() time.Time { return at(0, 0) }
+	seedAndDeliver(t, oA, clientA)
+	// A is claimed first and gets its own message.
+	channel.reports = []Report{{ID: "m-a1", Body: "for A, first period", Fresh: true, CreatedAt: at(0, 30)}}
+	mustRun(t, oA)
+	// The claim moves to B, which gets its message.
+	if err := os.Remove(oA.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	oB := oA
+	oB.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	oB.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	clientB := &fakeClient{etag: `"b"`}
+	oB.Client = clientB
+	oB.Now = func() time.Time { return at(10, 0) }
+	channel.reports = append(channel.reports, Report{ID: "m-b1", Body: "for B, private", Fresh: true, CreatedAt: at(10, 30)})
+	mustRun(t, oB)
+	if len(clientB.posts) != 1 || !strings.Contains(clientB.posts[0], "for B, private") {
+		t.Fatalf("B posts %q", clientB.posts)
+	}
+	// The claim moves back to A. A's old first run lies before B's message, but
+	// the new claim does not: B's message is never posted to A, A's later one is.
+	if err := os.Remove(oA.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	back := oA
+	back.Now = func() time.Time { return at(20, 0) }
+	channel.reports = append(channel.reports, Report{ID: "m-a2", Body: "for A, after returning", Fresh: true, CreatedAt: at(20, 30)})
+	clientA.etag = `"a2"`
+	mustRun(t, back)
+	if len(clientA.posts) != 2 || !strings.Contains(clientA.posts[0], "for A, first period") || !strings.Contains(clientA.posts[1], "for A, after returning") {
+		t.Fatalf("A posts %q", clientA.posts)
+	}
+	for _, p := range clientA.posts {
+		if strings.Contains(p, "private") {
+			t.Fatalf("B's message reached A: %q", p)
+		}
+	}
+	if len(clientB.posts) != 1 {
+		t.Fatalf("B posts changed: %q", clientB.posts)
+	}
+}
+
+func TestClaimWithoutClaimedAtUsesTheFileTimeAndTheNextRunRecordsIt(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bindings", "abc.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	old := `{"version": 1, "issue_url": "https://github.com/o/r/issues/7"}` + "\n"
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stamp := time.Date(2026, 12, 9, 2, 5, 0, 0, time.UTC)
+	if err := os.Chtimes(path, stamp, stamp); err != nil {
+		t.Fatal(err)
+	}
+	url, at, err := ReadClaim(path)
+	if err != nil || url != "https://github.com/o/r/issues/7" || !at.Equal(stamp) {
+		t.Fatalf("url=%q at=%v err=%v", url, at, err)
+	}
+	if raw, _ := os.ReadFile(path); string(raw) != old {
+		t.Fatalf("ReadClaim wrote the file: %q", raw)
+	}
+	// A pass for that Issue uses the file time as the cutoff, then records it.
+	o, client, channel, _ := newPass(t)
+	o.BindingPath = path
+	seedAndDeliver(t, o, client)
+	channel.reports = []Report{
+		{ID: "m-before", Body: "before the claim file time", Fresh: true, CreatedAt: stamp.Add(-time.Minute)},
+		{ID: "m-after", Body: "after the claim file time", Fresh: true, CreatedAt: stamp.Add(time.Minute)},
+	}
+	mustRun(t, o)
+	if len(client.posts) != 1 || !strings.Contains(client.posts[0], "after the claim file time") {
+		t.Fatalf("posts %q", client.posts)
+	}
+	raw, _ := os.ReadFile(path)
+	if !strings.Contains(string(raw), `"claimed_at": "2026-12-09T02:05:00Z"`) || !strings.Contains(string(raw), `"version": 1`) || !strings.Contains(string(raw), "issues/7") {
+		t.Fatalf("the same-Issue run did not record the file time: %q", raw)
+	}
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v", info.Mode())
+	}
+	// The cutoff stays at the file time although the file was just rewritten:
+	// a later run still posts nothing older.
+	channel.reports = append(channel.reports, Report{ID: "m-later", Body: "sent after the claim", Fresh: true, CreatedAt: stamp.Add(2 * time.Minute)})
+	mustRun(t, o)
+	if len(client.posts) != 2 || !strings.Contains(client.posts[1], "sent after the claim") {
+		t.Fatalf("posts %q", client.posts)
+	}
+	if _, at, err := ReadClaim(path); err != nil || !at.Equal(stamp) {
+		t.Fatalf("at=%v err=%v", at, err)
+	}
+}
+
+func TestNewClaimFilesRecordWhenTheClaimWasMade(t *testing.T) {
+	o, _, _, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	mustRun(t, o)
+	raw, _ := os.ReadFile(o.BindingPath)
+	if !strings.Contains(string(raw), `"claimed_at": "2026-12-09T02:00:00Z"`) || !strings.Contains(string(raw), `"version": 1`) {
+		t.Fatalf("claim %q", raw)
+	}
+	if _, at, err := ReadClaim(o.BindingPath); err != nil || !at.Equal(o.Now()) {
+		t.Fatalf("at=%v err=%v", at, err)
+	}
+}

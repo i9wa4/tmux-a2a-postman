@@ -309,6 +309,9 @@ func recipientAddresses(topology config.WorkspaceTopology, node string) []string
 	for peer := range seen {
 		addresses = append(addresses, peer)
 	}
+	if node == topology.InterfaceNode && topology.ExternalRoot != "" {
+		addresses = append(addresses, workspace.RemoteRecipient)
+	}
 	sort.Strings(addresses)
 	return addresses
 }

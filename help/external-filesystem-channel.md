@@ -171,6 +171,32 @@ action. Unread exchange mail must be POP'd and fully read first. The existing
 combined-reply bound of 16 claimed messages applies; beyond it the command fails
 explicitly instead of claiming the whole exchange is closed.
 
+### 5.1. Conversation with `remote`
+
+When a binding is configured, its interface node (and only that node) may
+address the virtual recipient `remote`. It is derived from the binding, so the
+name `remote` is reserved and cannot also be a topology node.
+
+```sh
+panepals send-heredoc --to remote <<'POSTMAN_BODY_7f4c39b2'
+Plain conversational text.
+POSTMAN_BODY_7f4c39b2
+```
+
+A new message starts a fresh exchange. When `github-sync` carries the channel,
+a new message needs the Issue it has claimed (see `panepals help github-sync`);
+before that, it fails with "no Issue is bound yet; run github-sync ISSUE_URL
+first". A reply to claimed external mail uses
+that exact message ID (one ID; combined replies are not available):
+`panepals send-heredoc --to m-<claimed-id>`. Both commit ordinary outgoing mail
+and publish the exact body, with no header, to `outbox/<message-id>.md`. They
+send no tmux notification and create no reply obligation. A reply record keeps
+the claimed message ID and its inbound filename for correlation.
+
+This conversation never closes, blocks, supersedes or answers a decision:
+`done`, `blocked` and `pending` reports keep their own commands, and a reply
+after a terminal report is still allowed. Other nodes cannot address `remote`.
+
 ## 6. Outbox, catch-up and retention
 
 Reports first commit as ordinary outgoing mail, then stage complete

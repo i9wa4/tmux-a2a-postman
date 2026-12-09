@@ -93,7 +93,7 @@ func (g githubSyncChannel) Reports(ctx context.Context) ([]githubsync.Report, er
 	}
 	out := make([]githubsync.Report, 0, len(reports))
 	for _, report := range reports {
-		out = append(out, githubsync.Report{ID: report.ID, Body: report.Body, SourceFile: report.SourceFile})
+		out = append(out, githubsync.Report{ID: report.ID, Body: report.Body, SourceFile: report.SourceFile, Fresh: report.Fresh, CreatedAt: report.CreatedAt})
 	}
 	return out, nil
 }

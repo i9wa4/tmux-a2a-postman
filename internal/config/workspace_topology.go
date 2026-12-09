@@ -161,6 +161,9 @@ func parseWorkspaceTopology(ctx context.Context, content string) (WorkspaceTopol
 			(result.ExternalWorkspace != "~" && !strings.HasPrefix(result.ExternalWorkspace, "~/")) {
 			return result, errors.New("external mailbox requires absolute root, canonical HOME-relative workspace, session and interface_node")
 		}
+		if nodes["remote"] {
+			return result, errors.New("topology node name remote is reserved for the external recipient")
+		}
 	}
 	// Use the same native role grammar as config validation. A class declaration
 	// alone cannot conjure an otherwise unknown node.

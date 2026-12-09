@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -17,6 +18,10 @@ type ExternalReport struct {
 	State      string
 	Body       string
 	SourceFile string
+	// Fresh is a message sent to the virtual recipient that answers no claimed
+	// request. CreatedAt is its commit time.
+	Fresh     bool
+	CreatedAt time.Time
 }
 
 // DeliverExternalInput publishes one complete request text into the binding's
@@ -88,7 +93,11 @@ func (m Mail) ExternalReports(ctx context.Context, rt ExternalRuntime, b Externa
 			return err
 		}
 		for _, report := range reports {
-			out = append(out, ExternalReport{ID: report.ID, State: report.External.State, Body: report.Body, SourceFile: report.External.Filename})
+			created, _ := time.Parse(time.RFC3339Nano, report.CreatedAt)
+			out = append(out, ExternalReport{
+				ID: report.ID, State: report.External.State, Body: report.Body, SourceFile: report.External.Filename,
+				Fresh: report.External.State == remoteMessageState, CreatedAt: created,
+			})
 		}
 		return nil
 	})

@@ -24,13 +24,23 @@ comment is a request, never approval of a command or decision.
 4. Post each retained interface report that answers a comment this Issue
    delivered, once, as a comment: the line `to <URL>` (the comment it
    answers), a blank line, then the report text
-   ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)).
+   ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)). A
+   message the interface sent to `remote` without answering a comment is posted
+   the same way, with the Issue's own URL after `to`.
 
-Only those reports are posted. A report with no source comment, one that answers
-a comment of another Issue, and one that answers a comment seen before this
-Issue's first run are never posted; each is named once on stderr and then left
-alone. If the claim is switched to another Issue, replies stay with the Issue
-that delivered the comment.
+Only those are posted. A report that answers a comment of another Issue or one
+seen before this Issue's first run, and any other report without a source
+comment, are never posted; each is named once on stderr and then left alone. A
+`remote` message with no source goes to the claimed Issue only, and only if it
+was sent after both this Issue's first run and the current claim was made, so
+switching the claim, even back to an earlier Issue, never repeats an older
+message into an Issue. If the claim is switched to another Issue,
+replies stay with the Issue that delivered the comment.
+
+`send-heredoc --to remote` for a new message fails at once with "no Issue is
+bound yet; run github-sync ISSUE_URL first" until a `github-sync` run has
+claimed the binding (next section). Nothing waits unaddressed. Replying to a
+claimed message by its exact ID does not need the claim file.
 
 On the first run for an Issue the newest existing comment is only marked
 seen; nothing already there is delivered, and no report is posted.
@@ -58,7 +68,11 @@ after a minute.
 The first `github-sync ISSUE_URL` run on an external binding claims it for that
 Issue. The claim is one small file, `bindings/<binding-key>.json`, next to the
 per-Issue state files (private, 0600, written atomically); it holds the Issue
-URL and is not part of `panepals.md` or the channel root. Every later run is
+URL and when the claim was made (`claimed_at`), and is not part of
+`panepals.md` or the channel root. A claim file from an earlier version has no
+`claimed_at`: its modification time stands for it, and the next run for the
+same Issue writes that same time into the file, atomically, so the cutoff for
+posting does not move. Every later run is
 checked against it: the same Issue continues, and a different Issue exits 1
 at once with an error that names the claimed Issue and the file, before any
 request to GitHub or any change to the channel.
@@ -97,8 +111,9 @@ request body goes through stdin; PanePals stores no token.
 - Comments created between the first run's fetch and its state write count as
   seen.
 - Reports are posted in the order the mail archive lists them.
-- Messages the interface sends without answering a GitHub comment are not
-  posted; a later change will tie them to one configured Issue.
+- Messages sent before the current claim was made are not posted.
+- Each message sent to `remote` adds a file to the interface's sent mailbox,
+  which brings the limit below closer.
 - Known limit: each pass runs the channel's intake and report listing. They
   read the interface's whole sent mailbox (every message it has sent, not only
   reports), the channel transport's sent mailbox and the channel's `read/` and
