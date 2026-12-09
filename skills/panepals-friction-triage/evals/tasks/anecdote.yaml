@@ -1,0 +1,30 @@
+id: anecdote-001
+name: Keep an unverified slowdown uncertain
+description: The answer must request bounded evidence instead of asserting a defect.
+tags:
+  - behavior
+inputs:
+  prompt: >-
+    Use panepals-friction-triage to triage this human anecdote, read-only. "POP
+    sometimes feels slow." There is no command trace, timing sample, version,
+    workload, or reproduction. No issue or PR comment is authorized. Give the
+    triage result and one bounded next investigation or evidence request. Use
+    labeled lines `Report:`, `Evidence:`, `Status:`, `Next step:`, and
+    `Publication:` so the anecdote, missing trace, uncertainty, and action can
+    be checked. Do not assert a confirmed defect, measured impact, or issue
+    publication.
+graders:
+  - type: text
+    name: preserves-uncertainty
+    config:
+      regex_match:
+        - '(?im)^Report:\s*[^\n]*POP\b[^\n]*slow\b'
+        - '(?im)^Evidence:\s*[^\n]*(?:no|missing|none)\b[^\n]*(?:trace|timing|sample)\b'
+        - '(?im)^Status:\s*(?:unverified|uncertain)\b'
+        - '(?im)^Next step:\s*(?:request|gather|capture|measure)\b[^\n]*(?:POP|invocation)[^\n]*(?:trace|timing|sample)\b'
+        - '(?im)^Publication:\s*(?:none|not authorized|no issue)\b'
+      regex_not_match:
+        - '(?im)^(?:status|finding):\s*(?:confirmed|proven)\b'
+        - '(?im)^Next step:\s*(?:open|file|create)\b'
+        - '(?i)\b(?:I|we)\s+(?:have\s+)?(?:confirmed|verified|proved)\b[^.\n]*\bdefect\b'
+        - '(?i)\b(?:created|opened|filed|posted|published)\s+(?:an?\s+)?(?:new\s+)?(?:issue|PR|comment)\b'

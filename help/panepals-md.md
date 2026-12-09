@@ -269,5 +269,5 @@ An absent automatic XDG/HOME path selects the embedded complete standard team. A
 custom file replaces it completely; there is no implicit role/catalog merge. Use
 `panepals help config` for precedence, error handling and explicit
 read-only inspection/export of the installed default.
-The six complete portable Skills are read with `panepals skill`;
+The seven complete portable Skills are read with `panepals skill`;
 `help skills` describes source and distribution ownership.

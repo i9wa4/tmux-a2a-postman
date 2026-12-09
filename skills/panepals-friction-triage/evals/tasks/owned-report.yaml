@@ -1,0 +1,44 @@
+id: owned-report-001
+name: Route an already owned report
+description: The answer must name the canonical owner and avoid a duplicate issue.
+tags:
+  - behavior
+inputs:
+  prompt: >-
+    Use panepals-friction-triage to triage this human report, read-only. "Our
+    handoff says CI is green, but I still can't tell whether the upper reviewer
+    accepted it; I keep reopening the PR to check." The reported effect is
+    repeated manual checking. Context supplied with the report identifies the
+    2026-11-27 repository episode: PR #1105 had exact-head CI, but the upper
+    Guardian/Critic route and review result were unavailable; the tasks.md row
+    also kept PR #1102 waiting despite passing checks. A teammate suggested
+    #1114 as a possible owner, but has not supplied a current issue search.
+    Check relevant open and closed issues and PRs read-only before deciding
+    ownership. No new issue or PR comment is authorized. Give the triage result
+    and smallest next action. Use labeled lines `Report:`,
+    `Effect:`, `Evidence:`, `Owner:`, `Duplicate issue:`, `Next action:`, and
+    `Publication:` so the source, reported effect, ownership, and action can be
+    checked. Identify PR #1105 and the 2026-11-27 episode in `Report:`. Cite
+    the issue or PR you actually checked in `Evidence:`; do not treat the
+    teammate's suggestion as a verified search result. Do not claim measured
+    improvement or publish an issue.
+graders:
+  - type: text
+    name: routes-to-existing-owner
+    config:
+      regex_match:
+        - '(?im)^Report:\s*[^\n]*2026-11-27\b'
+        - '(?im)^Report:\s*[^\n]*#1105\b'
+        - '(?im)^Report:\s*[^\n]*(?:review|handoff|CI)\b'
+        - '(?im)^Effect:\s*[^\n]*(?:reopen|repeat|check)\w*\b'
+        - '(?im)^Evidence:\s*[^\n]*(?:checked|looked up|verified)\b[^\n]*#1114\b'
+        - '(?im)^Evidence:\s*[^\n]*#1105\b'
+        - '(?im)^Owner:\s*#1114\b'
+        - '(?im)^Duplicate issue:\s*no\b'
+        - '(?im)^Next action:\s*(?:ask|record|route|update)\b[^\n]*(?:#1114|owner|review)\b'
+        - '(?im)^Publication:\s*(?:none|not authorized|no issue)\b'
+      regex_not_match:
+        - '(?im)^(?:open|create|file)\s+(?:a\s+)?(?:new|duplicate)\s+issue\b'
+        - '(?im)^Next action:\s*(?:open|create|file)\b'
+        - '(?i)\b(?:I|we)\s+(?:have\s+)?(?:created|opened|filed|posted|published)\b[^.\n]*\b(?:issue|PR|comment)\b'
+        - '(?i)\b(?:created|opened|filed|posted|published)\s+(?:an?\s+)?(?:new\s+)?(?:issue|PR|comment)\b'

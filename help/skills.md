@@ -1,10 +1,10 @@
 # Skills — embedded source and thin distribution
 
-Six canonical packages live under `skills/<name>/`: `stay-lazy`,
+Seven canonical packages live under `skills/<name>/`: `stay-lazy`,
 `development-workflow`, `git-github-operations`, `panepals-send-message`,
-`subagent-review`, and `panepals-records`. Each package contains a complete
-`SKILL.md` and any needed references or helper scripts. Read a full entry or
-one Markdown reference from the matching binary:
+`subagent-review`, `panepals-records`, and `panepals-friction-triage`. Each
+package contains a complete `SKILL.md` and any needed references or helper
+scripts. Read a full entry or one Markdown reference from the matching binary:
 
 ```sh
 panepals skill panepals-send-message

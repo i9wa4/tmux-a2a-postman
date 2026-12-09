@@ -109,7 +109,7 @@ panepals version
 
 Client installation, authentication and sandbox settings remain yours.
 
-The binary includes complete CLI help and six complete portable Skills. Read
+The binary includes complete CLI help and seven complete portable Skills. Read
 `panepals help setup` for setup, `panepals skill <name>` for a
 full Skill, and `panepals skill <name> <ref>` for a Markdown reference.
 These reads need no checkout, tmux, configuration, or extraction. Tracked
@@ -170,7 +170,7 @@ testdata/                test-only fixtures
   [server status](help/server-status.md), and
   [external file integration](help/external-filesystem-channel.md).
 - [Canonical Skills](skills/) and [tracked distribution](dist/skills/):
-  six complete embedded workflows and matching thin discovery entries.
+  seven complete embedded workflows and matching thin discovery entries.
 - [Skill use](help/skills.md),
   [records](skills/panepals-records/references/records.md), and
   [review](skills/subagent-review/references/report.md): current binary reading
