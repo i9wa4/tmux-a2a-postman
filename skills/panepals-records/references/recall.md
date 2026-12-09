@@ -4,10 +4,13 @@ Start with current conversation, then the known canonical work record, then your
 own archived correspondence only if a gap remains. Honor an explicitly named
 source. This is read-only: do not POP to remember, send an ACK, clean a mailbox,
 or scan another agent's private archives. If deep team history is missing, the
-default coordinator recovers it and supplies assignees with the relevant
-objective, criteria, decisions, authorization provenance and references. An
-assignee can read current mail, decisions and assigned sources and return a
-specific gap through the configured route.
+role that keeps that scope's task record recovers it (the team configuration
+names who keeps each scope's task record and who alone writes the shared
+approval record; if it names no one, each session keeps its own task record, and
+only the role that receives the human's words writes approvals) and supplies
+assignees with the relevant objective, criteria, decisions, authorization
+provenance and references. An assignee can read current mail, decisions and
+assigned sources and return a specific gap through the configured route.
 
 When own mail is necessary, verify the actual native tmux pane and server
 incarnation, workspace binding and logical node using the installed status and

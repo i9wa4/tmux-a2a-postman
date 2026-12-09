@@ -78,12 +78,17 @@ func TestInstalledHelpAndSelectiveOfflineResourcesNeedNoRuntime(t *testing.T) {
 	if _, diagnostic, err := run("help", "missing-installed-topic"); err == nil || !bytes.Contains(diagnostic, []byte("unknown help topic")) {
 		t.Fatal("missing topic lacked an actionable error", string(diagnostic), err)
 	}
-	wantCatalog, err := helpdocs.Read("skills")
+	intro, err := helpdocs.Read("skills")
 	if err != nil {
 		t.Fatal(err)
 	}
+	tierList, err := helpdocs.SkillList()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCatalog := append(append(append([]byte{}, intro...), '\n'), tierList...)
 	catalog, diagnostic, err := run("skill")
-	if err != nil || !bytes.Equal(catalog, wantCatalog) || len(diagnostic) != 0 || !bytes.Contains(catalog, []byte("panepals skill panepals-send-message")) {
+	if err != nil || !bytes.Equal(catalog, wantCatalog) || len(diagnostic) != 0 || !bytes.Contains(catalog, []byte("panepals skill panepals-send-message")) || !bytes.Contains(catalog, []byte("- `panepals-send-message` (core)")) {
 		t.Fatalf("bare skill did not show embedded catalog: %s %s (%v)", catalog, diagnostic, err)
 	}
 	for _, name := range helpdocs.SkillNames() {

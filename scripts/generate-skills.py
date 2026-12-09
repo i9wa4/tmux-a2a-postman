@@ -2,6 +2,7 @@
 """Generate thin installable Skills from canonical Skill frontmatter."""
 
 import argparse
+import json
 from pathlib import Path
 import sys
 
@@ -23,6 +24,23 @@ def generate(root, check=False):
         expected[target] = f"---\n{header}\n---\n\nRead and follow `panepals skill {name}`.\n"
     if not expected:
         raise ValueError("no skills/*/SKILL.md sources found")
+    # Tiers live in skills/tiers.json. Each tier gets one install list of Skill
+    # names, one per line; dist/skills itself stays flat.
+    tiers = json.loads((root / "skills" / "tiers.json").read_text(encoding="utf-8"))
+    names = {source.parent.name for source in (root / "skills").glob("*/SKILL.md")}
+    if set(tiers) != names:
+        raise ValueError(f"skills/tiers.json must name exactly the Skills: missing {sorted(names - set(tiers))}, extra {sorted(set(tiers) - names)}")
+    unknown = sorted({tier for tier in tiers.values() if tier not in ("core", "optional")})
+    if unknown:
+        raise ValueError(f"skills/tiers.json has unknown tiers: {unknown}; use core or optional")
+    lists = {}
+    for tier in ("core", "optional"):
+        members = sorted(name for name, value in tiers.items() if value == tier)
+        lists[root / "dist" / "skill-lists" / f"{tier}.txt"] = "".join(f"{name}\n" for name in members)
+    stale_lists = sorted(p for p in (root / "dist" / "skill-lists").glob("*") if p.is_file() and p not in lists)
+    if stale_lists:
+        raise ValueError("obsolete Skill lists: " + ", ".join(str(p) for p in stale_lists))
+    expected.update(lists)
     # Only entries belong in the distribution tree. Never silently ship stale
     # references, helpers or evaluation fixtures from an older layout.
     unexpected = sorted(p for p in (root / "dist" / "skills").rglob("*") if p.is_file() and p not in expected)
@@ -40,7 +58,7 @@ def generate(root, check=False):
     for target in changed:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(expected[target], encoding="utf-8")
-    print(f"Skill generation {'check' if check else 'complete'}: {len(expected)} entries")
+    print(f"Skill generation {'check' if check else 'complete'}: {len(expected) - len(lists)} entries, {len(lists)} tier lists")
 
 
 def main():
