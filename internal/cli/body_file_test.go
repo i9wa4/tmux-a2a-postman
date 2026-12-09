@@ -105,7 +105,7 @@ func TestBodyFileDefaultPlacesAreTmpAndTMPDIR(t *testing.T) {
 	if err != nil {
 		t.Skip("no writable /tmp:", err)
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	inTmp := writeBody(t, filepath.Join(tmp, "b.md"), "in tmp\n")
 	if body, err := readBodyFile(inTmp, nil); err != nil || body != "in tmp\n" {
 		t.Fatal("a file inside /tmp must be allowed by default", body, err)

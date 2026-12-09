@@ -36,7 +36,7 @@ func bodyFilePlaces(configured []string, notice io.Writer) []string {
 		}
 		if err != nil {
 			if len(configured) > 0 {
-				fmt.Fprintf(notice, "panepals: body_file_places entry %s does not exist or is not a directory and is ignored\n", candidate)
+				_, _ = fmt.Fprintf(notice, "panepals: body_file_places entry %s does not exist or is not a directory and is ignored\n", candidate)
 			}
 			continue
 		}
