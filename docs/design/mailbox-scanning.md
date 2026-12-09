@@ -365,7 +365,9 @@ low). Repair is an explicit command that a person runs. Proposed name:
 only code that reads `read/` and `sent/`: it lists them once for the caller's
 mailbox and rewrites the two trays so that they match the mail, adding missing
 slips and removing stale ones. Nothing runs it automatically and the daemon
-never does; the status refresh never calls it. Help describes it.
+never does; the status refresh never calls it. Help describes it. It rebuilds
+from the mail, not from the day of the upgrade, so when a person runs it, the
+old unanswered requests that the empty start left out (6.2.5) are added too.
 
 #### 6.2.5. First run: the trays start empty (decided)
 
