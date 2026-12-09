@@ -3,5 +3,5 @@ package skills
 
 import "embed"
 
-//go:embed */SKILL.md */references/*.md */scripts/*
+//go:embed */SKILL.md */references/*.md */scripts/* tiers.json
 var Content embed.FS

@@ -19,7 +19,11 @@ func WriteSkill(out io.Writer, args []string) error {
 		if err != nil {
 			return err
 		}
-		_, err = out.Write(data)
+		list, err := helpdocs.SkillList()
+		if err != nil {
+			return err
+		}
+		_, err = out.Write(append(append(data, '\n'), list...))
 		return err
 	}
 	if len(args) > 2 {

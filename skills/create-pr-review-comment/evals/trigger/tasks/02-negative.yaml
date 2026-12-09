@@ -1,0 +1,12 @@
+id: create-pr-review-comment-2
+name: negative 2
+inputs:
+  prompt: Create a branch, commit my change and push it, with no review of a pull request.
+expected:
+  should_trigger: false
+graders:
+- type: trigger
+  name: negative
+  config:
+    skill_path: skills/create-pr-review-comment/SKILL.md
+    mode: negative

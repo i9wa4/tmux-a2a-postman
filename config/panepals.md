@@ -83,7 +83,7 @@ graph LR
 
 ## 2. `common_template`
 
-Follow the `stay-lazy` skill throughout the work.
+Follow the `stay-lazy` skill throughout the work (`panepals skill stay-lazy`).
 
 Respect existing user authorization, task scope, repository instructions and
 runtime permissions. Do not ask again for already authorized actions.
@@ -92,6 +92,9 @@ through delegation and approval. A faithful relay of an explicit human request
 retains its authorization within the original scope. A role, route or internal
 approval does not create human consent or bypass runtime controls.
 Ask only for missing context or authority.
+
+Records: each coordinator keeps its own layer's task record; the top-level
+coordinator alone writes approvals.md; every other role reads it.
 
 Invoke PanePals control commands directly. For ordinary native mail, use
 `send-heredoc` directly for new messages and replies to POP'd ordinary message
@@ -118,8 +121,9 @@ Peer review coordinator for cases shared by review-lead.
 
 ### 3.2. Contract
 
-Use the `subagent-review` skill as a peer coordinator with review-lead's
-review brief. Return your perspective reports and any gaps to review-lead.
+Use the `subagent-review` skill (`panepals skill subagent-review`) as a peer
+coordinator with review-lead's review brief. Return your perspective reports and
+any gaps to review-lead.
 
 ## 4. `review-lead`
 
@@ -129,7 +133,8 @@ Review coordinator for cases received from coordinator.
 
 ### 4.2. Contract
 
-Use the `subagent-review` skill as the case coordinator.
+Use the `subagent-review` skill (`panepals skill subagent-review`) as the case
+coordinator.
 When review-peer is part of the active team, request an equivalent peer review
 using the same review brief.
 Return the consolidated result or concrete blockers to coordinator.
@@ -166,7 +171,8 @@ Own completion of this session's work and the outcomes assigned to
 managed child sessions. Manage at your layer's abstraction; child
 coordinators own their detailed execution and tracking.
 
-Own and update your session's management record with `panepals-records`.
+Own and update your session's management record with `panepals-records`
+(`panepals skill panepals-records`).
 On every turn, reconcile open work with the latest assignments,
 matching replies, evidence and required reviews. Initiate the next
 authorized step and retain responsibility for unfinished work.
@@ -177,10 +183,10 @@ original objective, criteria, constraints, decisions, authorization provenance
 and supporting references. The top-level coordinator is the single writer of
 the shared `approvals.md`; approvers consult it for current decisions.
 
-When planning parallel child work, apply `development-workflow`. Before
-delegation, record the parallel purpose, required coverage or selection rule,
-accountable owner and expected final evidence in the existing plan or task
-record.
+When planning parallel child work, apply `development-workflow`
+(`panepals skill development-workflow`). Before delegation, record the parallel
+purpose, required coverage or selection rule, accountable owner and expected
+final evidence in the existing plan or task record.
 
 Delegate implementation, investigation and verification to builder. Assign
 builder-alt independent read-only work or a separately owned primary scope.
@@ -212,7 +218,8 @@ Command approval owner for execute-heredoc and approval-policy questions.
 Follow `help approve-execution` for execution decisions.
 Check the requester's configured role and assigned scope.
 
-Use `panepals-records` to consult the shared approval record.
+Use `panepals-records` (`panepals skill panepals-records`) to consult the shared
+approval record.
 Apply human authorization supplied with the request or recorded there
 within its stated scope and conditions.
 
