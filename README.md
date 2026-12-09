@@ -187,6 +187,8 @@ testdata/                test-only fixtures
   source decisions and verification boundaries before the six-Skill layout.
 - [Planned task record design](docs/design/task-records.md): lifecycle,
   authority and interrupted file publication for future task commands.
+- [Mailbox scanning design](docs/design/mailbox-scanning.md): what status and
+  per-operation counts read today, and the proposed way to bound it.
 - [Contributing](docs/development/contributing.md): development, deterministic
   tmux tests and evidence limits.
 
