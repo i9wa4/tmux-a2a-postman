@@ -26,10 +26,11 @@ comment is a request, never approval of a command or decision.
    answers), a blank line, then the report text
    ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)).
 
-Only those reports are posted. A report with no source comment, one that
-answers a comment of another Issue, and one that answers a comment seen before
-this Issue's first run are never posted; each is named once on stderr and then
-left alone. Several Issues can share one channel without sharing replies.
+Only those reports are posted. A report with no source comment, one that answers
+a comment of another Issue, and one that answers a comment seen before this
+Issue's first run are never posted; each is named once on stderr and then left
+alone. If the claim is switched to another Issue, replies stay with the Issue
+that delivered the comment.
 
 On the first run for an Issue the newest existing comment is only marked
 seen; nothing already there is delivered, and no report is posted.
@@ -98,5 +99,13 @@ request body goes through stdin; PanePals stores no token.
 - Reports are posted in the order the mail archive lists them.
 - Messages the interface sends without answering a GitHub comment are not
   posted; a later change will tie them to one configured Issue.
+- Known limit: each pass runs the channel's intake and report listing. They
+  read the interface's whole sent mailbox (every message it has sent, not only
+  reports), the channel transport's sent mailbox and the channel's `read/` and
+  `inbox/` folders, so a pass gets slower as that history grows and fails once
+  any of them holds more than 2048 entries. `channel-sync` has the same limit,
+  and the report command agents use also reads the interface's whole inbox and
+  read mailboxes with it. A fix is a separate follow-up
+  ([GitHub Issue bridge](https://github.com/i9wa4/tmux-panepals/issues/1076)).
 - No end-to-end run against a live Issue is part of the tests. After merging,
   do one manual run against a private test Issue before relying on the daemon.
