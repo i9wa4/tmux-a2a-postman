@@ -37,7 +37,7 @@ or `gh skill publish dist/skills --dry-run`.
 
 Do not run `gh skill publish --tag` from the tag-push workflow. That command
 owns tag and release creation, so it fails when the pushed release tag already
-exists. The tag-push release path validates the six generated
+exists. The tag-push release path validates the seven generated
 `dist/skills/*/SKILL.md` entries with `gh skill publish dist/skills --dry-run`;
 the published Git tag and GitHub Release are
 enough for `gh skill install` to resolve versions.
@@ -45,9 +45,14 @@ enough for `gh skill install` to resolve versions.
 ## 2. Version Behavior
 
 - Tag must match `v[0-9]*` pattern (e.g., v0.2.0, v1.0.0)
-- Local builds: show `git-abc1234` (commit hash) - Nix limitation
-- GitHub Nix builds: show `vX.Y.Z` (semantic version) via `self.ref`
-- GitHub GoReleaser builds: show `vX.Y.Z` via `{{.Tag}}` ldflag
+- Nix builds, local or from GitHub, show `git-abc1234` (the commit's short
+  hash). The flake would show `vX.Y.Z` only if Nix gave it `self.ref` as a
+  version tag, and Nix does not for a tag URL: evaluating the v0.15.0 tag with
+  Nix 2.35.6 gave no `self.ref` and the version `git-5b4cc12` both for
+  `github:i9wa4/tmux-panepals/v0.15.0` and for
+  `git+https://github.com/i9wa4/tmux-panepals?ref=refs/tags/v0.15.0`
+- GoReleaser release archives from GitHub show `vX.Y.Z` via the `{{.Tag}}`
+  ldflag
 
 ## 3. Tag Ruleset
 
