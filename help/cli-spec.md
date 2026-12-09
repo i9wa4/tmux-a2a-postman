@@ -6,6 +6,9 @@ its optional foreground `daemon` wrapper. CLI help and Skill references each
 have one Markdown editing source embedded in the binary. Stable thin Skills
 select the relevant installed help topic.
 
+`github-sync ISSUE_URL` (common `--config`; see `panepals help github-sync`)
+runs one bounded pass between one GitHub Issue's comments and that channel.
+
 The optional external binding adds `channel-sync` (no command arguments) and
 `channel-report-heredoc --to <one-claimed-external-id> --state <done|blocked|pending>`
 (quoted heredoc stdin). Pending requires `--scope <action-context-SHA256>`;

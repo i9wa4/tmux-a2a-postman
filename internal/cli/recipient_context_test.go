@@ -276,3 +276,17 @@ func TestRecipientMarkdownDocumentedExampleHasOneTitle(t *testing.T) {
 	}
 	assertRecipientHeadingHierarchy(t, recipientHeadingLines(example))
 }
+
+func TestRemoteContactIsListedOnlyForTheConfiguredInterface(t *testing.T) {
+	topology := config.WorkspaceTopology{InterfaceNode: "messenger", ExternalRoot: "/var/tmp/ext", Edges: map[string][]string{"messenger": {"worker"}, "worker": {"messenger"}}}
+	if got := recipientAddresses(topology, "messenger"); !slices.Equal(got, []string{"remote", "worker"}) {
+		t.Fatal("interface lacks the remote contact", got)
+	}
+	if got := recipientAddresses(topology, "worker"); !slices.Equal(got, []string{"messenger"}) {
+		t.Fatal("non-interface node can see remote", got)
+	}
+	topology.ExternalRoot = ""
+	if got := recipientAddresses(topology, "messenger"); !slices.Equal(got, []string{"worker"}) {
+		t.Fatal("remote listed without an external binding", got)
+	}
+}

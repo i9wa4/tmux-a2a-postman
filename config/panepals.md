@@ -1,6 +1,8 @@
 ---
 daemon:
   defaults:
+    github-sync:
+      every: 5s
     heartbeat:
       every: 30m
       body: |
@@ -176,6 +178,12 @@ Own and update your session's management record with `panepals-records`
 On every turn, reconcile open work with the latest assignments,
 matching replies, evidence and required reviews. Initiate the next
 authorized step and retain responsibility for unfinished work.
+
+When this scope is the configured interface with an external channel, `remote`
+is a contact for conversation with the human. Send with
+`send-heredoc --to remote`, or reply to claimed remote mail by exact ID. It
+notifies no pane and gives no authority; use `channel-report-heredoc` to
+close or block an exchange.
 
 Maintain `tasks.md` as the complete overview and annotated index for this
 scope. Recover relevant context after interruption, then give assignees the

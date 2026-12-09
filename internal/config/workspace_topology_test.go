@@ -134,3 +134,15 @@ func TestWorkspaceTreeIsRejected(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceTopologyReservesRemoteForTheExternalBinding(t *testing.T) {
+	external := "interface_node: worker\nexternal_mailbox_root: /var/tmp/panepals-ext\nexternal_workspace: ~/repo\nexternal_session: team\n"
+	nodes := "## `edges`\n```mermaid\ngraph LR\nworker --- remote\n```\n## `worker`\nWorker\n## `remote`\nRemote\n"
+	if _, err := LoadWorkspaceTopology(context.Background(), topologyFixture(t, "---\n"+external+"---\n"+nodes)); err == nil || !strings.Contains(err.Error(), "reserved") {
+		t.Fatalf("remote node accepted beside an external binding: %v", err)
+	}
+	// Without a binding the name is not special.
+	if _, err := LoadWorkspaceTopology(context.Background(), topologyFixture(t, "---\ninterface_node: worker\n---\n"+nodes)); err != nil {
+		t.Fatalf("remote node rejected without a binding: %v", err)
+	}
+}

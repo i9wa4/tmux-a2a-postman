@@ -22,6 +22,9 @@ type daemonOptions struct {
 	Config string
 	Every  time.Duration
 	Task   string
+	// Args follows the task and is passed through unchanged to the child and
+	// to the schedule query. The daemon never interprets it.
+	Args []string
 }
 
 // The child has already written its own stderr. The public CLI must forward
@@ -40,7 +43,7 @@ func parseDaemonArgs(args []string) (daemonOptions, error) {
 		}
 	}
 	if separator < 0 {
-		return options, errors.New("daemon requires -- heartbeat")
+		return options, errors.New("daemon requires -- heartbeat or -- github-sync ISSUE_URL")
 	}
 	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -65,8 +68,12 @@ func parseDaemonArgs(args []string) (daemonOptions, error) {
 	if configProvided && options.Config == "" {
 		return options, errors.New("--config requires an absolute file path")
 	}
-	if len(args[separator+1:]) != 1 || args[separator+1] != "heartbeat" {
-		return options, errors.New("daemon currently allows only heartbeat after --")
+	task := args[separator+1:]
+	switch {
+	case len(task) == 1 && task[0] == "heartbeat":
+	case len(task) == 2 && task[0] == "github-sync" && task[1] != "" && !strings.HasPrefix(task[1], "-"):
+	default:
+		return options, errors.New("daemon allows only heartbeat or github-sync ISSUE_URL after --")
 	}
 	if everyProvided && options.Every < minimumDaemonInterval {
 		return options, errors.New("--every must be at least 1s")
@@ -74,7 +81,7 @@ func parseDaemonArgs(args []string) (daemonOptions, error) {
 	if options.Config != "" && !filepath.IsAbs(options.Config) {
 		return options, errors.New("--config must be absolute")
 	}
-	options.Task = "heartbeat"
+	options.Task, options.Args = task[0], task[1:]
 	return options, nil
 }
 
@@ -83,7 +90,8 @@ func daemonChildArgs(options daemonOptions, command string) []string {
 	if options.Config != "" {
 		args = append(args, "--config", options.Config)
 	}
-	return append(args, command, options.Task)
+	args = append(args, command, options.Task)
+	return append(args, options.Args...)
 }
 
 func daemonNextDue(ctx context.Context, options daemonOptions) (time.Time, error) {
@@ -155,6 +163,7 @@ func daemonRunChild(ctx context.Context, options daemonOptions) error {
 		args = append(args, "--config", options.Config)
 	}
 	args = append(args, options.Task)
+	args = append(args, options.Args...)
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Stdin = strings.NewReader("") // current CLI loads the selected default
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
