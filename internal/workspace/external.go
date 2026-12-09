@@ -46,6 +46,12 @@ func externalHash(s string) string { sum := sha256.Sum256([]byte(s)); return fmt
 func (b ExternalBinding) key() string {
 	return externalHash(b.Root + "\x00" + b.Workspace + "\x00" + b.Session + "\x00" + b.Node)
 }
+
+// Key is the binding's stable identity: the SHA-256 of its root, workspace,
+// session and interface node. Local records that belong to one binding use it
+// as their name.
+func (b ExternalBinding) Key() string { return b.key() }
+
 func externalRole(key string) string { return "external-" + key[:16] }
 func hashString(s string) bool {
 	raw, err := hex.DecodeString(s)
