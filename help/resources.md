@@ -18,7 +18,6 @@ panepals_resources=$(panepals resources)
 # Optional helpers. Delivery scripts act only when explicitly invoked:
 # "$panepals_resources/skills/panepals-records/scripts/select_day.py"
 # "$panepals_resources/skills/panepals-records/scripts/mkmd"
-# "$panepals_resources/skills/git-github-operations/scripts/issue-mailbox"
 # "$panepals_resources/skills/git-github-operations/scripts/verify-gist-delivery"
 # Read-only diagnostic analyzer (requires Python 3):
 python3 "$panepals_resources/help/invocation-diagnostics/scripts/analyze-invocations.py" --help
