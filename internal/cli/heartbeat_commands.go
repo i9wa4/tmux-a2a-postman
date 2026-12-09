@@ -104,7 +104,9 @@ func RunScheduleNext(args []string) error {
 	}
 	task := f.fs.Arg(0)
 	// The daemon passes the child's whole argv; only the task selects a default.
-	if !(f.fs.NArg() == 1 && task == "heartbeat") && !(f.fs.NArg() == 2 && task == "github-sync" && f.fs.Arg(1) != "") {
+	heartbeat := f.fs.NArg() == 1 && task == "heartbeat"
+	githubSync := f.fs.NArg() == 2 && task == "github-sync" && f.fs.Arg(1) != ""
+	if !heartbeat && !githubSync {
 		return errors.New("schedule-next requires heartbeat or github-sync ISSUE_URL")
 	}
 	topology, err := source.Load(context.Background())
