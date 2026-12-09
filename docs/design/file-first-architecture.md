@@ -38,6 +38,30 @@ directory without group/other write access; Postman does not chmod it.
 First mutation creates only needed private child directories (0700) and files
 (0600). `get-status` reads saved facts without initialization or capture.
 
+### 1.1. File modes and ownership
+
+Besides the state root rule above, the directories and files PanePals creates
+below the state root are private and owned by the current user: directories
+are mode 0700 and files are mode 0600. An existing state root at 0755 is
+accepted and never changed
+([support an existing 0755 state root](https://github.com/i9wa4/tmux-panepals/issues/979)).
+
+The reason is that mail and records can hold private text. The modes keep it
+from other local accounts, and from copy or backup tools that keep file modes.
+They are not a boundary between processes of the same user.
+
+When PanePals opens one of these, a directory that is not exactly 0700, a
+regular file that is not exactly 0600 or has more than one hard link, anything
+owned by another user and any symlink is refused with an error, not repaired.
+The state root check
+(`stateRootInfo`) accepts an owned real directory without group or other write
+access, so 0755 passes and 0775 does not. The private check (`privateInfo`) is
+exact. Both are in `internal/workspace/ownership.go`.
+
+Decision (2026-12-09): the modes and the check are kept as they are. Loosening
+them and removing the check were considered and not chosen; the run-time cost
+is negligible.
+
 ## 2. Mail and exact replies
 
 One send stages a complete stable-ID draft, then publishes independent

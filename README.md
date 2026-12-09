@@ -109,7 +109,7 @@ panepals version
 
 Client installation, authentication and sandbox settings remain yours.
 
-The binary includes complete CLI help and six complete portable Skills. Read
+The binary includes complete CLI help and seven complete portable Skills. Read
 `panepals help setup` for setup, `panepals skill <name>` for a
 full Skill, and `panepals skill <name> <ref>` for a Markdown reference.
 These reads need no checkout, tmux, configuration, or extraction. Tracked
@@ -166,11 +166,19 @@ testdata/                test-only fixtures
   anatomy, examples and exact supported fields.
 - [CLI contract](help/cli-spec.md) and `panepals help`: command inputs
   and outputs.
+- [Result guidance design](docs/design/1007-result-guidance.md): the
+  `instruction` text that command results carry, and its rules.
 - [Command review](help/execution.md),
   [server status](help/server-status.md), and
   [external file integration](help/external-filesystem-channel.md).
 - [Canonical Skills](skills/) and [tracked distribution](dist/skills/):
-  six complete embedded workflows and matching thin discovery entries.
+  seven complete embedded workflows and matching thin discovery entries, with
+  one install list per tier in [dist/skill-lists/](dist/skill-lists/).
+- Core Skills: `panepals-send-message` and `panepals-records`
+  ([Skill tiers](docs/design/skill-tiers.md)).
+- Optional Skills, not installed by default and always embedded:
+  `subagent-review`, `development-workflow`, `stay-lazy`,
+  `git-github-operations` and `create-pr-review-comment`.
 - [Skill use](help/skills.md),
   [records](skills/panepals-records/references/records.md), and
   [review](skills/subagent-review/references/report.md): current binary reading

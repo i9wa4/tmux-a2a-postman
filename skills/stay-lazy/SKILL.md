@@ -31,7 +31,7 @@ Spend effort where it matters.
   only when needed for understanding, decisions, action, or verification. Use
   Markdown effectively to improve readability, choosing prose, lists, tables,
   or diagrams as appropriate. Prefer Mermaid for diagrams, using conceptual
-  diagrams when details obscure the main point.
+  diagrams when details obscure the main point. Put spaces around URLs.
 - **Preserve what matters, not everything.** Protect correctness, safety,
   contracts, and evidence. Preserve compatibility when actual use and migration
   costs justify it.

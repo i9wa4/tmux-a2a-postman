@@ -1,0 +1,9 @@
+{
+  "panepals-records": "core",
+  "panepals-send-message": "core",
+  "create-pr-review-comment": "optional",
+  "development-workflow": "optional",
+  "git-github-operations": "optional",
+  "stay-lazy": "optional",
+  "subagent-review": "optional"
+}

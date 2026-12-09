@@ -15,9 +15,11 @@ separate files.
 Reuse the existing Logbook root and its environment precedence, plus the
 verified workspace identity and `workspace.Name`; do not invent a new encoding,
 date-based owner or registry. The default current management record is
-`workspaces/<existing-workspace-key>/tasks.md`. Each verified workspace
-coordinator writes its own record. A designated top-level coordinator alone
-writes `approvals.md` at that shared root; all local approvers may read it.
+`workspaces/<existing-workspace-key>/tasks.md`. The team configuration names who
+keeps each scope's task record and who alone writes the shared approval record
+`approvals.md` at that shared root; if it names no one, each session keeps its
+own task record, and only the role that receives the human's words writes
+approvals. All local approvers may read it.
 Parent scopes summarize reported child outcomes and decisions at their layer,
 without mirroring child checklists or inspecting arbitrary descendant records.
 Legacy records remain authoritative until a verified, authorized carry-forward;

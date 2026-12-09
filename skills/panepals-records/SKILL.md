@@ -22,9 +22,10 @@ refreshing a management record or shared decision file. Read
 [recall](references/recall.md) when reconstructing your own earlier PanePals
 exchange after lost context. Recall is read-only and does not POP or send. If
 the current conversation and trusted record suffice, no historical search is
-needed. In a configured team, only the designated tracking owner writes the
-complete scoped task record; other roles may keep useful notes or reports. The
-default team assigns that owner to each coordinator for its own layer.
+needed. The team configuration names who keeps each scope's task record and who
+alone writes the shared approval record; if it names no one, each session keeps
+its own task record, and only the role that receives the human's words writes
+approvals. Other roles may keep useful notes or reports.
 
 For portable local Markdown creation, the bundled `scripts/mkmd` helper retains
 the existing root convention. The `scripts/select_day.py` helper selects a UTC
