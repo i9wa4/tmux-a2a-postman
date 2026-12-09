@@ -24,13 +24,22 @@ comment is a request, never approval of a command or decision.
 4. Post each retained interface report that answers a comment this Issue
    delivered, once, as a comment: the line `to <URL>` (the comment it
    answers), a blank line, then the report text
-   ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)).
+   ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)). A
+   message the interface sent to `remote` without answering a comment is posted
+   the same way, with the Issue's own URL after `to`.
 
-Only those reports are posted. A report with no source comment, one that answers
-a comment of another Issue, and one that answers a comment seen before this
-Issue's first run are never posted; each is named once on stderr and then left
-alone. If the claim is switched to another Issue, replies stay with the Issue
-that delivered the comment.
+Only those are posted. A report that answers a comment of another Issue or one
+seen before this Issue's first run, and any other report without a source
+comment, are never posted; each is named once on stderr and then left alone. A
+`remote` message with no source goes to the claimed Issue only, and only if it
+was sent after this Issue's first run, so switching the claim never repeats an
+older message into another Issue. If the claim is switched to another Issue,
+replies stay with the Issue that delivered the comment.
+
+`send-heredoc --to remote` for a new message fails at once with "no Issue is
+bound yet; run github-sync ISSUE_URL first" until a `github-sync` run has
+claimed the binding (next section). Nothing waits unaddressed. Replying to a
+claimed message by its exact ID does not need the claim file.
 
 On the first run for an Issue the newest existing comment is only marked
 seen; nothing already there is delivered, and no report is posted.
@@ -97,8 +106,8 @@ request body goes through stdin; PanePals stores no token.
 - Comments created between the first run's fetch and its state write count as
   seen.
 - Reports are posted in the order the mail archive lists them.
-- Messages the interface sends without answering a GitHub comment are not
-  posted; a later change will tie them to one configured Issue.
+- Each message sent to `remote` adds a file to the interface's sent mailbox,
+  which brings the limit below closer.
 - Known limit: each pass runs the channel's intake and report listing. They
   read the interface's whole sent mailbox (every message it has sent, not only
   reports), the channel transport's sent mailbox and the channel's `read/` and

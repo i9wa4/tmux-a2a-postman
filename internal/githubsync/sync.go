@@ -30,6 +30,10 @@ const (
 // file of the claimed request it answers (for GitHub input: "<comment-id>.md").
 type Report struct {
 	ID, Body, SourceFile string
+	// Fresh marks a message the interface sent to the virtual recipient
+	// without answering a comment. CreatedAt is when it was committed.
+	Fresh     bool
+	CreatedAt time.Time
 }
 
 // Channel is the external filesystem channel as this pass uses it.
@@ -78,6 +82,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	started := o.Now().UTC()
 	if o.BindingPath != "" {
 		if err := claimBinding(o.BindingPath, o.Issue); err != nil {
 			return result, err
@@ -91,6 +96,12 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	st, err := loadState(o.StatePath)
 	if err != nil {
 		return result, err
+	}
+	if st.FirstRunAt == "" {
+		st.FirstRunAt = started.Format(time.RFC3339Nano)
+		if err := saveState(o.StatePath, st); err != nil {
+			return result, err
+		}
 	}
 	if until, err := time.Parse(time.RFC3339, st.NotBefore); err == nil && o.Now().Before(until) {
 		result.Skipped = fmt.Sprintf("github-sync: skipped until %s (waiting as GitHub asked)", until.Format(time.RFC3339))
@@ -319,6 +330,16 @@ func rateDelay(r Response, now time.Time) time.Duration {
 // delivered that comment. Reports without a source, or answering a comment of
 // another Issue or one seen before the first run, are never posted here.
 func replyTarget(o Options, st *State, report Report) (string, bool) {
+	if report.Fresh {
+		// A sourceless message goes to the claimed Issue only, and only when
+		// it was sent after this Issue's first run, so switching the claim
+		// never repeats an older message into another Issue.
+		first, err := time.Parse(time.RFC3339Nano, st.FirstRunAt)
+		if o.BindingPath == "" || err != nil || report.CreatedAt.Before(first) {
+			return "", false
+		}
+		return o.Issue.URL(), true
+	}
 	m := sourceFile.FindStringSubmatch(report.SourceFile)
 	if m == nil || !st.Delivered[m[1]] {
 		return "", false

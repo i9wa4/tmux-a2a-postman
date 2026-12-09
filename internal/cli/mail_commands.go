@@ -13,6 +13,7 @@ import (
 
 	"github.com/i9wa4/tmux-panepals/internal/diagnostic"
 	"github.com/i9wa4/tmux-panepals/internal/displaytime"
+	"github.com/i9wa4/tmux-panepals/internal/githubsync"
 	"github.com/i9wa4/tmux-panepals/internal/messageid"
 	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
@@ -323,6 +324,18 @@ func (c *workspaceCommand) sendRemote(ctx context.Context, trace *diagnostic.Rec
 	rt, b, err := c.externalBinding(ctx)
 	if err != nil {
 		return err
+	}
+	if !isReply {
+		// A new message needs an Issue to go to; nothing waits unaddressed.
+		claimPath, err := githubSyncBinding(b)
+		if err != nil {
+			return err
+		}
+		if _, err := githubsync.ReadClaim(claimPath); errors.Is(err, os.ErrNotExist) {
+			return errors.New("no Issue is bound yet; run github-sync ISSUE_URL first")
+		} else if err != nil {
+			return err
+		}
 	}
 	span := trace.Start("mail_operation")
 	defer func() { span.Error(retErr) }()

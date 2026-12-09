@@ -183,7 +183,10 @@ Plain conversational text.
 POSTMAN_BODY_7f4c39b2
 ```
 
-A new message starts a fresh exchange. A reply to claimed external mail uses
+A new message starts a fresh exchange. When `github-sync` carries the channel,
+a new message needs the Issue it has claimed (see `panepals help github-sync`);
+before that, it fails with "no Issue is bound yet; run github-sync ISSUE_URL
+first". A reply to claimed external mail uses
 that exact message ID (one ID; combined replies are not available):
 `panepals send-heredoc --to m-<claimed-id>`. Both commit ordinary outgoing mail
 and publish the exact body, with no header, to `outbox/<message-id>.md`. They

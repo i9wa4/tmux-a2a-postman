@@ -704,3 +704,69 @@ func TestPendingRepliesStayWithTheOldIssueWhenTheClaimMoves(t *testing.T) {
 		t.Fatalf("pending reply moved: %+v", st)
 	}
 }
+
+func TestSourcelessMessageIsPostedToTheClaimedIssueOnly(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	seedAndDeliver(t, o, client)
+	sent := o.Now().Add(30 * time.Second)
+	channel.reports = []Report{{ID: "m-fresh", Body: "Hello from the interface\n", SourceFile: "remote.md", Fresh: true, CreatedAt: sent}}
+	r := mustRun(t, o)
+	if r.Posted != 1 || len(client.posts) != 1 || client.posts[0] != "to https://github.com/o/r/issues/7\n\nHello from the interface" {
+		t.Fatalf("result=%+v posts=%q", r, client.posts)
+	}
+	mustRun(t, o)
+	if len(client.posts) != 1 {
+		t.Fatalf("posted twice: %q", client.posts)
+	}
+	// Another Issue on the same binding is refused before it can post anything.
+	other := o
+	other.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	other.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	otherClient := &fakeClient{etag: `"x"`}
+	other.Client = otherClient
+	channel.reports = append(channel.reports, Report{ID: "m-fresh-2", Body: "second", Fresh: true, CreatedAt: sent})
+	if _, err := Run(context.Background(), other); err == nil {
+		t.Fatal("another Issue ran on the claimed binding")
+	}
+	if len(otherClient.posts) != 0 || len(otherClient.gets) != 0 {
+		t.Fatalf("the other Issue did work: gets=%d posts=%d", len(otherClient.gets), len(otherClient.posts))
+	}
+}
+
+func TestSourcelessMessageNeedsTheClaimAndDoesNotCrossAClaimSwitch(t *testing.T) {
+	// Without a claim path nothing sourceless is posted.
+	o, client, channel, stderr := newPass(t)
+	seedAndDeliver(t, o, client)
+	channel.reports = []Report{{ID: "m-fresh", Body: "unclaimed", Fresh: true, CreatedAt: o.Now().Add(time.Minute)}}
+	mustRun(t, o)
+	if len(client.posts) != 0 || !strings.Contains(stderr.String(), "report m-fresh not posted") {
+		t.Fatalf("posts=%q stderr=%q", client.posts, stderr.String())
+	}
+	// A message sent before this Issue's first run is never posted to it, so
+	// switching the claim does not repeat older messages into a new Issue.
+	o2, client2, channel2, _ := newPass(t)
+	o2.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	seedAndDeliver(t, o2, client2)
+	channel2.reports = []Report{{ID: "m-old", Body: "to the first Issue", Fresh: true, CreatedAt: o2.Now().Add(30 * time.Second)}}
+	mustRun(t, o2)
+	if len(client2.posts) != 1 {
+		t.Fatalf("first Issue posts %q", client2.posts)
+	}
+	if err := os.Remove(o2.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	next := o2
+	next.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	next.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	nextClient := &fakeClient{etag: `"n"`}
+	next.Client = nextClient
+	later := o2.Now().Add(10 * time.Minute)
+	next.Now = func() time.Time { return later }
+	channel2.reports = append(channel2.reports, Report{ID: "m-new", Body: "to the second Issue", Fresh: true, CreatedAt: later.Add(time.Minute)})
+	mustRun(t, next)
+	mustRun(t, next)
+	if len(nextClient.posts) != 1 || !strings.HasPrefix(nextClient.posts[0], "to https://github.com/o/public/issues/9\n\nto the second Issue") {
+		t.Fatalf("second Issue posts %q", nextClient.posts)
+	}
+}

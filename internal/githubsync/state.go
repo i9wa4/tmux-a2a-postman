@@ -20,6 +20,7 @@ type State struct {
 	ETagURL           string            `json:"etag_url,omitempty"`
 	ETagFull          bool              `json:"etag_full,omitempty"`
 	NotBefore         string            `json:"not_before,omitempty"`
+	FirstRunAt        string            `json:"first_run_at,omitempty"`
 	Delivered         map[string]bool   `json:"delivered"`
 	Unposted          map[string]bool   `json:"unposted"`
 	Posted            map[string]int64  `json:"posted"`
@@ -133,7 +134,7 @@ func claimBinding(path string, issue Issue) error {
 		return err
 	}
 	defer unlock()
-	raw, err := os.ReadFile(path)
+	held, err := ReadClaim(path)
 	if errors.Is(err, os.ErrNotExist) {
 		out, err := json.MarshalIndent(claim{Version: 1, IssueURL: issue.URL()}, "", "  ")
 		if err != nil {
@@ -144,12 +145,23 @@ func claimBinding(path string, issue Issue) error {
 	if err != nil {
 		return err
 	}
-	var held claim
-	if err := json.Unmarshal(raw, &held); err != nil || held.Version != 1 || held.IssueURL == "" {
-		return fmt.Errorf("the binding claim file %s is unreadable; inspect it, do not delete it blindly", path)
-	}
-	if held.IssueURL != issue.URL() {
-		return fmt.Errorf("this interface binding is claimed by %s; github-sync will not run for %s (to switch Issues, remove the claim file %s)", held.IssueURL, issue.URL(), path)
+	if held != issue.URL() {
+		return fmt.Errorf("this interface binding is claimed by %s; github-sync will not run for %s (to switch Issues, remove the claim file %s)", held, issue.URL(), path)
 	}
 	return nil
+}
+
+// ReadClaim returns the Issue URL an external binding is claimed by. It
+// returns an error wrapping os.ErrNotExist when no Issue has claimed it yet;
+// it never writes.
+func ReadClaim(path string) (string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	var held claim
+	if err := json.Unmarshal(raw, &held); err != nil || held.Version != 1 || held.IssueURL == "" {
+		return "", fmt.Errorf("the binding claim file %s is unreadable; inspect it, do not delete it blindly", path)
+	}
+	return held.IssueURL, nil
 }
