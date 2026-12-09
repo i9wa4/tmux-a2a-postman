@@ -13,8 +13,10 @@ description: |
 Read the repository's own instructions first. Identify the issue or PR, exact
 repository and relevant discussion, and the intended base before editing or
 reviewing. Preserve the caller's checkout and native pane binding. Work in an
-isolated, verified checkout whose directory hierarchy is suitable for the
-configured PanePals parent and child route. Git ancestry and directory
+isolated, verified checkout. Create new worktrees only as
+`<repo-root>/.worktrees/issue-<number>-<slug>` or
+`pr-<number>-<safe-head-branch-label>` in the main clone, never nested or in
+temp, scratch, state or sibling locations. Git ancestry and directory
 containment are separate facts.
 
 Read [worktrees](references/worktrees.md) when selecting or refreshing a branch
