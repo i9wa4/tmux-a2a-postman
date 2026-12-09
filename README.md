@@ -166,6 +166,8 @@ testdata/                test-only fixtures
   anatomy, examples and exact supported fields.
 - [CLI contract](help/cli-spec.md) and `panepals help`: command inputs
   and outputs.
+- [Result guidance design](docs/design/1007-result-guidance.md): the
+  `instruction` text that command results carry, and its rules.
 - [Command review](help/execution.md),
   [server status](help/server-status.md), and
   [external file integration](help/external-filesystem-channel.md).
