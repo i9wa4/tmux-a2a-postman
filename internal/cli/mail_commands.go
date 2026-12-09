@@ -195,16 +195,21 @@ func RunWorkspaceSendHeredoc(args []string) (retErr error) {
 	}
 	c = &opened
 	c.attachDiagnostic(ctx, trace)
+	remoteReply := false
 	if isReply {
 		sources, err := c.mail.ReplySources(ctx, c.boundRuntime(), ids)
 		if err != nil {
 			return err
 		}
 		first := sources[0]
+		remoteReply = first.External != nil && first.External.Direction == "in"
 		*to = first.From
 		if first.FromSession != "" {
 			*to = first.FromSession + ":" + first.From
 		}
+	}
+	if remoteReply || (!isReply && *to == workspace.RemoteRecipient) {
+		return c.sendRemote(ctx, trace, &out, isReply, ids, body)
 	}
 	recipient := *to
 	if _, role, cross := strings.Cut(*to, ":"); cross {
@@ -292,6 +297,46 @@ func RunWorkspaceSendHeredoc(args []string) (retErr error) {
 		}
 		retErr = err
 	}
+	noteMessage(trace, msg, c.caller.Caller.Role)
+	if retErr == nil {
+		out.facts.Mail = "committed"
+	} else {
+		out.facts.Mail = "unknown"
+	}
+	if retErr != nil && msg.ID != "" {
+		out.RecoveryMessageID = msg.ID
+	}
+	return retErr
+}
+
+// sendRemote handles the virtual `remote` recipient. It is visible only to the
+// verified interface node, publishes to the external outbox, and never
+// notifies a pane.
+func (c *workspaceCommand) sendRemote(ctx context.Context, trace *diagnostic.Recorder, out *mailOutput, isReply bool, ids []string, body string) (retErr error) {
+	if isReply && len(ids) != 1 {
+		return errors.New("a reply to remote accepts exactly one claimed message ID")
+	}
+	// Other nodes get the same answer as for any unconfigured recipient.
+	if c.topology.ExternalRoot == "" || c.caller.Caller.Role != c.topology.InterfaceNode {
+		return errors.New("recipient is not a configured outgoing edge")
+	}
+	rt, b, err := c.externalBinding(ctx)
+	if err != nil {
+		return err
+	}
+	span := trace.Start("mail_operation")
+	defer func() { span.Error(retErr) }()
+	out.RefreshEligible = true
+	var msg workspace.Message
+	retErr = retryWorkspaceAdmission(ctx, func() (bool, error) {
+		var err error
+		if isReply {
+			msg, err = c.mail.ReplyRemote(ctx, rt, b, ids[0], body)
+		} else {
+			msg, err = c.mail.SendRemote(ctx, rt, b, body)
+		}
+		return msg.ID == "", err
+	})
 	noteMessage(trace, msg, c.caller.Caller.Role)
 	if retErr == nil {
 		out.facts.Mail = "committed"

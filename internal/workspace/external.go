@@ -86,15 +86,23 @@ func validateExternalMessage(m Message) error {
 		if x.SourceMessageID != "" && !messageID(x.SourceMessageID) {
 			return ErrUnknown
 		}
-		if _, timestamped := messageid.Timestamp(m.ID); timestamped && x.SourceMessageID == "" {
+		if _, timestamped := messageid.Timestamp(m.ID); timestamped && x.SourceMessageID == "" && x.State != remoteMessageState {
 			return errors.New("timestamped external report lacks its exact source message")
 		}
-		if x.State == "pending" {
+		switch x.State {
+		case remoteMessageState, remoteReplyState:
+			// A reply names its claimed source; a fresh message has none.
+			if x.Scope != "" || (x.State == remoteReplyState) != (x.SourceMessageID != "") {
+				return ErrUnknown
+			}
+		case "pending":
 			if !hashString(x.Scope) {
 				return ErrUnknown
 			}
-		} else if (x.State != "done" && x.State != "blocked") || x.Scope != "" {
-			return ErrUnknown
+		default:
+			if (x.State != "done" && x.State != "blocked") || x.Scope != "" {
+				return ErrUnknown
+			}
 		}
 	default:
 		return ErrUnknown
@@ -170,7 +178,8 @@ func externalReports(ctx context.Context, ws *os.Root, b ExternalBinding) ([]Mes
 func latestExternal(reports []Message, exchange string) *Message {
 	var latest *Message
 	for i := range reports {
-		if reports[i].External.ExchangeID == exchange {
+		// Conversation to `remote` never supersedes or closes a report.
+		if reports[i].External.ExchangeID == exchange && !remoteConversation(reports[i].External.State) {
 			latest = &reports[i]
 		}
 	}
@@ -495,6 +504,9 @@ func resumeExternalDraft(ctx context.Context, ws *os.Root, candidate Message) (M
 
 func externalReportText(msg Message) string {
 	x := msg.External
+	if remoteConversation(x.State) {
+		return remoteProjection(msg)
+	}
 	text := fmt.Sprintf("# %s\n\nExchange: %s\nReport: %s\nState: %s\n\n%s", x.State, x.ExchangeID, msg.ID, x.State, msg.Body)
 	if x.State == "pending" {
 		text += fmt.Sprintf("\n\nScope SHA256: %s\nPublish your reason as plain text in exactly one of these inbox files:\n- %s\n- %s\n", x.Scope, decisionFilename(msg.ID, x.Scope, "approve"), decisionFilename(msg.ID, x.Scope, "decline"))
