@@ -106,6 +106,7 @@ request body goes through stdin; PanePals stores no token.
 - Comments created between the first run's fetch and its state write count as
   seen.
 - Reports are posted in the order the mail archive lists them.
+- Messages sent before this Issue's first `github-sync` run are not posted.
 - Each message sent to `remote` adds a file to the interface's sent mailbox,
   which brings the limit below closer.
 - Known limit: each pass runs the channel's intake and report listing. They
