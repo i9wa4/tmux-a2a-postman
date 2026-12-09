@@ -15,9 +15,9 @@ import (
 
 const githubSyncIntakeScans = 8
 
-// githubSyncState places one state file per Issue under the user's state home,
-// outside the channel root and outside PanePals' internal workspace store.
-func githubSyncState(issue githubsync.Issue) (string, error) {
+// githubSyncHome is the directory for github-sync's local records, under the
+// user's state home, outside the channel root and PanePals' internal store.
+func githubSyncHome() (string, error) {
 	base := os.Getenv("XDG_STATE_HOME")
 	if base == "" || !filepath.IsAbs(base) {
 		home, err := os.UserHomeDir()
@@ -26,7 +26,25 @@ func githubSyncState(issue githubsync.Issue) (string, error) {
 		}
 		base = filepath.Join(home, ".local", "state")
 	}
-	return filepath.Join(base, "panepals", "github-sync", issue.Owner, issue.Repo, fmt.Sprintf("%d.json", issue.Number)), nil
+	return filepath.Join(base, "panepals", "github-sync"), nil
+}
+
+// githubSyncState is the one state file of an Issue.
+func githubSyncState(issue githubsync.Issue) (string, error) {
+	home, err := githubSyncHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, issue.Owner, issue.Repo, fmt.Sprintf("%d.json", issue.Number)), nil
+}
+
+// githubSyncBinding is the claim file of one external binding.
+func githubSyncBinding(b workspace.ExternalBinding) (string, error) {
+	home, err := githubSyncHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "bindings", b.Key()+".json"), nil
 }
 
 // githubSyncChannel adapts the verified external channel to the pass.
@@ -111,8 +129,12 @@ func RunWorkspaceGithubSync(args []string) error {
 	if err != nil {
 		return err
 	}
+	bindingPath, err := githubSyncBinding(b)
+	if err != nil {
+		return err
+	}
 	result, err := githubsync.Run(ctx, githubsync.Options{
-		Issue: issue, StatePath: statePath, Client: githubsync.GhClient{},
+		Issue: issue, StatePath: statePath, BindingPath: bindingPath, Client: githubsync.GhClient{},
 		Channel: githubSyncChannel{c: c, rt: rt, b: b}, Stderr: os.Stderr,
 	})
 	if err != nil {

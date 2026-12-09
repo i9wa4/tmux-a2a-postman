@@ -605,3 +605,102 @@ func TestFirstRunWithNoCommentsStartsEmptyAndDeliversLaterOnes(t *testing.T) {
 		t.Fatalf("delivered %v", channel.delivered)
 	}
 }
+
+func TestFirstRunClaimsTheBindingAndTheSameIssueContinues(t *testing.T) {
+	o, client, _, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "github-sync", "bindings", "abc.json")
+	mustRun(t, o)
+	raw, err := os.ReadFile(o.BindingPath)
+	if err != nil || !strings.Contains(string(raw), `"issue_url": "https://github.com/o/r/issues/7"`) {
+		t.Fatalf("claim %q %v", raw, err)
+	}
+	for path, want := range map[string]os.FileMode{filepath.Dir(o.BindingPath): 0o700, o.BindingPath: 0o600} {
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != want {
+			t.Fatalf("%s: %v %v", path, info, err)
+		}
+	}
+	// The same Issue, also written with a trailing slash, keeps running.
+	client.gets = nil
+	mustRun(t, o)
+	same := o
+	same.Issue, _ = ParseIssueURL("https://github.com/o/r/issues/7/")
+	mustRun(t, same)
+	if len(client.gets) == 0 {
+		t.Fatal("the claimed Issue did not run")
+	}
+}
+
+func TestADifferentIssueOnTheSameBindingIsRefusedBeforeAnyWork(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	mustRun(t, o)
+	other := o
+	other.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	other.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	client.gets, client.posts = nil, nil
+	channel.reports = []Report{{ID: "m-1", Body: "x", SourceFile: "11.md"}}
+	_, err := Run(context.Background(), other)
+	if err == nil || !strings.Contains(err.Error(), "https://github.com/o/r/issues/7") || !strings.Contains(err.Error(), "https://github.com/o/public/issues/9") || !strings.Contains(err.Error(), o.BindingPath) {
+		t.Fatalf("err=%v", err)
+	}
+	if len(client.gets) != 0 || len(client.posts) != 0 || channel.intakes != 0 {
+		t.Fatalf("work was done: gets=%d posts=%d", len(client.gets), len(client.posts))
+	}
+	if _, err := os.Stat(other.StatePath); !os.IsNotExist(err) {
+		t.Fatalf("the refused Issue created state: %v", err)
+	}
+	// The claim is unchanged, and removing the file lets the other Issue claim it.
+	raw, _ := os.ReadFile(o.BindingPath)
+	if !strings.Contains(string(raw), "issues/7") {
+		t.Fatalf("claim changed: %q", raw)
+	}
+	if err := os.Remove(o.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), other); err != nil {
+		t.Fatalf("after removing the claim: %v", err)
+	}
+	if raw, _ := os.ReadFile(other.BindingPath); !strings.Contains(string(raw), "public/issues/9") {
+		t.Fatalf("new claim %q", raw)
+	}
+}
+
+func TestUnreadableBindingClaimIsAnErrorAndNotOverwritten(t *testing.T) {
+	o, _, _, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	if err := os.MkdirAll(filepath.Dir(o.BindingPath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(o.BindingPath, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "unreadable") {
+		t.Fatalf("err=%v", err)
+	}
+	if raw, _ := os.ReadFile(o.BindingPath); string(raw) != "{not json" {
+		t.Fatalf("claim overwritten: %q", raw)
+	}
+}
+
+func TestPendingRepliesStayWithTheOldIssueWhenTheClaimMoves(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	o.BindingPath = filepath.Join(t.TempDir(), "bindings", "abc.json")
+	seedAndDeliver(t, o, client)
+	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+	client.postFn = func(string) (Response, error) { return Response{Status: 502}, nil }
+	mustRun(t, o)
+	if err := os.Remove(o.BindingPath); err != nil {
+		t.Fatal(err)
+	}
+	other := o
+	other.Issue, _ = ParseIssueURL("https://github.com/o/public/issues/9")
+	other.StatePath = filepath.Join(t.TempDir(), "state", "9.json")
+	other.Client = &fakeClient{etag: `"x"`}
+	mustRun(t, other)
+	if st, _ := loadState(o.StatePath); st.Pending["m-1"] == "" {
+		t.Fatalf("old Issue lost its pending reply: %+v", st)
+	}
+	if st, _ := loadState(other.StatePath); len(st.Pending) != 0 || len(st.Posted) != 0 {
+		t.Fatalf("pending reply moved: %+v", st)
+	}
+}

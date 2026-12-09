@@ -52,7 +52,22 @@ match marks the reply posted; otherwise it is posted again. A refusal by GitHub
 whose post gets an HTTP 5xx answer stays pending and is matched the same way
 after a minute.
 
-## 3. Exit status and output
+## 3. One Issue per binding
+
+The first `github-sync ISSUE_URL` run on an external binding claims it for that
+Issue. The claim is one small file, `bindings/<binding-key>.json`, next to the
+per-Issue state files (private, 0600, written atomically); it holds the Issue
+URL and is not part of `panepals.md` or the channel root. Every later run is
+checked against it: the same Issue continues, and a different Issue exits 1
+at once with an error that names the claimed Issue and the file, before any
+request to GitHub or any change to the channel.
+
+There is no release command. To switch Issues, remove that one claim file. The
+old Issue's state file stays where it is, including replies still pending
+there; nothing is moved to the new Issue, and a reply is never posted to an
+Issue other than the one that delivered the comment it answers.
+
+## 4. Exit status and output
 
 - Success with nothing to report prints nothing and exits 0. A pass that
   delivered or posted prints one JSON line with the counts.
@@ -69,7 +84,7 @@ after a minute.
 GitHub is reached only through the `gh` command with your existing login. The
 request body goes through stdin; PanePals stores no token.
 
-## 4. Limits
+## 5. Limits
 
 - It works only while the machine is on and the command is being run.
 - A comment edited after it was delivered is not delivered again.

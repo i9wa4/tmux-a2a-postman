@@ -3,6 +3,7 @@ package githubsync
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -75,41 +76,39 @@ func loadState(path string) (State, error) {
 	return st, nil
 }
 
-// saveState writes a temporary file, syncs it, renames it into place and syncs
-// the directory.
+// saveState writes the state file atomically.
 func saveState(path string, st State) error {
 	raw, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {
 		return err
 	}
+	return writeAtomic(path, append(raw, '\n'))
+}
+
+// writeAtomic writes a temporary file, syncs it, renames it into place and
+// syncs the directory. The file is private (0600).
+func writeAtomic(path string, raw []byte) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".state-*")
 	if err != nil {
 		return err
 	}
 	name := tmp.Name()
-	cleanup := func() { _ = os.Remove(name) }
-	if err := tmp.Chmod(0o600); err != nil {
-		_ = tmp.Close()
-		cleanup()
-		return err
+	err = tmp.Chmod(0o600)
+	if err == nil {
+		_, err = tmp.Write(raw)
 	}
-	if _, err := tmp.Write(append(raw, '\n')); err != nil {
-		_ = tmp.Close()
-		cleanup()
-		return err
+	if err == nil {
+		err = tmp.Sync()
 	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		cleanup()
-		return err
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
 	}
-	if err := tmp.Close(); err != nil {
-		cleanup()
-		return err
+	if err == nil {
+		err = os.Rename(name, path)
 	}
-	if err := os.Rename(name, path); err != nil {
-		cleanup()
+	if err != nil {
+		_ = os.Remove(name)
 		return err
 	}
 	d, err := os.Open(dir)
@@ -118,4 +117,39 @@ func saveState(path string, st State) error {
 	}
 	defer func() { _ = d.Close() }()
 	return d.Sync()
+}
+
+type claim struct {
+	Version  int    `json:"version"`
+	IssueURL string `json:"issue_url"`
+}
+
+// claimBinding makes the first Issue run on a binding its only Issue. A later
+// run with another Issue is refused; the same Issue continues. There is no
+// release step: removing the claim file switches Issues.
+func claimBinding(path string, issue Issue) error {
+	unlock, err := lockState(path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		out, err := json.MarshalIndent(claim{Version: 1, IssueURL: issue.URL()}, "", "  ")
+		if err != nil {
+			return err
+		}
+		return writeAtomic(path, append(out, '\n'))
+	}
+	if err != nil {
+		return err
+	}
+	var held claim
+	if err := json.Unmarshal(raw, &held); err != nil || held.Version != 1 || held.IssueURL == "" {
+		return fmt.Errorf("the binding claim file %s is unreadable; inspect it, do not delete it blindly", path)
+	}
+	if held.IssueURL != issue.URL() {
+		return fmt.Errorf("this interface binding is claimed by %s; github-sync will not run for %s (to switch Issues, remove the claim file %s)", held.IssueURL, issue.URL(), path)
+	}
+	return nil
 }

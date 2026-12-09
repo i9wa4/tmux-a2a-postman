@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/i9wa4/tmux-panepals/internal/githubsync"
+	"github.com/i9wa4/tmux-panepals/internal/workspace"
 )
 
 func TestGithubSyncStatePathIsPerIssueUnderTheStateHome(t *testing.T) {
@@ -42,5 +43,20 @@ func TestGithubSyncRejectsBadArgumentsBeforeTouchingAnything(t *testing.T) {
 	}
 	if err := RunWorkspaceGithubSync([]string{"https://github.com/o/r/pull/1"}); err == nil || !strings.Contains(err.Error(), "ISSUE_URL") {
 		t.Errorf("unhelpful error: %v", err)
+	}
+}
+
+func TestGithubSyncBindingClaimPathIsNamedByTheBindingKey(t *testing.T) {
+	state := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", state)
+	b := workspace.ExternalBinding{Root: "/srv/channel", Workspace: "~/repo", Session: "team", Node: "worker"}
+	got, err := githubSyncBinding(b)
+	if want := filepath.Join(state, "panepals", "github-sync", "bindings", b.Key()+".json"); err != nil || got != want {
+		t.Fatalf("got %q want %q (%v)", got, want, err)
+	}
+	other := b
+	other.Session = "other"
+	if again, _ := githubSyncBinding(other); again == got {
+		t.Fatal("different bindings share a claim file")
 	}
 }

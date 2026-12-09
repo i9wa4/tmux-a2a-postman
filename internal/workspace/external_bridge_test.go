@@ -110,3 +110,23 @@ func TestExternalReportsExposeBodySourceFileAndState(t *testing.T) {
 		t.Fatal("foreign binding listed reports")
 	}
 }
+
+func TestExternalBindingKeyIsStableAndSeparatesBindings(t *testing.T) {
+	_, _, b := externalFixture(t)
+	again := b
+	if b.Key() != b.key() || len(b.Key()) != 64 || b.Key() != again.Key() {
+		t.Fatalf("key %q", b.Key())
+	}
+	for _, change := range []func(*ExternalBinding){
+		func(x *ExternalBinding) { x.Root += "2" },
+		func(x *ExternalBinding) { x.Workspace += "2" },
+		func(x *ExternalBinding) { x.Session += "2" },
+		func(x *ExternalBinding) { x.Node += "2" },
+	} {
+		other := b
+		change(&other)
+		if other.Key() == b.Key() {
+			t.Fatalf("binding %+v shares a key", other)
+		}
+	}
+}

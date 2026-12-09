@@ -46,10 +46,13 @@ type Channel interface {
 type Options struct {
 	Issue     Issue
 	StatePath string
-	Client    Client
-	Channel   Channel
-	Now       func() time.Time
-	Stderr    io.Writer
+	// BindingPath is the claim file of the external binding. When set, the
+	// first Issue to run claims it and any other Issue is refused.
+	BindingPath string
+	Client      Client
+	Channel     Channel
+	Now         func() time.Time
+	Stderr      io.Writer
 }
 
 // Result summarizes one pass. Skipped is the single visible line printed when a
@@ -74,6 +77,11 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	var result Result
 	if o.Now == nil {
 		o.Now = time.Now
+	}
+	if o.BindingPath != "" {
+		if err := claimBinding(o.BindingPath, o.Issue); err != nil {
+			return result, err
+		}
 	}
 	unlock, err := lockState(o.StatePath)
 	if err != nil {
