@@ -20,7 +20,7 @@ The reference is the shipped v0.9.5 behavior, especially:
 | common_template followed by the selected recipient template | Include the complete configured policy on every generated mail, including replies                                                                                                        |
 | Available Skills from ordinary skill_path entries           | Include configured paths and ordered name/description bullets; read applicable skills before acting                                                                                      |
 | You can talk to and role summaries                          | Use the recipient's routes and verified direct interfaces; label a containing interface `parent` and contained interfaces `child`; first nonempty role line, at most 120 runes as before |
-| Quoted-heredoc reply example                                | Use the actual claimed message ID and current --to syntax                                                                                                                                |
+| Body-file reply example                                     | Use the actual claimed message ID and current --to and --body-file syntax                                                                                                                |
 | Required reply/completion guidance                          | Distinguish transport reply requirements from substantive task acceptance                                                                                                                |
 | Configured message_footer                                   | Preserve applicable configured guidance with safe current substitutions                                                                                                                  |
 | Sender Message and visible separator                        | Keep the sender-authored UTF-8 bytes exactly, including headings, fences, dollar signs, comments and trailing newlines                                                                   |
@@ -88,20 +88,18 @@ You can talk to:
 
 Read this complete archived Markdown through EOF before handling it. You may
 run `cat` directly only for the exact archive path returned by your own
-successful `pop`; use `execute-heredoc` for other shell commands.
-A reply is required. Reply to this actual message ID with quoted heredoc:
+successful `pop`; use `execute` for other shell commands.
+A reply is required. Write the reply to a new, uniquely named Markdown file in
+an allowed place and reply to this actual message ID:
 
 ```sh
-panepals send-heredoc --to m-20261101T120000.000000000Z-Ab12Cd <<'POSTMAN_BODY_7f4c39b2'
-<your reply>
-POSTMAN_BODY_7f4c39b2
+panepals send --to m-20261101T120000.000000000Z-Ab12Cd --body-file /tmp/<new-unique-name>.md
 ```
 
 The reply closes transport responsibility; task completion still needs the
 original checklist and actual evidence.
 
-The marker is illustrative. Before constructing the reply, choose a fresh
-quoted delimiter absent as a complete body line; see `help send-heredoc`.
+The file name is illustrative; see `help send` for the body-file rules.
 
 ## Sender Message
 
@@ -163,7 +161,7 @@ A claimed path includes this additional JSON field:
 
 ```json
 {
-  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
+  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute` for this read."
 }
 ```
 

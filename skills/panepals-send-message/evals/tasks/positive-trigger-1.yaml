@@ -12,6 +12,6 @@ graders:
     name: contains-keywords
     config:
       contains:
-        - "send-heredoc"
-        - "POSTMAN_BODY"
+        - "send"
+        - "--body-file"
         - "reviewer"

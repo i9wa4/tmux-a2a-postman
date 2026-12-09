@@ -52,8 +52,19 @@ func (w *lineBoundaryWriter) Write(p []byte) (int, error) {
 	return n, err
 }
 
-func RunWorkspaceExecuteHeredoc(args []string) (retErr error) {
-	trace := invocationDiagnostic("execute-heredoc")
+// RunWorkspaceExecuteHeredoc is the old form, kept for one release.
+func RunWorkspaceExecuteHeredoc(args []string) error {
+	oldCommandNotice("execute-heredoc", "execute --reason '<why>' --body-file <absolute path>")
+	return runWorkspaceExecute("execute-heredoc", args, false)
+}
+
+// RunWorkspaceExecute runs the command file named by --body-file after approval.
+func RunWorkspaceExecute(args []string) error {
+	return runWorkspaceExecute("execute", args, true)
+}
+
+func runWorkspaceExecute(name string, args []string, fromFile bool) (retErr error) {
+	trace := invocationDiagnostic(name)
 	facts := diagnostic.Facts{Execution: "not_run", Notification: "not_attempted", Approval: "not_attempted"}
 	no := false
 	out := executionOutput{Executed: &no}
@@ -99,22 +110,29 @@ func RunWorkspaceExecuteHeredoc(args []string) (retErr error) {
 			retErr = reportedError{retErr}
 		}
 	}()
-	f := newWorkspaceFlags("execute-heredoc")
+	f := newWorkspaceFlags(name)
 	reason := f.fs.String("reason", "", "why this command should run")
+	bodyFile := bodyFileFlag(f, fromFile)
 	path, err := f.source(args)
 	if err != nil {
 		return err
 	}
-	if f.fs.NArg() != 0 || strings.TrimSpace(*reason) == "" || len(*reason) > 4096 {
+	if f.fs.NArg() != 0 || strings.TrimSpace(*reason) == "" || len(*reason) > 4096 || (fromFile && *bodyFile == "") {
+		if fromFile {
+			return errors.New("execute requires --reason (1 to 4096 bytes) and --body-file; no positional arguments")
+		}
 		return errors.New("execute-heredoc requires --reason (1 to 4096 bytes) and a quoted heredoc; no positional arguments")
 	}
-	source, err := readHeredoc(os.Stdin)
-	trace.Add("body_bytes", int64(len(source)), 0)
-	if err != nil {
-		return err
-	}
-	if strings.TrimSpace(source) == "" || strings.ContainsRune(source, 0) {
-		return errors.New("execution source must contain a command and cannot contain NUL")
+	var source string
+	if !fromFile {
+		source, err = readHeredoc(os.Stdin)
+		trace.Add("body_bytes", int64(len(source)), 0)
+		if err != nil {
+			return err
+		}
+		if err := checkExecutionSource(source); err != nil {
+			return err
+		}
 	}
 	ctx, cancel := defaultInterruptContext()
 	ctx = diagnostic.With(ctx, trace)
@@ -125,6 +143,16 @@ func RunWorkspaceExecuteHeredoc(args []string) (retErr error) {
 	}
 	c = &opened
 	c.attachDiagnostic(ctx, trace)
+	if fromFile {
+		source, err = readBodyFile(*bodyFile, c.topology.BodyFilePlaces)
+		trace.Add("body_bytes", int64(len(source)), 0)
+		if err != nil {
+			return err
+		}
+		if err := checkExecutionSource(source); err != nil {
+			return err
+		}
+	}
 	if err := c.prepareRecipientContext(ctx, c.topology.Reviewer, false); err != nil {
 		return err
 	}
@@ -299,4 +327,11 @@ func (e reportedError) ExitCode() int {
 		return code.ExitCode()
 	}
 	return 1
+}
+
+func checkExecutionSource(source string) error {
+	if strings.TrimSpace(source) == "" || strings.ContainsRune(source, 0) {
+		return errors.New("execution source must contain a command and cannot contain NUL")
+	}
+	return nil
 }

@@ -8,25 +8,28 @@ type Config struct {
 }
 
 type Handlers struct {
-	Resources        func([]string) error
-	Skill            func([]string) error
-	LaunchAgents     func([]string) error
-	ChannelSync      func([]string) error
-	GithubSync       func([]string) error
-	ChannelReport    func([]string) error
-	Pop              func([]string) error
-	GetSessionStatus func([]string) error
-	GetStatusOneline func([]string) error
-	RefreshStatus    func([]string) error
-	ExecuteHeredoc   func([]string) error
-	ApproveExecution func([]string) error
-	DeclineExecution func([]string) error
-	SendHeredoc      func([]string) error
-	Heartbeat        func([]string) error
-	ScheduleNext     func([]string) error
-	Daemon           func([]string) error
-	Version          func([]string) error
-	Help             func([]string)
+	Resources            func([]string) error
+	Skill                func([]string) error
+	LaunchAgents         func([]string) error
+	ChannelSync          func([]string) error
+	GithubSync           func([]string) error
+	ChannelReport        func([]string) error
+	ChannelReportHeredoc func([]string) error
+	Execute              func([]string) error
+	Send                 func([]string) error
+	Pop                  func([]string) error
+	GetSessionStatus     func([]string) error
+	GetStatusOneline     func([]string) error
+	RefreshStatus        func([]string) error
+	ExecuteHeredoc       func([]string) error
+	ApproveExecution     func([]string) error
+	DeclineExecution     func([]string) error
+	SendHeredoc          func([]string) error
+	Heartbeat            func([]string) error
+	ScheduleNext         func([]string) error
+	Daemon               func([]string) error
+	Version              func([]string) error
+	Help                 func([]string)
 }
 
 type Result struct {
@@ -51,8 +54,14 @@ func Dispatch(command string, args []string, cfg Config, h Handlers) Result {
 		handler = h.ChannelSync
 	case "github-sync":
 		handler = h.GithubSync
-	case "channel-report-heredoc":
+	case "channel-report":
 		handler = h.ChannelReport
+	case "channel-report-heredoc":
+		handler = h.ChannelReportHeredoc
+	case "execute":
+		handler = h.Execute
+	case "send":
+		handler = h.Send
 	case "pop":
 		handler = h.Pop
 	case "get-status":

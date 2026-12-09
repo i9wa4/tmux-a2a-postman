@@ -68,10 +68,10 @@ func Main() {
 	result := cli.Dispatch(command, args, cli.Config{ConfigPath: *configPath, ConfigProvided: configProvided}, cli.Handlers{
 		Resources:    cli.RunResources,
 		Skill:        cli.RunSkill,
-		LaunchAgents: cli.RunLaunchAgents, ChannelSync: cli.RunWorkspaceChannelSync, GithubSync: cli.RunWorkspaceGithubSync, ChannelReport: cli.RunWorkspaceChannelReport,
+		LaunchAgents: cli.RunLaunchAgents, ChannelSync: cli.RunWorkspaceChannelSync, GithubSync: cli.RunWorkspaceGithubSync, ChannelReport: cli.RunWorkspaceChannelReport, ChannelReportHeredoc: cli.RunWorkspaceChannelReportHeredoc,
 		Pop: cli.RunWorkspacePop, GetSessionStatus: cli.RunWorkspaceGetStatus,
 		GetStatusOneline: cli.RunWorkspaceGetStatusOneline, RefreshStatus: cli.RunWorkspaceRefreshStatus,
-		ExecuteHeredoc: cli.RunWorkspaceExecuteHeredoc, SendHeredoc: cli.RunWorkspaceSendHeredoc,
+		ExecuteHeredoc: cli.RunWorkspaceExecuteHeredoc, SendHeredoc: cli.RunWorkspaceSendHeredoc, Execute: cli.RunWorkspaceExecute, Send: cli.RunWorkspaceSend,
 		Heartbeat: cli.RunWorkspaceHeartbeat, ScheduleNext: cli.RunScheduleNext, Daemon: cli.RunDaemon,
 		ApproveExecution: cli.RunWorkspaceApproveExecution, DeclineExecution: cli.RunWorkspaceDeclineExecution,
 		Version: func(args []string) error { return cli.RunVersion(os.Stdout, args) }, Help: cli.RunHelp,

@@ -42,7 +42,7 @@ func TestPrintUsage_ShowsReducedPublicSurface(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Bare panepals prints usage.",
-		"send-heredoc", "pop", "get-status", "execute-heredoc", "approve-execution", "decline-execution", "version",
+		"send", "pop", "get-status", "execute", "approve-execution", "decline-execution", "version",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("usage missing active command guidance %q: %q", want, got)

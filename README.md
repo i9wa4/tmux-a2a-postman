@@ -71,12 +71,12 @@ sequenceDiagram
     participant A as Sender
     participant P as PanePals
     participant B as Recipient
-    A->>P: send-heredoc<br/>--to role
+    A->>P: send<br/>--to role
     P->>B: Durable inbox<br/>+ input hint
     B->>P: pop
     P-->>B: Archive path
     Note over B: Read whole file<br/>through EOF
-    B->>P: send-heredoc<br/>--to claimed request ID
+    B->>P: send<br/>--to claimed request ID
     P-->>A: Exact reply<br/>+ input hint
 ```
 

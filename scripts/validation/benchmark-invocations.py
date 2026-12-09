@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-from mail_fixture import workspace_files
+from mail_fixture import body_file, workspace_files
 
 
 def distribution(values):
@@ -41,8 +41,10 @@ def bench(binary, samples, history, concurrency):
                    "XDG_CONFIG_HOME": str(home / ".config"), "TMUX": socket + ",0,0"}
             def invoke(command, pane=builder, body="", extra=()):
                 started = time.perf_counter_ns()
-                result = subprocess.run([str(binary), command, "--config", str(config), *extra], input=body,
-                                        text=True, capture_output=True, env={**env, "TMUX_PANE": pane}, cwd=work, timeout=15)
+                if body:
+                    extra = (*extra, "--body-file", body_file(body))
+                result = subprocess.run([str(binary), command, "--config", str(config), *extra],
+                                        input="", text=True, capture_output=True, env={**env, "TMUX_PANE": pane}, cwd=work, timeout=15)
                 elapsed = (time.perf_counter_ns() - started) / 1e6
                 output = json.loads(result.stdout) if command != "get-status-oneline" else {}
                 if result.returncode != 0:
@@ -75,7 +77,7 @@ def bench(binary, samples, history, concurrency):
             for retained in [0, history]:
                 if retained:
                     for number in range(history):
-                        invoke("send-heredoc", body=f"deterministic benchmark item {number}\n", extra=("--to", "peer"))
+                        invoke("send", body=f"deterministic benchmark item {number}\n", extra=("--to", "peer"))
                         invoke("pop", pane=peer)
                 groups[f"pop_history_{retained}"] = distribution([invoke("pop") for _ in range(samples)])
                 groups[f"status_history_{retained}"] = distribution([invoke("get-status") for _ in range(samples)])

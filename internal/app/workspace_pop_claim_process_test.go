@@ -169,7 +169,7 @@ func TestWorkspacePopProcessFirstClaimIsDurable(t *testing.T) {
 	if *got.MarkdownPath != expected || !filepath.IsAbs(expected) {
 		t.Fatal(got.MarkdownPath, expected)
 	}
-	if !strings.HasPrefix(got.Instruction, "Read the complete file by running `cat '"+expected+"'` directly through EOF. Do not use `execute-heredoc` for this read.") ||
+	if !strings.HasPrefix(got.Instruction, "Read the complete file by running `cat '"+expected+"'` directly through EOF. Do not use `execute` for this read.") ||
 		!strings.Contains(got.Instruction, "Own required responses remain (self.inbound_count)") {
 		t.Fatal("POP must require a complete archive read before any handling decision", got.Instruction)
 	}
@@ -240,7 +240,7 @@ func TestWorkspacePopProcessReadCommandPreservesShellSpecialPath(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	const prefix = "Read the complete file by running `"
-	const suffix = "` directly through EOF. Do not use `execute-heredoc` for this read."
+	const suffix = "` directly through EOF. Do not use `execute` for this read."
 	if !strings.HasPrefix(got.Instruction, prefix) {
 		t.Fatal("missing direct command", got.Instruction)
 	}

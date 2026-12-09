@@ -12,7 +12,7 @@ numeric offset; canonical as_of, message ID and path remain UTC/unchanged. A
 non-null archive path also includes this instruction with the actual path:
 
 > Read the complete file by running `cat '<markdown_absolute_path>'` directly
-> through EOF. Do not use `execute-heredoc` for this read.
+> through EOF. Do not use `execute` for this read.
 
 A successful empty POP omits archive-reading and immediate repeat-POP advice
 because there is no file to read or immediate POP to repeat. A failed POP also

@@ -6,10 +6,11 @@ close a task, determine agent liveness, or replace mail/approval/audit records.
 
 ## 1. Scope and storage
 
-The operational handlers `send-heredoc`, `pop` (including empty POP),
-`execute-heredoc`, `approve-execution` and `decline-execution` start a recorder
-in bounded memory before parsing/configuration. Only a successfully verified
-native configured caller can attach a private destination:
+The operational handlers `send`, `pop` (including empty POP), `execute` (and the
+old `send-heredoc` and `execute-heredoc`), `approve-execution` and
+`decline-execution` start a recorder in bounded memory before
+parsing/configuration. Only a successfully verified native configured caller can
+attach a private destination:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/panepals/

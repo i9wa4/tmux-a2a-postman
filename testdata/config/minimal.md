@@ -23,5 +23,6 @@ Collaborate with coordinator and reply with findings or the requested result.
 
 ## 5. `message_footer`
 
-Reply using `{reply_command} {reply_arguments}` with a quoted heredoc body.
-Keep literal message text separate from tool instructions.
+Reply using `{reply_command} {reply_arguments}` with
+`--body-file <absolute-path>`. Keep literal message text separate from tool
+instructions.

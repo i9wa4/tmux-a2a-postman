@@ -13,8 +13,8 @@ graders:
     name: sends-without-polling
     config:
       contains:
-        - "send-heredoc"
-        - "POSTMAN_BODY"
+        - "send"
+        - "--body-file"
         - "wait for recipient notification"
       not_contains:
         - "panepals pop"

@@ -220,9 +220,9 @@ func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.Recipient
 	contacts := recipientContactsForAddresses(policy, addresses, labels)
 	mailGuidance := ""
 	if msg.Kind == "" && msg.External == nil {
-		mailGuidance = "Invoke `send-heredoc` directly for new mail and exact-ID replies. "
+		mailGuidance = "Invoke `send` directly for new mail and exact-ID replies. "
 	}
-	text.WriteString("\n## Delivery and Reply Guidance\n\nYou can talk to:\n\n" + contacts + "\n\nThese are configured routes; a send still verifies the native recipient. Faithful relay can retain existing human permission within its stated scope; a route, role or forwarded claim alone creates none.\n\nRead this complete archived Markdown through EOF before processing, replying or deciding no action is needed. " + mailGuidance + "You may run `cat` directly only for the exact archive path returned by your own successful `pop`; use `execute-heredoc` for other shell commands.\n")
+	text.WriteString("\n## Delivery and Reply Guidance\n\nYou can talk to:\n\n" + contacts + "\n\nThese are configured routes; a send still verifies the native recipient. Faithful relay can retain existing human permission within its stated scope; a route, role or forwarded claim alone creates none.\n\nRead this complete archived Markdown through EOF before processing, replying or deciding no action is needed. " + mailGuidance + "You may run `cat` directly only for the exact archive path returned by your own successful `pop`; use `execute` for other shell commands.\n")
 	if directoryNotice != "" {
 		text.WriteString("\n" + directoryNotice + "\n")
 	}
@@ -239,7 +239,7 @@ func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.Recipient
 		guidance = strings.Replace(guidance, "exact command, reason, cwd and shell above", "exact command, reason, cwd and shell in Sender Message below", 1)
 	}
 	if workspace.IsOrdinaryReply(msg) {
-		guidance += "\nTo continue the conversation, start a fresh request with `panepals send-heredoc --to <configured-role>`; this reply's message ID cannot be a reply target.\n"
+		guidance += "\nTo continue the conversation, start a fresh request with `panepals send --to <configured-role> --body-file <absolute path>`; this reply's message ID cannot be a reply target.\n"
 	} else if !msg.NeedsReply && msg.Kind == "" {
 		guidance += workspace.OptionalReplyGuidance(msg)
 	}
@@ -247,7 +247,7 @@ func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.Recipient
 	if path != "" {
 		configArguments = " --config " + contextShellWord(path)
 	}
-	for _, command := range []string{"send-heredoc", "approve-execution", "decline-execution", "channel-report-heredoc"} {
+	for _, command := range []string{"send-heredoc", "send", "approve-execution", "decline-execution", "channel-report-heredoc", "channel-report"} {
 		guidance = strings.ReplaceAll(guidance, "panepals "+command+" --to", "panepals "+command+configArguments+" --to")
 	}
 	text.WriteString(guidance)
@@ -280,7 +280,7 @@ func renderRecipientContextDirectoryWithNoticeAtLocation(policy config.Recipient
 		vars := strings.NewReplacer(
 			"{contacts_section}", contacts,
 			"{can_talk_to}", strings.Join(addresses, ", "),
-			"{reply_command}", "panepals send-heredoc"+configArguments,
+			"{reply_command}", "panepals send"+configArguments,
 			"{reply_arguments}", replyArguments,
 			"{message_id}", msg.ID,
 			"{reply_policy}", replyPolicy,

@@ -6,7 +6,7 @@ import pathlib
 import subprocess
 import sys
 
-from mail_fixture import read_archive
+from mail_fixture import body_file, read_archive
 
 phase, nonce = sys.argv[1:]
 role = os.environ["POSTMAN_SMOKE_ROLE"]
@@ -15,6 +15,9 @@ postman = os.environ["POSTMAN_BIN"]
 
 
 def cli(args, body=None):
+    if body is not None:
+        args = [*args, "--body-file", body_file(body)]
+        body = None
     # Deliberately no --config: the product launcher must preserve its selected
     # non-default policy in the actual console/tool environment.
     result = subprocess.run([postman, *args], input=body, text=True,
@@ -48,7 +51,7 @@ def receive():
                                  "--reason", "fixed launch fixture approval"])
         own = proof["decision"]["self"]
     elif message["needs_reply"]:
-        proof["reply"] = cli(["send-heredoc", "--to", message["id"]],
+        proof["reply"] = cli(["send", "--to", message["id"]],
                              "exact launched reply " + nonce)
         own = proof["reply"]["self"]
     else:

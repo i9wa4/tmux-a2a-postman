@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from mail_fixture import read_archive, sent_evidence, workspace_files
+from mail_fixture import body_file, read_archive, sent_evidence, workspace_files
 
 os.environ["PATH"] = os.environ["POSTMAN_SMOKE_BIN_DIR"] + ":" + os.environ["PATH"]
 phase, nonce = sys.argv[1:]
@@ -29,6 +29,9 @@ sys.excepthook = failed
 
 
 def cli(args, body=None):
+    if body is not None:
+        args = [*args, "--body-file", body_file(body)]
+        body = None
     result = subprocess.run([postman, *args], input=body, text=True, capture_output=True, check=False)
     if result.returncode:
         (root / (role + ".error.txt")).write_text(result.stderr)
@@ -67,7 +70,7 @@ def receive():
                 state = "pending"
                 options = ["--scope", hashlib.sha256(b"exact deterministic harmless action and context").hexdigest()]
                 body += "May I record completion of this exact harmless fixture action?\n"
-            proof["send"] = cli(["channel-report-heredoc", "--config", config, "--to", target, "--state", state, *options], body)
+            proof["send"] = cli(["channel-report", "--config", config, "--to", target, "--state", state, *options], body)
         elif case in ["approval", "rejected", "approval-burst"]:
             action = "decline-execution" if case == "rejected" else "approve-execution"
             proof["send"] = cli([action, "--config", config, "--to", target, "--reason", "deterministic smoke decision"])
@@ -79,7 +82,7 @@ def receive():
             proof["send"]["mail_evidence"] = decisions[0]
             proof["decision"] = json.loads(decisions[0]["body"])
         else:
-            proof["send"] = cli(["send-heredoc", "--config", config, "--to", target], body)
+            proof["send"] = cli(["send", "--config", config, "--to", target], body)
             proof["send"]["mail_evidence"] = sent_evidence(native_role, body)
         if proof["send"].get("notification", {}).get("status") == "unavailable":
             failure = {"reason": "reply_notification_failed", "notification": proof["send"]["notification"],

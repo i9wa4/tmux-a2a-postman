@@ -393,7 +393,7 @@ spread across local files and installed skills:
 | `version`              | Binary `version` output and release tag                 |
 | `documentationUrl`     | Repository docs and README                              |
 | `capabilities`         | Daemon commands, status surfaces, input-request support |
-| `defaultInputModes`    | Markdown messages via `send-heredoc`                    |
+| `defaultInputModes`    | Markdown messages via `send`                            |
 | `defaultOutputModes`   | Markdown messages and JSON status/pop output            |
 | `skills`               | `skills/*/SKILL.md`                                     |
 | `securitySchemes`      | None today; local tmux/user trust boundary              |

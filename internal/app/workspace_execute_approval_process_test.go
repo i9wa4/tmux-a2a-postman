@@ -138,7 +138,33 @@ func (f *publicApprovalFixture) child(ctx context.Context, pane string, args ...
 	return cmd
 }
 
+// bodyFile writes text to a new file in the test's temporary directory, which
+// is inside the default allowed places ($TMPDIR, or /tmp).
+func (f *publicApprovalFixture) bodyFile(text string) string {
+	f.t.Helper()
+	path := filepath.Join(f.t.TempDir(), "body.md")
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	return path
+}
+
+// run uses the body-file commands: an old "-heredoc" command name is mapped to
+// its replacement and the body goes into a file. runStdin keeps the old form.
 func (f *publicApprovalFixture) run(pane, body string, args ...string) (protocolOutput, error) {
+	f.t.Helper()
+	if len(args) > 0 {
+		name := strings.TrimSuffix(args[0], "-heredoc")
+		if name == "send" || name == "execute" || name == "channel-report" {
+			args = append([]string{name}, args[1:]...)
+			args = append(args, "--body-file", f.bodyFile(body))
+			body = ""
+		}
+	}
+	return f.runStdin(pane, body, args...)
+}
+
+func (f *publicApprovalFixture) runStdin(pane, body string, args ...string) (protocolOutput, error) {
 	f.t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
@@ -151,7 +177,7 @@ func (f *publicApprovalFixture) run(pane, body string, args ...string) (protocol
 		f.t.Fatalf("CLI timeout %v: %s", args, diagnostic.String())
 	}
 	var result protocolOutput
-	if len(args) > 0 && args[0] == "execute-heredoc" {
+	if len(args) > 0 && (args[0] == "execute-heredoc" || args[0] == "execute") {
 		return decodeExecutionOutput(f.t, diagnostic.Bytes()), err
 	}
 	if json.Unmarshal(out.Bytes(), &result) != nil {
@@ -245,8 +271,7 @@ func (f *publicApprovalFixture) waitRequestExcept(excluded map[string]bool) work
 }
 func (f *publicApprovalFixture) waitRequest() workspace.Message { return f.waitRequestExcept(nil) }
 func (f *publicApprovalFixture) execution(ctx context.Context, source string) *exec.Cmd {
-	cmd := f.child(ctx, f.worker, "execute-heredoc", "--config", f.config, "--reason", "process contract test")
-	cmd.Stdin = strings.NewReader(source)
+	cmd := f.child(ctx, f.worker, "execute", "--config", f.config, "--reason", "process contract test", "--body-file", f.bodyFile(source))
 	return cmd
 }
 

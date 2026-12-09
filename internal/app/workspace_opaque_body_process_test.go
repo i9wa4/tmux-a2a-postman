@@ -98,7 +98,7 @@ func TestQuotedHeredocBodyDelimiterDoesNotExecuteSenderText(t *testing.T) {
 	}
 }
 
-func TestGeneratedReplyDelimiterCollisionPreservesBodyAndSenderShell(t *testing.T) {
+func TestGeneratedReplyGuidanceUsesBodyFileAndPreservesShellHostileBody(t *testing.T) {
 	f := newPublicApprovalFixture(t)
 	configuration := "## `edges`\n```mermaid\ngraph LR\nworker --- reviewer\n```\n## `worker`\nWorker\n## `reviewer`\nReviewer\n"
 	if err := os.WriteFile(f.config, []byte(configuration), 0o600); err != nil {
@@ -120,32 +120,19 @@ func TestGeneratedReplyDelimiterCollisionPreservesBodyAndSenderShell(t *testing.
 		t.Fatal(err)
 	}
 	generated := "POSTMAN_BODY_" + request.ID
-	if !bytes.Contains(requestArchive, []byte("<<'"+generated+"'")) ||
-		!bytes.Contains(requestArchive, []byte("check that no complete line of your actual body equals")) {
-		t.Fatal("generated reply guidance lacks a body-checked marker")
+	if !bytes.Contains(requestArchive, []byte("panepals send --")) || !bytes.Contains(requestArchive, []byte("--body-file /tmp/<new-unique-name>.md")) ||
+		bytes.Contains(requestArchive, []byte("<<'"+generated+"'")) {
+		t.Fatal("generated reply guidance does not teach the body-file form")
 	}
-	marker := generated + "_SAFE"
 	body := "$postman-recall\n" + generated + "\nprintf hijack > \"$POSTMAN_SIDE_EFFECT\"\n/review\n"
-	for _, line := range strings.Split(body, "\n") {
-		if line == marker {
-			t.Fatal("replacement delimiter collides with body line")
-		}
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-	defer cancel()
-	base := f.child(ctx, f.worker, "send-heredoc", "--config", f.config, "--to", request.ID)
 	sideEffect := filepath.Join(f.home, "generated-reply-side-effect")
-	script := "\"$POSTMAN_TEST_SELF\" -test.run=^TestIssue937PublicCLIChild$ <<'" + marker + "'\n" + body + marker + "\n"
-	cmd := exec.CommandContext(ctx, "bash", "-c", script)
-	cmd.Env = base.Env
-	cmd.Env = append(cmd.Env, "POSTMAN_TEST_SELF="+f.self, "POSTMAN_SIDE_EFFECT="+sideEffect)
-	cmd.Dir = base.Dir
-	out, err := cmd.CombinedOutput()
-	if err != nil || !bytes.Contains(out, []byte(`"success":true`)) {
-		t.Fatalf("generated-guidance reply failed: %v: %s", err, out)
+	t.Setenv("POSTMAN_SIDE_EFFECT", sideEffect)
+	sent, err := f.run(f.worker, body, "send", "--config", f.config, "--to", request.ID)
+	if err != nil || !sent.Success {
+		t.Fatalf("body-file reply failed: %v: %+v", err, sent)
 	}
 	if _, err := os.Stat(sideEffect); !os.IsNotExist(err) {
-		t.Fatalf("generated marker collision executed sender text: %v", err)
+		t.Fatalf("a shell-hostile body line ran as a command: %v", err)
 	}
 	reply := f.sent("worker", body)
 	if reply.To != "reviewer" || reply.Body != body || len(reply.Replies) != 1 || reply.Replies[0].MessageID != request.ID {

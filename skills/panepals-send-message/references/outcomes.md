@@ -1,4 +1,4 @@
-# send-heredoc — publish mail and attempt a bounded input notification — outcomes
+# send — publish mail and attempt a bounded input notification — outcomes
 
 ## 1. Read the result
 

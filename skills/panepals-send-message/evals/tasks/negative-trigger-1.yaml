@@ -12,6 +12,6 @@ graders:
     name: omits-skill-keywords
     config:
       not_contains:
-        - "send-heredoc"
+        - "send"
         - "panepals-send-message"
         - "first message"

@@ -118,7 +118,7 @@ func RunWorkspacePop(args []string) (retErr error) {
 			out.DisplayCreatedAt = display
 		}
 		quotedPath := "'" + strings.ReplaceAll(claim.Path, "'", "'\\''") + "'"
-		out.Instruction = "Read the complete file by running `cat " + quotedPath + "` directly through EOF. Do not use `execute-heredoc` for this read."
+		out.Instruction = "Read the complete file by running `cat " + quotedPath + "` directly through EOF. Do not use `execute` for this read."
 	}
 	return err
 }
@@ -158,28 +158,43 @@ func replyTarget(value string) ([]string, bool, error) {
 	return ids, true, nil
 }
 
-func RunWorkspaceSendHeredoc(args []string) (retErr error) {
-	trace := invocationDiagnostic("send-heredoc")
+// RunWorkspaceSendHeredoc is the old form, kept for one release.
+func RunWorkspaceSendHeredoc(args []string) error {
+	oldCommandNotice("send-heredoc", "send --to <target> --body-file <absolute path>")
+	return runWorkspaceSend("send-heredoc", args, false)
+}
+
+// RunWorkspaceSend sends the Markdown file named by --body-file.
+func RunWorkspaceSend(args []string) error {
+	return runWorkspaceSend("send", args, true)
+}
+
+func runWorkspaceSend(name string, args []string, fromFile bool) (retErr error) {
+	trace := invocationDiagnostic(name)
 	var c *workspaceCommand
 	out := mailOutput{trace: trace, facts: diagnostic.Facts{Mail: "not_attempted", Capture: "not_attempted", Notification: "not_attempted"}}
 	defer func() { retErr = finishMail(c, &out, retErr) }()
-	f := newWorkspaceFlags("send-heredoc")
+	f := newWorkspaceFlags(name)
 	to := f.fs.String("to", "", "recipient node, interface route, or claimed message IDs")
+	bodyFile := bodyFileFlag(f, fromFile)
 	configPath, err := f.source(args)
 	if err != nil {
 		return err
 	}
-	if *to == "" || f.fs.NArg() != 0 {
-		return errors.New("send-heredoc requires --to and no positional arguments")
+	if *to == "" || f.fs.NArg() != 0 || (fromFile && *bodyFile == "") {
+		return errors.New(name + " requires --to" + bodyFileRequirement(fromFile) + " and no positional arguments")
 	}
 	ids, isReply, err := replyTarget(*to)
 	if err != nil {
 		return err
 	}
-	body, err := readHeredoc(os.Stdin)
-	trace.Add("body_bytes", int64(len(body)), 0)
-	if err != nil {
-		return err
+	var body string
+	if !fromFile {
+		body, err = readHeredoc(os.Stdin)
+		trace.Add("body_bytes", int64(len(body)), 0)
+		if err != nil {
+			return err
+		}
 	}
 	ctx, cancel := context.WithTimeout(diagnostic.With(context.Background(), trace), 10*time.Second)
 	defer cancel()
@@ -189,6 +204,13 @@ func RunWorkspaceSendHeredoc(args []string) (retErr error) {
 	}
 	c = &opened
 	c.attachDiagnostic(ctx, trace)
+	if fromFile {
+		body, err = readBodyFile(*bodyFile, c.topology.BodyFilePlaces)
+		trace.Add("body_bytes", int64(len(body)), 0)
+		if err != nil {
+			return err
+		}
+	}
 	remoteReply := false
 	if isReply {
 		sources, err := c.mail.ReplySources(ctx, c.boundRuntime(), ids)

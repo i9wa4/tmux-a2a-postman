@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mail_fixture import read_archive, workspace_files
+from mail_fixture import body_file, read_archive, workspace_files
 from recursive_team.configuration import policy_text, role_sections
 
 phase, nonce = sys.argv[1:]
@@ -68,6 +68,9 @@ def save():
 
 
 def cli(args, body=None, allow_failure=False):
+    if body is not None:
+        args = [*args, "--body-file", body_file(body)]
+        body = None
     result = subprocess.run(
         [postman, *args, *config_args],
         check=False,
@@ -155,7 +158,7 @@ def own_sent(wire_nonce):
 
 def send(to, payload, waiting=None):
     payload = {**payload, "wire_nonce": uuid.uuid4().hex}
-    output = cli(["send-heredoc", "--to", to], json.dumps(payload), allow_failure=True)
+    output = cli(["send", "--to", to], json.dumps(payload), allow_failure=True)
     if not output["success"]:
         raise DeliveryError("send failed: " + json.dumps(output))
     msg = own_sent(payload["wire_nonce"])
@@ -278,13 +281,14 @@ def worker_run(task):
     result = subprocess.run(
         [
             postman,
-            "execute-heredoc",
+            "execute",
             *config_args,
             "--reason",
             "fixture " + task["root_id"],
+            "--body-file",
+            body_file(source),
         ],
         check=False,
-        input=source,
         text=True,
         capture_output=True,
         timeout=40,

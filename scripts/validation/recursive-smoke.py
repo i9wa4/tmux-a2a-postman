@@ -17,7 +17,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from mail_fixture import read_archive, workspace_files
+from mail_fixture import body_file, read_archive, workspace_files
 from recursive_team.configuration import compile_config
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -256,9 +256,8 @@ def run_case(case):
             "goal_sha256": digest(goal),
         }
         result = subprocess.run(
-            [postman, "send-heredoc", *config_args, "--to", "coordinator"],
+            [postman, "send", *config_args, "--to", "coordinator", "--body-file", body_file(json.dumps(body))],
             check=False,
-            input=json.dumps(body),
             text=True,
             capture_output=True,
             env=caller_env("team-root", "messenger"),
@@ -567,9 +566,8 @@ def run_case(case):
         report["route_probes"] = []
         for session, role, target in probes:
             result = subprocess.run(
-                [postman, "send-heredoc", *config_args, "--to", target],
+                [postman, "send", *config_args, "--to", target, "--body-file", body_file("must be denied")],
                 check=False,
-                input="must be denied",
                 env=caller_env(session, role),
                 cwd=roots[session],
                 capture_output=True,
