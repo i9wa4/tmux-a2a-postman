@@ -263,6 +263,8 @@ func ingest(ctx context.Context, o Options, st *State, comments []comment, resul
 			if err != nil {
 				return err
 			}
+			// Replies are posted only for comments this Issue delivered.
+			st.Delivered[strconv.FormatInt(c.ID, 10)] = true
 			if wrote {
 				result.Delivered++
 			}
@@ -305,13 +307,22 @@ func rateDelay(r Response, now time.Time) time.Duration {
 	return defaultRateWait
 }
 
-func replyText(o Options, report Report) string {
-	target := o.Issue.URL()
-	if m := sourceFile.FindStringSubmatch(report.SourceFile); m != nil {
-		if id, err := strconv.ParseInt(m[1], 10, 64); err == nil {
-			target = o.Issue.CommentURL(id)
-		}
+// replyTarget returns the comment a report answers, but only when this Issue
+// delivered that comment. Reports without a source, or answering a comment of
+// another Issue or one seen before the first run, are never posted here.
+func replyTarget(o Options, st *State, report Report) (string, bool) {
+	m := sourceFile.FindStringSubmatch(report.SourceFile)
+	if m == nil || !st.Delivered[m[1]] {
+		return "", false
 	}
+	id, err := strconv.ParseInt(m[1], 10, 64)
+	if err != nil {
+		return "", false
+	}
+	return o.Issue.CommentURL(id), true
+}
+
+func replyText(target string, report Report) string {
 	return "to " + target + "\n\n" + strings.TrimSpace(report.Body)
 }
 
@@ -327,7 +338,18 @@ func post(ctx context.Context, o Options, st *State, result Result, save func() 
 		if _, done := st.Posted[report.ID]; done || strings.TrimSpace(report.Body) == "" {
 			continue
 		}
-		text := replyText(o, report)
+		target, ours := replyTarget(o, st, report)
+		if !ours {
+			if !st.Unposted[report.ID] {
+				st.Unposted[report.ID] = true
+				say(o, fmt.Sprintf("github-sync: report %s not posted: it does not answer a comment this Issue delivered", report.ID))
+				if err := save(); err != nil {
+					return result, err
+				}
+			}
+			continue
+		}
+		text := replyText(target, report)
 		st.Pending[report.ID] = digest(text)
 		if err := save(); err != nil {
 			return result, err
@@ -350,7 +372,15 @@ func post(ctx context.Context, o Options, st *State, result Result, save func() 
 			}
 		case isRateLimit(resp):
 			delete(st.Pending, report.ID)
-			return wait(fmt.Sprintf("HTTP %d rate limit; reply %s not sent", resp.Status, report.ID), rateDelay(resp, o.Now()))
+			skipped, err := wait(fmt.Sprintf("HTTP %d rate limit; reply %s not sent", resp.Status, report.ID), rateDelay(resp, o.Now()))
+			result.Skipped = skipped.Skipped
+			return result, err
+		case resp.Status >= 500:
+			// Outcome unknown: keep the pending record, wait, and let the next
+			// pass match it against the Issue's comments.
+			skipped, err := wait(fmt.Sprintf("HTTP %d from GitHub; reply %s outcome unknown, matched next pass", resp.Status, report.ID), transientBackoff)
+			result.Skipped = skipped.Skipped
+			return result, err
 		case resp.Status >= 400 && resp.Status < 500:
 			delete(st.Pending, report.ID)
 			if err := save(); err != nil {

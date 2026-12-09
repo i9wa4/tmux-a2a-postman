@@ -19,12 +19,14 @@ type State struct {
 	ETagURL           string            `json:"etag_url,omitempty"`
 	ETagFull          bool              `json:"etag_full,omitempty"`
 	NotBefore         string            `json:"not_before,omitempty"`
+	Delivered         map[string]bool   `json:"delivered"`
+	Unposted          map[string]bool   `json:"unposted"`
 	Posted            map[string]int64  `json:"posted"`
 	Pending           map[string]string `json:"pending"`
 }
 
 func newState() State {
-	return State{Version: 1, Posted: map[string]int64{}, Pending: map[string]string{}}
+	return State{Version: 1, Delivered: map[string]bool{}, Unposted: map[string]bool{}, Posted: map[string]int64{}, Pending: map[string]string{}}
 }
 
 // lockState takes the per-Issue lock; the returned func releases it.
@@ -57,6 +59,12 @@ func loadState(path string) (State, error) {
 	st := newState()
 	if err := json.Unmarshal(raw, &st); err != nil || st.Version != 1 {
 		return State{}, errors.New("github-sync state file is unreadable; inspect it, do not delete it blindly")
+	}
+	if st.Delivered == nil {
+		st.Delivered = map[string]bool{}
+	}
+	if st.Unposted == nil {
+		st.Unposted = map[string]bool{}
 	}
 	if st.Posted == nil {
 		st.Posted = map[string]int64{}

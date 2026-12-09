@@ -107,6 +107,17 @@ func (f *fakeClient) Post(_ context.Context, _ string, body []byte) (Response, e
 	return Response{Status: 201, Body: out}, nil
 }
 
+// seedAndDeliver runs the first run (seed comment seen, nothing delivered) and
+// then a second pass that delivers comment 11, so replies to 11.md may be posted.
+func seedAndDeliver(t *testing.T, o Options, client *fakeClient) {
+	t.Helper()
+	client.comments = []comment{{ID: 1, Body: "seed", CreatedAt: ts(0)}}
+	mustRun(t, o)
+	client.comments = append(client.comments, comment{ID: 11, Body: "hello", CreatedAt: ts(1)})
+	client.etag = `"seed2"`
+	mustRun(t, o)
+}
+
 func ts(n int) string { return fmt.Sprintf("2026-12-09T00:00:%02dZ", n) }
 
 func newPass(t *testing.T) (Options, *fakeClient, *fakeChannel, *strings.Builder) {
@@ -255,40 +266,78 @@ func TestFullPageIsNotTrustedOn304AndPagesAreFollowed(t *testing.T) {
 }
 
 func TestReplyIsPostedWithHeaderAndRecordedAndNotEchoed(t *testing.T) {
-	o, client, channel, _ := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
+	o, client, channel, stderr := newPass(t)
+	seedAndDeliver(t, o, client)
 	channel.reports = []Report{{ID: "m-1", Body: "Done.\n", SourceFile: "11.md"}, {ID: "m-2", Body: "No source", SourceFile: ""}, {ID: "m-3", Body: "decision", SourceFile: "answer--m-1--x--approve.md"}}
 	r := mustRun(t, o)
-	if r.Posted != 3 || len(client.posts) != 3 {
+	if r.Posted != 1 || len(client.posts) != 1 {
 		t.Fatalf("posted %+v %v", r, client.posts)
 	}
-	want := []string{
-		"to https://github.com/o/r/issues/7#issuecomment-11\n\nDone.",
-		"to https://github.com/o/r/issues/7\n\nNo source",
-		"to https://github.com/o/r/issues/7\n\ndecision",
+	if want := "to https://github.com/o/r/issues/7#issuecomment-11\n\nDone."; client.posts[0] != want {
+		t.Errorf("post %q want %q", client.posts[0], want)
 	}
-	for i := range want {
-		if client.posts[i] != want[i] {
-			t.Errorf("post %d: %q want %q", i, client.posts[i], want[i])
-		}
+	if got := stderr.String(); strings.Count(got, "\n") != 2 || !strings.Contains(got, "report m-2 not posted") || !strings.Contains(got, "report m-3 not posted") {
+		t.Fatalf("listing %q", got)
 	}
 	st, _ := loadState(o.StatePath)
-	if len(st.Pending) != 0 || st.Posted["m-1"] != 9001 {
+	if len(st.Pending) != 0 || st.Posted["m-1"] != 9001 || !st.Unposted["m-2"] || !st.Unposted["m-3"] {
 		t.Fatalf("state %+v", st)
 	}
-	// Our own comments come back from GitHub; they are never delivered as requests.
+	// Our own comments come back from GitHub; they are never delivered as
+	// requests, and the skipped reports are not listed again.
+	stderr.Reset()
 	client.etag = `"e3"`
 	mustRun(t, o)
-	if len(channel.delivered) != 0 || len(client.posts) != 3 {
-		t.Fatalf("echo: delivered=%v posts=%d", channel.delivered, len(client.posts))
+	if len(channel.delivered) != 1 || len(client.posts) != 1 || stderr.Len() != 0 {
+		t.Fatalf("echo: delivered=%v posts=%d stderr=%q", channel.delivered, len(client.posts), stderr.String())
+	}
+}
+
+func TestOnlyReportsAnsweringThisIssuesDeliveredCommentsArePosted(t *testing.T) {
+	o, client, channel, _ := newPass(t)
+	client.comments = []comment{{ID: 1, Body: "seed", CreatedAt: ts(0)}, {ID: 2, Body: "old, before the first run", CreatedAt: ts(1)}}
+	// Reports that exist before the first run, for any source.
+	channel.reports = []Report{{ID: "m-old", Body: "old answer", SourceFile: "2.md"}, {ID: "m-foreign", Body: "private answer", SourceFile: "999.md"}, {ID: "m-none", Body: "sourceless", SourceFile: ""}}
+	mustRun(t, o)
+	if len(client.posts) != 0 {
+		t.Fatalf("first run posted %v", client.posts)
+	}
+	client.comments = append(client.comments, comment{ID: 11, Body: "new", CreatedAt: ts(2)})
+	client.etag = `"e2"`
+	mustRun(t, o)
+	mustRun(t, o)
+	if len(client.posts) != 0 {
+		t.Fatalf("foreign, sourceless or pre-first-run reports were posted: %v", client.posts)
+	}
+	channel.reports = append(channel.reports, Report{ID: "m-new", Body: "answer", SourceFile: "11.md"})
+	mustRun(t, o)
+	if len(client.posts) != 1 || !strings.HasPrefix(client.posts[0], "to https://github.com/o/r/issues/7#issuecomment-11\n\nanswer") {
+		t.Fatalf("posts %v", client.posts)
+	}
+}
+
+func TestTwoIssuesOnOneChannelNeverShareReplies(t *testing.T) {
+	a, clientA, channel, _ := newPass(t)
+	issueB, err := ParseIssueURL("https://github.com/o/public/issues/9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientB := &fakeClient{etag: `"b1"`}
+	b := Options{Issue: issueB, StatePath: filepath.Join(t.TempDir(), "9.json"), Client: clientB, Channel: channel, Now: a.Now, Stderr: &strings.Builder{}}
+	seedAndDeliver(t, a, clientA)
+	clientB.comments = []comment{{ID: 50, Body: "seed", CreatedAt: ts(0)}}
+	mustRun(t, b)
+	channel.reports = []Report{{ID: "m-1", Body: "answer to a private comment", SourceFile: "11.md"}}
+	mustRun(t, b)
+	mustRun(t, a)
+	if len(clientB.posts) != 0 || len(clientA.posts) != 1 {
+		t.Fatalf("A posted %v, B posted %v", clientA.posts, clientB.posts)
 	}
 }
 
 func TestUncertainPostIsMatchedNotRepostedAndNotEchoed(t *testing.T) {
 	o, client, channel, _ := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
+	seedAndDeliver(t, o, client)
 	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
 	client.postFn = func(body string) (Response, error) {
 		// GitHub created the comment, but the answer never arrived.
@@ -305,7 +354,7 @@ func TestUncertainPostIsMatchedNotRepostedAndNotEchoed(t *testing.T) {
 	client.postFn = nil
 	client.etag = `"e4"`
 	r := mustRun(t, o)
-	if r.Posted != 0 || len(client.posts) != 1 || len(channel.delivered) != 0 {
+	if r.Posted != 0 || len(client.posts) != 1 || len(channel.delivered) != 1 {
 		t.Fatalf("result=%+v posts=%d delivered=%v", r, len(client.posts), channel.delivered)
 	}
 	st, _ = loadState(o.StatePath)
@@ -316,8 +365,7 @@ func TestUncertainPostIsMatchedNotRepostedAndNotEchoed(t *testing.T) {
 
 func TestLeftoverPendingWithoutMatchingCommentIsPostedAgain(t *testing.T) {
 	o, client, channel, _ := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
+	seedAndDeliver(t, o, client)
 	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
 	client.postFn = func(string) (Response, error) { return Response{}, errors.New("timeout") }
 	_, _ = Run(context.Background(), o)
@@ -329,8 +377,7 @@ func TestLeftoverPendingWithoutMatchingCommentIsPostedAgain(t *testing.T) {
 
 func TestPostRateLimitMeansNotSentAndWaits(t *testing.T) {
 	o, client, channel, stderr := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
+	seedAndDeliver(t, o, client)
 	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
 	client.postFn = func(string) (Response, error) {
 		return Response{Status: 429, Header: map[string]string{"retry-after": "120"}}, nil
@@ -347,8 +394,7 @@ func TestPostRateLimitMeansNotSentAndWaits(t *testing.T) {
 
 func TestPostRefusalIsAnErrorAndNotPending(t *testing.T) {
 	o, client, channel, _ := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
+	seedAndDeliver(t, o, client)
 	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
 	for _, status := range []int{401, 404, 422} {
 		client.postFn = func(string) (Response, error) { return Response{Status: status}, nil }
@@ -361,17 +407,45 @@ func TestPostRefusalIsAnErrorAndNotPending(t *testing.T) {
 	}
 }
 
-func TestPost5xxIsUncertainAndKeepsPending(t *testing.T) {
-	o, client, channel, _ := newPass(t)
-	client.comments = []comment{{ID: 11, Body: "hello", CreatedAt: ts(1)}}
-	mustRun(t, o)
-	channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
-	client.postFn = func(string) (Response, error) { return Response{Status: 502}, nil }
-	if _, err := Run(context.Background(), o); err == nil || !strings.Contains(err.Error(), "outcome unknown") {
-		t.Fatalf("err=%v", err)
-	}
-	if st, _ := loadState(o.StatePath); st.Pending["m-1"] == "" {
-		t.Fatal("pending was dropped")
+func TestPost5xxIsTransientKeepsPendingAndExitsZeroWithOneLine(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		created     bool
+		wantPosts   int
+		wantComment int64
+	}{
+		{"comment was created", true, 1, 500},
+		{"comment was not created", false, 2, 9001},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o, client, channel, stderr := newPass(t)
+			seedAndDeliver(t, o, client)
+			channel.reports = []Report{{ID: "m-1", Body: "Done.", SourceFile: "11.md"}}
+			client.postFn = func(body string) (Response, error) {
+				if tc.created {
+					client.comments = append(client.comments, comment{ID: 500, Body: body, CreatedAt: ts(5)})
+				}
+				return Response{Status: 503}, nil
+			}
+			r, err := Run(context.Background(), o)
+			if err != nil || !strings.Contains(r.Skipped, "2026-12-09T02:01:00Z") || strings.Count(stderr.String(), "\n") != 1 || !strings.Contains(stderr.String(), "reply m-1 outcome unknown") {
+				t.Fatalf("result=%+v err=%v stderr=%q", r, err, stderr.String())
+			}
+			st, _ := loadState(o.StatePath)
+			if st.Pending["m-1"] == "" || st.NotBefore != "2026-12-09T02:01:00Z" || len(st.Posted) != 0 {
+				t.Fatalf("state %+v", st)
+			}
+			// After the wait, the next pass reconciles or re-posts.
+			client.postFn = nil
+			client.etag = `"e9"`
+			later := o
+			later.Now = func() time.Time { return time.Date(2026, 12, 9, 2, 1, 1, 0, time.UTC) }
+			mustRun(t, later)
+			st, _ = loadState(o.StatePath)
+			if len(client.posts) != tc.wantPosts || st.Posted["m-1"] != tc.wantComment || len(st.Pending) != 0 || len(channel.delivered) != 1 {
+				t.Fatalf("posts=%d state=%+v delivered=%v", len(client.posts), st, channel.delivered)
+			}
+		})
 	}
 }
 

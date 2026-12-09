@@ -21,20 +21,26 @@ comment is a request, never approval of a command or decision.
    comments are skipped. An over-long comment (more than 32768 bytes), one that
    is not UTF-8 or contains NUL stops the pass with an error naming it.
 3. Run the same intake as `channel-sync`.
-4. Post each retained interface report not yet posted as a comment: the line
-   `to <URL>`, a blank line, then the report text. `<URL>` is the comment the
-   report answers, or the Issue's own URL when it answers none
+4. Post each retained interface report that answers a comment this Issue
+   delivered, once, as a comment: the line `to <URL>` (the comment it
+   answers), a blank line, then the report text
    ([Issue Reply Protocol](https://github.com/i9wa4/formforth/issues/79)).
 
+Only those reports are posted. A report with no source comment, one that
+answers a comment of another Issue, and one that answers a comment seen before
+this Issue's first run are never posted; each is named once on stderr and then
+left alone. Several Issues can share one channel without sharing replies.
+
 On the first run for an Issue the newest existing comment is only marked
-seen; nothing already there is delivered.
+seen; nothing already there is delivered, and no report is posted.
 
 ## 2. Local state and recovery
 
 One file per Issue under `$XDG_STATE_HOME/panepals/github-sync/OWNER/REPO/`
 (default `~/.local/state`): the last seen comment, the ETag with the exact URL
-it belongs to, a not-before time, the posted replies (report id to comment id)
-and the replies being posted. The directory is private (0700), files are 0600
+it belongs to, a not-before time, the comments this Issue delivered, the
+posted replies (report id to comment id), the replies being posted and the
+reports left unposted. The directory is private (0700), files are 0600
 and updates are atomic. Posted replies are recognised by comment id from this
 file; nothing visible in a comment marks it.
 
@@ -42,18 +48,23 @@ A reply is recorded as pending before it is posted. If a pass ends with an
 uncertain result, the next pass looks for a comment with the same text among
 the comments it fetches (line endings and surrounding whitespace ignored). A
 match marks the reply posted; otherwise it is posted again. A refusal by GitHub
-(a 4xx answer) means it was not posted, and is reported as an error.
+(a 4xx answer) means it was not posted, and is reported as an error. A reply
+whose post gets an HTTP 5xx answer stays pending and is matched the same way
+after a minute.
 
 ## 3. Exit status and output
 
 - Success with nothing to report prints nothing and exits 0. A pass that
   delivered or posted prints one JSON line with the counts.
 - A rate limit (HTTP 429, or 403 with Retry-After or an exhausted limit) or an
-  HTTP 5xx answer stores a not-before time (Retry-After, else the reset time,
-  else one minute; one minute for 5xx), prints one line to stderr and exits 0.
-  Runs before that time print the same kind of line and exit 0.
+  HTTP 5xx answer, on reading comments or on posting a reply, stores a
+  not-before time (Retry-After, else the reset time, else one minute; one
+  minute for 5xx), prints one line to stderr and exits 0. Runs before that
+  time print the same kind of line and exit 0. A rate-limited post counts as
+  not sent; a 5xx post keeps the reply pending.
 - Any other failure exits non-zero with the reason: a missing or logged-out
-  `gh`, an unknown Issue, a refused request, an unreadable state file.
+  `gh`, an unknown Issue, a refused request, a post whose request got no HTTP
+  answer at all (the reply stays pending), an unreadable state file.
 
 GitHub is reached only through the `gh` command with your existing login. The
 request body goes through stdin; PanePals stores no token.
@@ -70,3 +81,7 @@ request body goes through stdin; PanePals stores no token.
 - Comments created between the first run's fetch and its state write count as
   seen.
 - Reports are posted in the order the mail archive lists them.
+- Messages the interface sends without answering a GitHub comment are not
+  posted; a later change will tie them to one configured Issue.
+- No end-to-end run against a live Issue is part of the tests. After merging,
+  do one manual run against a private test Issue before relying on the daemon.
