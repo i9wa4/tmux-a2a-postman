@@ -328,9 +328,12 @@ Vale and Harper remain advisory.
 
 ### 3.2. Distribution
 
-A binary build embeds all six complete canonical Skill packages. The same
-revision tracks six thin `dist/skills` entries for installation by a client or
+A binary build embeds all seven complete canonical Skill packages. The same
+revision tracks seven thin `dist/skills` entries for installation by a client or
 declarative consumer. Pin the binary and distribution to one immutable revision.
+Each Skill's tier (core or optional) is set in `skills/tiers.json`; the
+generator writes one install list per tier under `dist/skill-lists/`, and
+`--check` rejects stale lists. A new Skill needs a tier before it builds.
 Optional helper scripts are materialized only with `panepals resources`.
 Builds and validation do not modify live client directories or user config.
 
