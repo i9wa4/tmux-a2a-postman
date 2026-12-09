@@ -1,6 +1,8 @@
 ---
 daemon:
   defaults:
+    github-sync:
+      every: 5s
     heartbeat:
       every: 30m
       body: |

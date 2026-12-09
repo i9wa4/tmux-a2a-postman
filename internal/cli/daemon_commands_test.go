@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -24,7 +25,15 @@ func TestParseDaemonArgsAllowlist(t *testing.T) {
 		{[]string{"--config", "/tmp/panepals.md", "--", "heartbeat"}, true},
 		{[]string{"--config", "", "--", "heartbeat"}, false},
 		{[]string{"heartbeat"}, false},
-		{[]string{"--", "github-sync", "https://github.com/o/r/issues/1"}, false},
+		{[]string{"--", "github-sync", "https://github.com/o/r/issues/1"}, true},
+		{[]string{"--every", "5s", "--", "github-sync", "https://github.com/o/r/issues/1"}, true},
+		{[]string{"--config", "/tmp/panepals.md", "--", "github-sync", "https://github.com/o/r/issues/1"}, true},
+		{[]string{"--", "github-sync"}, false},
+		{[]string{"--", "github-sync", ""}, false},
+		{[]string{"--", "github-sync", "--help"}, false},
+		{[]string{"--", "github-sync", "https://github.com/o/r/issues/1", "extra"}, false},
+		{[]string{"--", "heartbeat", "extra"}, false},
+		{[]string{"--", "GitHub-Sync", "https://github.com/o/r/issues/1"}, false},
 		{[]string{"--", "sh", "-c", "true"}, false},
 		{[]string{"--every", "-1s", "--", "heartbeat"}, false},
 		{[]string{"--config", "relative.md", "--", "heartbeat"}, false},
@@ -185,5 +194,115 @@ func TestDaemonRunChildResolvesFreshExecutable(t *testing.T) {
 	}
 	if string(got) != "old:heartbeat\nnew:heartbeat\n" {
 		t.Fatalf("runs: %q", got)
+	}
+}
+
+func TestParseDaemonArgsCarriesGithubSyncArgv(t *testing.T) {
+	url := "https://github.com/o/r/issues/1"
+	options, err := parseDaemonArgs([]string{"--config", "/tmp/panepals.md", "--", "github-sync", url})
+	if err != nil || options.Task != "github-sync" || len(options.Args) != 1 || options.Args[0] != url {
+		t.Fatalf("options=%+v err=%v", options, err)
+	}
+	got := strings.Join(daemonChildArgs(options, "schedule-next"), " ")
+	if got != "--config /tmp/panepals.md schedule-next github-sync "+url {
+		t.Fatalf("schedule args: %q", got)
+	}
+	heartbeat, err := parseDaemonArgs([]string{"--", "heartbeat"})
+	if err != nil || heartbeat.Task != "heartbeat" || len(heartbeat.Args) != 0 ||
+		strings.Join(daemonChildArgs(heartbeat, "schedule-next"), " ") != "schedule-next heartbeat" {
+		t.Fatalf("heartbeat options=%+v err=%v", heartbeat, err)
+	}
+}
+
+func TestDaemonPassesGithubSyncArgvToScheduleAndChild(t *testing.T) {
+	dir := t.TempDir()
+	runs := filepath.Join(t.TempDir(), "argv")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$POSTMAN_TEST_RUNS\"\n" +
+		"if [ \"$1\" = schedule-next ]; then printf '%s\\n' '{\"command\":\"github-sync\",\"every\":\"5s\",\"next_due_at\":\"2999-01-01T00:00:00Z\"}'; fi\n"
+	if err := os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("POSTMAN_TEST_RUNS", runs)
+	t.Setenv("PATH", dir)
+	url := "https://github.com/o/r/issues/1"
+	options, err := parseDaemonArgs([]string{"--", "github-sync", url})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := daemonNextDue(context.Background(), options); err != nil {
+		t.Fatal(err)
+	}
+	if err := daemonRunChild(context.Background(), options); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(runs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "schedule-next github-sync "+url+"\ngithub-sync "+url+"\n" {
+		t.Fatalf("child argv: %q", got)
+	}
+}
+
+func TestDaemonNextDueRejectsOtherTaskScheduleResponse(t *testing.T) {
+	dir := t.TempDir()
+	script := "#!/bin/sh\nprintf '%s\\n' '{\"command\":\"heartbeat\",\"every\":\"5s\",\"next_due_at\":\"2999-01-01T00:00:00Z\"}'\n"
+	if err := os.WriteFile(filepath.Join(dir, "panepals"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	_, err := daemonNextDue(context.Background(), daemonOptions{Task: "github-sync", Args: []string{"https://github.com/o/r/issues/1"}})
+	if err == nil || !strings.Contains(err.Error(), "invalid schedule-next response") {
+		t.Fatalf("mismatched command accepted: %v", err)
+	}
+}
+
+func TestScheduleNextReadsEachTaskDefault(t *testing.T) {
+	base := "---\ninterface_node: worker\ndaemon:\n  defaults:\n%s---\n## `edges`\n```mermaid\ngraph LR\nworker --- approver\n```\n## `worker`\nWorker instructions\n## `approver`\nApprover instructions\n"
+	both := "    github-sync:\n      every: 7s\n    heartbeat:\n      every: 30m\n      body: hello\n"
+	run := func(content string, args ...string) (scheduleResult, error) {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "panepals.md")
+		if err := os.WriteFile(path, []byte(strings.Replace(base, "%s", content, 1)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		reader, writer, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		old := os.Stdout
+		os.Stdout = writer
+		runErr := RunScheduleNext(append([]string{"--config", path}, args...))
+		os.Stdout = old
+		_ = writer.Close()
+		out, _ := io.ReadAll(reader)
+		var result scheduleResult
+		if runErr == nil {
+			if err := json.Unmarshal(out, &result); err != nil {
+				t.Fatalf("response %q: %v", out, err)
+			}
+		}
+		return result, runErr
+	}
+	url := "https://github.com/o/r/issues/1"
+	if got, err := run(both, "github-sync", url); err != nil || got.Command != "github-sync" || got.Every != "7s" {
+		t.Fatalf("github-sync: %+v %v", got, err)
+	}
+	if got, err := run(both, "heartbeat"); err != nil || got.Command != "heartbeat" || got.Every != "30m" {
+		t.Fatalf("heartbeat: %+v %v", got, err)
+	}
+	if _, err := run("    heartbeat:\n      every: 30m\n      body: hello\n", "github-sync", url); err == nil || !strings.Contains(err.Error(), "github-sync interval is absent") {
+		t.Fatalf("absent github-sync default: %v", err)
+	}
+	if _, err := run("    github-sync:\n      every: 7s\n", "heartbeat"); err == nil || !strings.Contains(err.Error(), "heartbeat interval is absent") {
+		t.Fatalf("absent heartbeat default: %v", err)
+	}
+	if _, err := run("    github-sync:\n      every: 500ms\n", "github-sync", url); err == nil {
+		t.Fatal("below one second accepted")
+	}
+	for _, args := range [][]string{{"github-sync"}, {"github-sync", ""}, {"heartbeat", url}, {"sh"}, {}} {
+		if _, err := run(both, args...); err == nil {
+			t.Fatalf("args %q accepted", args)
+		}
 	}
 }
