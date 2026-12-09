@@ -119,9 +119,6 @@ func (m Mail) RefreshServerStatus(parent context.Context, server ServerContext, 
 	} else if verified == nil {
 		return result, ErrUnknown
 	}
-	if err := ActivateMigratedStateRoot(m.Store.StateRoot); err != nil {
-		return result, err
-	}
 	dir, err := m.Store.statusDir(server, true)
 	if err != nil {
 		return result, err
