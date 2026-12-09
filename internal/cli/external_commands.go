@@ -80,7 +80,18 @@ func RunWorkspaceChannelSync(args []string) (retErr error) {
 	return retErr
 }
 
-func RunWorkspaceChannelReport(args []string) (retErr error) {
+// RunWorkspaceChannelReportHeredoc is the old form, kept for one release.
+func RunWorkspaceChannelReportHeredoc(args []string) error {
+	oldCommandNotice("channel-report-heredoc", "channel-report --to <id> --state <state> --body-file <absolute path>")
+	return runWorkspaceChannelReport("channel-report-heredoc", args, false)
+}
+
+// RunWorkspaceChannelReport reports the Markdown file named by --body-file.
+func RunWorkspaceChannelReport(args []string) error {
+	return runWorkspaceChannelReport("channel-report", args, true)
+}
+
+func runWorkspaceChannelReport(name string, args []string, fromFile bool) (retErr error) {
 	out := map[string]any{}
 	var c *workspaceCommand
 	verified := false
@@ -100,7 +111,7 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 			if pendingReport {
 				existing = "This pending external report requests an exact external decision; retain its scope and follow the channel decision procedure. It does not grant execution approval."
 			}
-			if instruction := resultGuidance(self, "channel-report-heredoc", retErr == nil, false, existing, false, false); instruction != "" {
+			if instruction := resultGuidance(self, name, retErr == nil, false, existing, false, false); instruction != "" {
 				out["instruction"] = instruction
 			}
 		}
@@ -113,7 +124,8 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 			retErr = reportedError{retErr}
 		}
 	}()
-	f := newWorkspaceFlags("channel-report-heredoc")
+	f := newWorkspaceFlags(name)
+	bodyFile := bodyFileFlag(f, fromFile)
 	to := f.fs.String("to", "", "one claimed external message ID")
 	state := f.fs.String("state", "", "done, blocked or pending")
 	scope := f.fs.String("scope", "", "SHA256 of the exact pending action and context")
@@ -121,12 +133,18 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 	if err != nil {
 		return err
 	}
-	if *to == "" || f.fs.NArg() != 0 {
+	if *to == "" || f.fs.NArg() != 0 || (fromFile && *bodyFile == "") {
+		if fromFile {
+			return errors.New("channel-report requires --to, --state and --body-file")
+		}
 		return errors.New("channel-report-heredoc requires --to, --state and heredoc stdin")
 	}
-	body, err := readHeredoc(os.Stdin)
-	if err != nil {
-		return err
+	var body string
+	if !fromFile {
+		body, err = readHeredoc(os.Stdin)
+		if err != nil {
+			return err
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -136,6 +154,12 @@ func RunWorkspaceChannelReport(args []string) (retErr error) {
 	}
 	c = &opened
 	defer c.refreshStatusAfterOperation()
+	if fromFile {
+		body, err = readBodyFile(*bodyFile, c.topology.BodyFilePlaces)
+		if err != nil {
+			return err
+		}
+	}
 	rt, b, err := c.externalBinding(ctx)
 	if err != nil {
 		return err

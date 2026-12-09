@@ -50,8 +50,8 @@ func TestWorkspaceMailRetainsRecipientPolicyCatalogContactsAndLiteralBody(t *tes
 		"```sh\n# keep code headings literal\n```", "WORKER_POLICY through final worker instruction.",
 		"\n### Common contract\n", "\n### worker instructions\n", "\n### Available Skills\n", "- `alpha`: First description line and its continuation.", "- `zeta`:",
 		"You can talk to:\n\n- guardian: Final review owner.\n- peer: Command reviewer and sender.",
-		"send-heredoc --config '", " --to " + sent.ID, "Configured note for " + sent.ID,
-		"\n## Sender Message\n", "Read this complete archived Markdown through EOF", "Invoke `send-heredoc` directly for new mail and exact-ID replies", "You may run `cat` directly only for the exact archive path returned by your own successful `pop`",
+		"send --config '", " --to " + sent.ID, "Configured note for " + sent.ID,
+		"\n## Sender Message\n", "Read this complete archived Markdown through EOF", "Invoke `send` directly for new mail and exact-ID replies", "You may run `cat` directly only for the exact archive path returned by your own successful `pop`",
 	} {
 		if !strings.Contains(context, wanted) {
 			t.Fatalf("generated recipient context lacks %q:\n%s", wanted, context)
@@ -74,7 +74,7 @@ func TestWorkspaceMailRetainsRecipientPolicyCatalogContactsAndLiteralBody(t *tes
 	if reply.NeedsReply || reply.Context == nil || len(reply.Replies) != 1 || reply.Replies[0].MessageID != sent.ID ||
 		!strings.Contains(reply.Context.Markdown, "PEER_POLICY") || strings.Contains(reply.Context.Markdown, "WORKER_POLICY") ||
 		!strings.Contains(reply.Context.Markdown, "No reply is required") ||
-		!strings.Contains(reply.Context.Markdown, "send-heredoc --config '") ||
+		!strings.Contains(reply.Context.Markdown, "send --config '") ||
 		!strings.Contains(reply.Context.Markdown, " --to <configured-role>") ||
 		regexp.MustCompile(`--to\s+`+regexp.QuoteMeta(reply.ID)+`\b`).MatchString(reply.Context.Markdown) {
 		t.Fatal("exact reply lost recipient policy or created a new obligation", reply)

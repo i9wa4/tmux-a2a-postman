@@ -57,13 +57,12 @@ also own that same workspace; unknown ownership is not silently replaced.
 
 Have the coordinator console run:
 
-Choose a fresh quoted delimiter absent as a complete body line; see
-`panepals help send-heredoc`.
+Write the body (for example, "Please confirm you can read this complete message
+and reply with the result.") to a new, uniquely named Markdown file in an
+allowed place, by default `/tmp` or `$TMPDIR`; see `panepals help send`.
 
 ```sh
-panepals send-heredoc --to builder <<'POSTMAN_BODY_7f4c39b2'
-Please confirm you can read this complete message and reply with the result.
-POSTMAN_BODY_7f4c39b2
+panepals send --to builder --body-file /tmp/mail-1030-first-contact.md
 ```
 
 Worker receives a short input hint followed by Enter. Worker must run
@@ -80,8 +79,8 @@ Execution requests and external input follow their archive's decision or
 channel procedure. A no-reply archive needs no automatic response. Claiming
 mail clears unread attention but does not accept or complete the task.
 
-For example, the returned guidance uses `send-heredoc --to` with the claimed
-message ID and a quoted heredoc body. Use the actual ID and config-aware command
+For example, the returned guidance uses `send --to` with the claimed
+message ID and `--body-file`. Use the actual ID and config-aware command
 from that archive; do not reply to the role name when closing this request.
 Orchestrator then POPs and fully reads the correlated reply. Sending to a role
 creates a reply obligation; replying to a claimed ID does not create another
@@ -127,7 +126,7 @@ external_session: panepals-parent
 The interface's actual workspace must match `~/panepals-parent`. The external
 producer publishes literal files and explicitly invokes bounded `channel-sync`
 after publication and on reconnect. The interface POPs normally and reports
-actual results or exact pending decisions using `channel-report-heredoc`.
+actual results or exact pending decisions using `channel-report`.
 There is no PanePals polling service or native GitHub adapter.
 
 ## 4. Observe without inventing progress
@@ -152,28 +151,28 @@ newlines; substantial changes stop extra Enter, but do not prove acceptance.
 There is no destination notification lock or persistent input guard. Unknown
 submission leaves durable mail intact. Shell prompts, input modes and changed
 native ownership/geometry stop input. Human drafts and unrelated writers are
-not exclusively controlled. Read `panepals help send-heredoc` for the
+not exclusively controlled. Read `panepals help send` for the
 current intervals and bounds.
 
 ## 5. Review commands and recover context
 
-If a client shell hook denies a direct command, the complete quoted-heredoc
-example in `panepals help execute-heredoc` shows how to submit that
-same source with a concrete `--reason`. Choose a fresh delimiter absent as a
-complete line from the actual source; the example's marker is illustrative.
-Use `send-heredoc` directly for mail.
+If a client shell hook denies a direct command, the example in
+`panepals help execute` shows how to submit that same source in a file with a
+concrete `--reason`.
+Use `send` directly for mail.
 If a client hook denies that direct send, report the denial as an environment
 blocker (see [dotfiles #601](https://github.com/i9wa4/dotfiles/issues/601));
 the execution example does not authorize rerouting mail.
 
-`execute-heredoc --reason 'why'` receives exact source on stdin. A verified
-present approver receives the command, reason, cwd and shell for full reading;
-it chooses `approve-execution` or `decline-execution` with the exact request ID.
-The requester waits for that decision and executes in its initialized shell. An
-absent/unconfigured approver permits advisory execution; unknown identity,
-rejection or timeout never turns into advisory permission. This is coordination,
-not sandbox enforcement. See command review (`panepals help execution`)
-for environment, stream, timeout and uncertain-execution contracts.
+`execute --reason 'why' --body-file <absolute-path>` reads exact source from the
+file. A verified present approver receives the command, reason, cwd and shell
+for full reading; it chooses `approve-execution` or `decline-execution` with the
+exact request ID. The requester waits for that decision and executes in its
+initialized shell. An absent/unconfigured approver permits advisory execution;
+unknown identity, rejection or timeout never turns into advisory permission.
+This is coordination, not sandbox enforcement. See command review
+(`panepals help execution`) for environment, stream, timeout and
+uncertain-execution contracts.
 
 The seven complete Skills are available through `panepals skill`.
 Client-installed thin entries under `dist/skills/` provide discovery and read

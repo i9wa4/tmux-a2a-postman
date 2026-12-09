@@ -14,7 +14,7 @@ import time
 import uuid
 
 from codex_smoke_model import ModelFixture
-from mail_fixture import sent_evidence
+from mail_fixture import body_file, sent_evidence
 from burst_progress import approval_progress
 
 EXTERNAL_CASES = ["external", "external-blocked", "external-decision"]
@@ -170,11 +170,12 @@ def run_case(case, terminal):
         to = sessions[receiver] + ":" + native_roles[receiver] if cross else receiver
         began = time.monotonic()
         body = "Smoke ping " + uuid.uuid4().hex + "; full archive read required.\nUnicode 日本語\nEOF_MARKER\n"
-        initial = subprocess.run([postman, "send-heredoc", "--config", str(configs[initiator]), "--to", to],
-                                 input=body, env=sender_env(initiator),
+        initial = subprocess.run([postman, "send", "--config", str(configs[initiator]), "--to", to,
+                                  "--body-file", body_file(body)],
+                                 env=sender_env(initiator),
                                  text=True, capture_output=True, timeout=15)
         if initial.returncode:
-            raise RuntimeError("send-heredoc failed after " + str(time.monotonic() - began) + "s: " +
+            raise RuntimeError("send failed after " + str(time.monotonic() - began) + "s: " +
                                initial.stdout + initial.stderr)
         return {"seconds": time.monotonic() - began, **json.loads(initial.stdout), "mail_evidence": sent_evidence(native_roles[initiator], body, root / "state")}
 
@@ -300,11 +301,9 @@ def run_case(case, terminal):
                     role = ["coordinator", "builder-a", "builder-b", "builder-c"][index % 4]
                     marker = work / ("executed-" + str(index))
                     command = "printf once >> " + shlex.quote(str(marker))
-                    process = subprocess.Popen([postman, "execute-heredoc", "--config", str(configs[role]), "--reason", "simultaneous execution " + str(index)],
-                                               env=sender_env(role), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                    process.stdin.write(command)
-                    process.stdin.close()
-                    process.stdin = None
+                    process = subprocess.Popen([postman, "execute", "--config", str(configs[role]), "--reason", "simultaneous execution " + str(index),
+                                                "--body-file", body_file(command)],
+                                               env=sender_env(role), text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                     executions.append((process, role, marker))
                 # The first started request may be the last one approved:
                 # neither file order nor OS lock admission promises FIFO.
@@ -366,10 +365,11 @@ def run_case(case, terminal):
         elif approval:
             marker = work / "executed"
             command = "printf approved > " + shlex.quote(str(marker))
-            execution = subprocess.Popen([postman, "execute-heredoc", "--config", str(configs[initiator]), "--reason", "notification-driven smoke test"],
-                                         env=sender_env(initiator), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            execution = subprocess.Popen([postman, "execute", "--config", str(configs[initiator]), "--reason", "notification-driven smoke test",
+                                          "--body-file", body_file(command)],
+                                         env=sender_env(initiator), text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             try:
-                stdout, stderr = execution.communicate(command, timeout=args.timeout)
+                stdout, stderr = execution.communicate(timeout=args.timeout)
             except subprocess.TimeoutExpired:
                 execution.kill()
                 execution.communicate()

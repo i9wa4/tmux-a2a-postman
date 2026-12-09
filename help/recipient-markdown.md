@@ -88,7 +88,7 @@ You can talk to:
 
 Read this complete archived Markdown through EOF before handling it. You may
 run `cat` directly only for the exact archive path returned by your own
-successful `pop`; use `execute-heredoc` for other shell commands.
+successful `pop`; use `execute` for other shell commands.
 A reply is required. Reply to this actual message ID with quoted heredoc:
 
 ```sh
@@ -101,7 +101,10 @@ The reply closes transport responsibility; task completion still needs the
 original checklist and actual evidence.
 
 The marker is illustrative. Before constructing the reply, choose a fresh
-quoted delimiter absent as a complete body line; see `help send-heredoc`.
+quoted delimiter absent as a complete body line; see `help send`. This release
+still writes this reply form into new mail (guidance version 3) and reads
+version 4, which shows `panepals send --to <id> --body-file <path>` instead;
+a later release switches the written form. Both commands work in this release.
 
 ## Sender Message
 
@@ -163,7 +166,7 @@ A claimed path includes this additional JSON field:
 
 ```json
 {
-  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute-heredoc` for this read."
+  "instruction": "Read the complete file by running `cat '/home/example/.local/state/panepals/work/agents/builder/read/m-0123456789abcdef0123456789abcdef.md'` directly through EOF. Do not use `execute` for this read."
 }
 ```
 

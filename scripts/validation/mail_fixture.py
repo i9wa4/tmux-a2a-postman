@@ -1,12 +1,39 @@
 """Read-only evidence helpers for isolated mail fixtures, never recipient actions."""
+import atexit
 import hashlib
 import json
 import os
 import pathlib
+import tempfile
 
 # Transport validation remains in Go. Fixtures accept both canonical wire shapes
 # while retaining the complete exact notification ID in their evidence.
 MESSAGE_ID_PATTERN = r"m-(?:[0-9a-f]{32}|[0-9]{8}T[0-9]{6}\.[0-9]{9}Z-(?:[a-f0-9]{32}|[A-Za-z0-9]{6}))"
+
+
+_BODY_FILES = []
+
+
+def body_file(text):
+    """Write a message or command body for --body-file; removed at exit.
+
+    The file lies directly under /tmp, which the commands always allow, even
+    when a fixture gives the command a different or empty TMPDIR.
+    """
+    fd, path = tempfile.mkstemp(prefix="fixture-body-", suffix=".md", dir="/tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    _BODY_FILES.append(path)
+    return path
+
+
+@atexit.register
+def _remove_body_files():
+    for path in _BODY_FILES:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 def workspace_files(state, pattern):

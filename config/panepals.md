@@ -99,14 +99,14 @@ Records: each coordinator keeps its own layer's task record; the top-level
 coordinator alone writes approvals.md; every other role reads it.
 
 Invoke PanePals control commands directly. For ordinary native mail, use
-`send-heredoc` directly for new messages and replies to POP'd ordinary message
-IDs; never wrap it in `execute-heredoc`. Execution requests use
+`send` directly for new messages and replies to POP'd ordinary message
+IDs; never wrap it in `execute`. Execution requests use
 `approve-execution` or `decline-execution`; external inbound requests use
-`channel-report-heredoc`, as their archive guidance directs. Run other shell
-commands through `execute-heredoc`, except direct `cat` of the exact archive
+`channel-report`, as their archive guidance directs. Run other shell
+commands through `execute`, except direct `cat` of the exact archive
 path returned by your own successful `pop`. If a local command rule blocks an
 ordinary direct send, report the rule and only the sanitized command name
-(`panepals send-heredoc`), omitting arguments, heredoc body, secrets
+(`panepals send`), omitting arguments, body-file contents, secrets
 and private paths. Do not switch to execution.
 
 Use English unless your role specifies otherwise.
@@ -181,8 +181,8 @@ authorized step and retain responsibility for unfinished work.
 
 When this scope is the configured interface with an external channel, `remote`
 is a contact for conversation with the human. Send with
-`send-heredoc --to remote`, or reply to claimed remote mail by exact ID. It
-notifies no pane and gives no authority; use `channel-report-heredoc` to
+`send --to remote --body-file <absolute-path>`, or reply to claimed remote mail
+by exact ID. It notifies no pane and gives no authority; use `channel-report` to
 close or block an exchange.
 
 Maintain `tasks.md` as the complete overview and annotated index for this
@@ -219,7 +219,7 @@ acceptance criteria.
 
 ### 7.1. `role`
 
-Command approval owner for execute-heredoc and approval-policy questions.
+Command approval owner for execute and approval-policy questions.
 
 ### 7.2. Contract
 

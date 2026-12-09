@@ -37,12 +37,12 @@ func TestBuiltinSourceIsPortableAndExplicitFileIsComplete(t *testing.T) {
 		}
 	}
 	if !strings.Contains(policy.Common, "Use English unless your role specifies otherwise") ||
-		!strings.Contains(policy.Common, "For ordinary native mail, use\n`send-heredoc` directly") ||
+		!strings.Contains(policy.Common, "For ordinary native mail, use\n`send` directly") ||
 		!strings.Contains(policy.Common, "Execution requests use\n`approve-execution` or `decline-execution`") ||
-		!strings.Contains(policy.Common, "external inbound requests use\n`channel-report-heredoc`") ||
-		!strings.Contains(policy.Common, "Run other shell\ncommands through `execute-heredoc`") ||
-		!strings.Contains(policy.Common, "omitting arguments, heredoc body, secrets\nand private paths") ||
-		strings.Contains(policy.Common, "Run shell commands through `execute-heredoc`") ||
+		!strings.Contains(policy.Common, "external inbound requests use\n`channel-report`") ||
+		!strings.Contains(policy.Common, "Run other shell\ncommands through `execute`") ||
+		!strings.Contains(policy.Common, "omitting arguments, body-file contents, secrets\nand private paths") ||
+		strings.Contains(policy.Common, "Run shell commands through `execute`") ||
 		!strings.Contains(policy.Nodes["coordinator"].Instructions, "Own completion of this session") ||
 		!strings.Contains(policy.Nodes["messenger"].Instructions, "Relay requests and follow-ups") ||
 		!strings.Contains(policy.Nodes["approver"].Instructions, "Apply human authorization supplied with the request") {

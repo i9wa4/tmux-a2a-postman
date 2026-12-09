@@ -58,7 +58,7 @@ func validateShell(path string) error {
 	case "bash", "zsh", "sh", "dash", "ksh":
 		return nil
 	}
-	return errors.New("execute-heredoc requires a Bash, Zsh or POSIX-compatible tmux default-shell")
+	return errors.New("execute requires a Bash, Zsh or POSIX-compatible tmux default-shell")
 }
 
 func shellQuote(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" }

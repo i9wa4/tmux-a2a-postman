@@ -55,7 +55,7 @@ func TestWorkspaceTopologyPathXDGAndExplicitOverride(t *testing.T) {
 }
 
 func TestRemovedDaemonCommandsAreUnknown(t *testing.T) {
-	for _, command := range []string{"execute-bash", "reply-approval", "approve", "decline", "start", "stop", "send", "inspect-daemon-submit", "inspect-command-approvals", "capture-profile", "reconcile-command-approval-reply-slot", "backfill-verdict-events"} {
+	for _, command := range []string{"execute-bash", "reply-approval", "approve", "decline", "start", "stop", "inspect-daemon-submit", "inspect-command-approvals", "capture-profile", "reconcile-command-approval-reply-slot", "backfill-verdict-events"} {
 		got := Dispatch(command, nil, Config{}, Handlers{})
 		if got.Err == nil || !got.ShowUsage {
 			t.Fatalf("retired command %s still dispatches: %+v", command, got)

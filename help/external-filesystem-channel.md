@@ -114,13 +114,12 @@ files for reconciliation.
 On genuine notification, POP normally and read the entire returned Markdown
 through EOF. Its external guidance identifies the report command:
 
-Choose a fresh quoted delimiter absent as a complete report-body line; see
-`panepals help send-heredoc` for the same shell boundary.
+Write the report (the subject, actual result, evidence and remaining
+limitations) to a new, uniquely named Markdown file in an allowed place, by
+default `/tmp` or `$TMPDIR`; see `panepals help send` for the body-file rules.
 
 ```sh
-panepals channel-report-heredoc --to m-<claimed-id> --state done <<'POSTMAN_BODY_7f4c39b2'
-Describe the subject, actual result, evidence and remaining limitations.
-POSTMAN_BODY_7f4c39b2
+panepals channel-report --to m-<claimed-id> --state done --body-file /tmp/<new-unique-name>.md
 ```
 
 Use `--state blocked` with the concrete blocker when work cannot complete.
@@ -178,20 +177,21 @@ address the virtual recipient `remote`. It is derived from the binding, so the
 name `remote` is reserved and cannot also be a topology node.
 
 ```sh
-panepals send-heredoc --to remote <<'POSTMAN_BODY_7f4c39b2'
-Plain conversational text.
-POSTMAN_BODY_7f4c39b2
+panepals send --to remote --body-file /tmp/<new-unique-name>.md
 ```
 
-A new message starts a fresh exchange. When `github-sync` carries the channel,
-a new message needs the Issue it has claimed (see `panepals help github-sync`);
+The file holds the plain conversational text.
+
+A new message starts a fresh exchange. When `github-sync` carries the channel, a
+new message needs the Issue it has claimed (see `panepals help github-sync`);
 before that, it fails with "no Issue is bound yet; run github-sync ISSUE_URL
-first". A reply to claimed external mail uses
-that exact message ID (one ID; combined replies are not available):
-`panepals send-heredoc --to m-<claimed-id>`. Both commit ordinary outgoing mail
-and publish the exact body, with no header, to `outbox/<message-id>.md`. They
-send no tmux notification and create no reply obligation. A reply record keeps
-the claimed message ID and its inbound filename for correlation.
+first". A reply to claimed external mail uses that exact message ID (one ID;
+combined replies are not available):
+`panepals send --to m-<claimed-id> --body-file <absolute-path>`. Both commit
+ordinary outgoing mail and publish the exact body, with no header, to
+`outbox/<message-id>.md`. They send no tmux notification and create no reply
+obligation. A reply record keeps the claimed message ID and its inbound filename
+for correlation.
 
 This conversation never closes, blocks, supersedes or answers a decision:
 `done`, `blocked` and `pending` reports keep their own commands, and a reply

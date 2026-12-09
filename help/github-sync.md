@@ -37,10 +37,11 @@ switching the claim, even back to an earlier Issue, never repeats an older
 message into an Issue. If the claim is switched to another Issue,
 replies stay with the Issue that delivered the comment.
 
-`send-heredoc --to remote` for a new message fails at once with "no Issue is
-bound yet; run github-sync ISSUE_URL first" until a `github-sync` run has
-claimed the binding (next section). Nothing waits unaddressed. Replying to a
-claimed message by its exact ID does not need the claim file.
+`send --to remote --body-file <absolute-path>` for a new message fails at once
+with "no Issue is bound yet; run github-sync ISSUE_URL first" until a
+`github-sync` run has claimed the binding (next section). Nothing waits
+unaddressed. Replying to a claimed message by its exact ID does not need the
+claim file.
 
 On the first run for an Issue the newest existing comment is only marked
 seen; nothing already there is delivered, and no report is posted.

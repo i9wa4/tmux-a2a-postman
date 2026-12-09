@@ -12,6 +12,6 @@ graders:
     name: contains-keywords
     config:
       contains:
-        - "send-heredoc"
-        - "quoted heredoc"
+        - "send"
+        - "--body-file"
         - "Markdown"

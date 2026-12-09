@@ -26,6 +26,7 @@ type WorkspaceTopology struct {
 	HeartbeatEvery    string
 	HeartbeatBody     string
 	GithubSyncEvery   string
+	BodyFilePlaces    []string
 	ExternalRoot      string
 	ExternalWorkspace string
 	ExternalSession   string
@@ -84,6 +85,9 @@ func parseWorkspaceTopology(ctx context.Context, content string) (WorkspaceTopol
 	result.HeartbeatEvery, result.HeartbeatBody, err = parseHeartbeatDefaults(content)
 	if err == nil {
 		result.GithubSyncEvery, err = parseGithubSyncDefaults(content)
+	}
+	if err == nil {
+		result.BodyFilePlaces, err = parseBodyFilePlaces(content)
 	}
 	if err != nil {
 		return result, err

@@ -1,15 +1,16 @@
 # Foreground command approval
 
 The exact public contract is in
-[CLI specification](cli-spec.md#7-execute-heredoc). This wrapper coordinates
+[CLI specification](cli-spec.md#7-execute). This wrapper coordinates
 review; it is not an OS sandbox.
 
 ## 1. Request and decision
 
-`execute-heredoc --reason 'why'` reads exact source from quoted heredoc stdin.
-The request records source, reason, invocation cwd and tmux's default shell.
-A present configured `command_approver_node` receives a typed, reply-required
-message through ordinary durable mail and the common terminal notification.
+`execute --reason 'why' --body-file <absolute-path>` reads exact source from the
+file. The request records source, reason, invocation cwd and tmux's default
+shell. A present configured `command_approver_node` receives a typed,
+reply-required message through ordinary durable mail and the common terminal
+notification.
 
 The approver POPs without arguments, reads the complete returned archive, and
 chooses `approve-execution` or `decline-execution` with the actual request ID
