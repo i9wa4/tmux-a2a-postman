@@ -179,6 +179,8 @@ testdata/                test-only fixtures
   source decisions and verification boundaries before the six-Skill layout.
 - [Planned task record design](docs/design/task-records.md): lifecycle,
   authority and interrupted file publication for future task commands.
+- [Mail room worldview](docs/design/mail-room-worldview.md): the naming picture,
+  proposed vocabulary and what a rename would cost.
 - [Contributing](docs/development/contributing.md): development, deterministic
   tmux tests and evidence limits.
 
