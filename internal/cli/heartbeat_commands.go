@@ -102,22 +102,28 @@ func RunScheduleNext(args []string) error {
 	if err != nil {
 		return err
 	}
-	if f.fs.NArg() != 1 || f.fs.Arg(0) != "heartbeat" {
-		return errors.New("schedule-next requires the allowlisted heartbeat command")
+	task := f.fs.Arg(0)
+	// The daemon passes the child's whole argv; only the task selects a default.
+	if !(f.fs.NArg() == 1 && task == "heartbeat") && !(f.fs.NArg() == 2 && task == "github-sync" && f.fs.Arg(1) != "") {
+		return errors.New("schedule-next requires heartbeat or github-sync ISSUE_URL")
 	}
 	topology, err := source.Load(context.Background())
 	if err != nil {
 		return err
 	}
-	if topology.HeartbeatEvery == "" {
-		return errors.New("heartbeat interval is absent from selected panepals.md")
+	configured := topology.HeartbeatEvery
+	if task == "github-sync" {
+		configured = topology.GithubSyncEvery
 	}
-	every, err := time.ParseDuration(topology.HeartbeatEvery)
+	if configured == "" {
+		return fmt.Errorf("%s interval is absent from selected panepals.md", task)
+	}
+	every, err := time.ParseDuration(configured)
 	if err != nil || every < minimumDaemonInterval {
-		return fmt.Errorf("invalid heartbeat interval %q", topology.HeartbeatEvery)
+		return fmt.Errorf("invalid %s interval %q", task, configured)
 	}
 	return json.NewEncoder(os.Stdout).Encode(scheduleResult{
-		Command: "heartbeat", Every: topology.HeartbeatEvery,
+		Command: task, Every: configured,
 		NextDueAt: time.Now().UTC().Add(every).Format(time.RFC3339Nano),
 	})
 }
