@@ -18,8 +18,9 @@ Decided on 2026-12-09:
 Also decided on 2026-12-09: the two trays of slips, named `to-reply/` and
 `awaiting-reply/` (section 6.2), and that they start empty (section 6.2.5).
 
-Open, for the maintainer to confirm: the reuse of unchanged mailboxes (option D)
-is not needed with the trays. Proposed: do not build it.
+Option D, the reuse of unchanged mailboxes, was approved earlier and dropped
+(the maintainer, 2026-12-09) after the trays were decided, because counting an
+unchanged mailbox is already a few tiny listings.
 
 ## 1. Problem
 
@@ -204,8 +205,9 @@ document does with it.
   an unchanged mailbox costs two `stat` calls. Against: when a mailbox changes,
   the open requests can be found again only by reading `read/` and `sent/`,
   which this design forbids, unless the trays (K) supply them.
-  Status: open. Not needed with the trays; proposed: do not build it. The
-  maintainer to confirm.
+  Status: approved earlier, dropped (the maintainer, 2026-12-09) after the
+  trays were decided, because counting an unchanged mailbox is already a few
+  tiny listings.
 - **E. A recent window.** Read only `read/` and `sent/` files newer than some
   length of time. Against: an open request older than the window would silently
   stop counting. Status: dropped. It was never adopted.
@@ -378,10 +380,10 @@ Not chosen: filling the trays once automatically (a full read of `read/` and
 
 #### 6.2.6. Reuse of unchanged mailboxes
 
-Open, for the maintainer to confirm: not needed with the trays; proposed: do
-not build it. With the trays, listing two small folders is
-already cheap, and without them a changed mailbox could not be recounted
-without reading `read/` and `sent/`.
+Approved earlier, dropped (the maintainer, 2026-12-09) after the trays were
+decided, because counting an unchanged mailbox is already a few tiny listings.
+With the trays, listing two small folders is already cheap, and without them a
+changed mailbox could not be recounted without reading `read/` and `sent/`.
 
 ### 6.3. Per-command reads, before and after
 
