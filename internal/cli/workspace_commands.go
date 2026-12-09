@@ -108,16 +108,6 @@ func (f workspaceFlagSet) parse(args []string) (string, error) {
 			return "", errors.New("XDG_CONFIG_HOME must be absolute")
 		}
 		*path = filepath.Join(base, "panepals", "panepals.md")
-		legacy := filepath.Join(base, "tmux-a2a-postman", "postman.md")
-		if _, err := os.Lstat(legacy); err == nil {
-			if _, err := os.Lstat(*path); errors.Is(err, os.ErrNotExist) {
-				return "", fmt.Errorf("legacy config exists at %s; migrate it explicitly before using %s", legacy, *path)
-			} else if err != nil {
-				return "", err
-			}
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return "", err
-		}
 	}
 	if !filepath.IsAbs(*path) {
 		return "", errors.New("panepals.md path must be absolute")
@@ -184,7 +174,7 @@ func openWorkspaceCommand(ctx context.Context, source config.Source) (workspaceC
 	if !configured {
 		return c, errors.New("caller is not a configured topology node")
 	}
-	root, err := workspace.ActivateDefaultStateRoot(home, os.Getenv("XDG_STATE_HOME"))
+	root, err := workspace.DefaultStateRoot(home, os.Getenv("XDG_STATE_HOME"))
 	if err != nil {
 		return c, err
 	}

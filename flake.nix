@@ -278,7 +278,7 @@
               subPackages = [ "cmd/panepals" ];
               inherit version;
               src = ./.;
-              vendorHash = "sha256-V8ZmZeJbRqLBULiuakP8CCyiA5bwbvot642llv+omKY=";
+              vendorHash = "sha256-T0KmN00q6lGo8LHKiBdmSveSMSLykCWi1pxCqkqE1Rs=";
               nativeCheckInputs = [
                 pkgs.tmux
                 pkgs.bash
