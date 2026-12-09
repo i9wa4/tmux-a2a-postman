@@ -1,0 +1,12 @@
+id: create-pr-review-comment-1
+name: positive 1
+inputs:
+  prompt: Draft concise Japanese GitHub review comments for pull request 3578 without posting them.
+expected:
+  should_trigger: true
+graders:
+- type: trigger
+  name: positive
+  config:
+    skill_path: skills/create-pr-review-comment/SKILL.md
+    mode: positive

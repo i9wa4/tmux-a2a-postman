@@ -63,12 +63,14 @@ and original approval deadline, without holding a workspace lock while waiting.
 Command stdout and stderr stream unchanged. The final stderr line is JSON:
 workspace, as_of, display_as_of, success, executed (true/false/null), exit_code
 (number/null), approval (approver, decision, reason; or null), self, and
-optional reason. display_as_of shows the same instant in the machine-local
-timezone with a numeric UTC offset; as_of remains canonical UTC. A separating
-newline is added if child stderr has no final newline. Waiting progress also
-goes to stderr. A nonzero command exit is forwarded. An uncertain possibly
-started command has executed=null and must not be blindly repeated. That result
-includes recovery_operation_id, the exact ID in this workspace's
+optional instruction and reason. display_as_of shows the same instant in the
+machine-local timezone with a numeric UTC offset; as_of remains canonical UTC.
+Instruction concerns known own mail and response obligations; it does not
+authorize repeating a possibly started command.
+A separating newline is added if child stderr has no final newline. Waiting
+progress also goes to stderr. A nonzero command exit is forwarded. An uncertain
+possibly started command has executed=null and must not be blindly repeated.
+That result includes recovery_operation_id, the exact ID in this workspace's
 agents/<node>/executions/<id>.json audit record, for investigation. PanePals
 saves minimal execution audit, not complete stdout/stderr logs.
 
