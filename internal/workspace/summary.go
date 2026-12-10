@@ -25,6 +25,9 @@ type NodeStatus struct {
 	LastCaptureAt      *string `json:"last_capture_at"`
 	LastScreenChangeAt *string `json:"last_screen_change_at"`
 	Reason             string  `json:"reason,omitempty"`
+	// Set only in the send and POP self output; the saved status.json omits them.
+	ToReplyCount       *int `json:"to_reply_count,omitempty"`
+	AwaitingReplyCount *int `json:"awaiting_reply_count,omitempty"`
 }
 
 func countPointer(n int) *int { return &n }
@@ -189,107 +192,62 @@ func hasExactAnswer(ctx context.Context, request Message, byRequest map[string][
 
 func nodeSummary(ctx context.Context, ws *os.Root, role string) NodeStatus {
 	node := NodeStatus{Node: role}
-	boxes := map[string][]Message{}
 	statusScan := func(root *os.Root) ([]os.DirEntry, error) { return statusEntries(ctx, root) }
-	var latestPop time.Time
-	onReceipt := func(receipt ClaimReceipt) error {
-		when, err := time.Parse(time.RFC3339Nano, receipt.ClaimedAt)
-		if err != nil || when.After(time.Now().UTC()) {
-			return errors.New("invalid POP receipt time")
-		}
-		if when.After(latestPop) {
-			latestPop = when
-		}
-		return nil
-	}
-	for _, box := range []string{"inbox", "read", "sent", "draft", "failed"} {
-		var receiptCheck func(ClaimReceipt) error
-		if box == "read" {
-			receiptCheck = onReceipt
-		}
-		messages, err := readBoxEntries(ctx, ws, role, box, statusScan, receiptCheck, true)
+	// Status never reads or lists read/ or sent/. Open requests come from the two
+	// trays of slips plus the unclaimed inbox.
+	var inbox []Message
+	for _, box := range []string{"inbox", "draft", "failed"} {
+		messages, err := readBoxEntries(ctx, ws, role, box, statusScan, nil, true)
 		if err != nil {
 			node.Reason = err.Error()
 			continue
 		}
-		boxes[box] = messages
 		switch box {
 		case "inbox":
+			inbox = messages
 			node.UnreadCount = countPointer(len(messages))
-		case "read":
-			if !latestPop.IsZero() {
-				value := latestPop.UTC().Format(time.RFC3339Nano)
-				node.LastPopAt = &value
-			}
 		case "draft":
 			node.DraftCount = countPointer(len(messages))
 		case "failed":
 			node.FailedCount = countPointer(len(messages))
 		}
 	}
-	if inbox, ok := boxes["inbox"]; ok {
-		if read, ok := boxes["read"]; ok {
-			if sent, ok := boxes["sent"]; ok {
-				incoming := append(append([]Message{}, inbox...), read...)
-				seen := map[string]bool{}
-				for _, msg := range incoming {
-					if err := ctx.Err(); err != nil {
-						node.Reason = err.Error()
-						return node
-					}
-					if seen[msg.ID] {
-						node.Reason = "delivery exists in inbox and read"
-						return node
-					}
-					seen[msg.ID] = true
-				}
-				sentAnswers, err := indexAnswers(ctx, sent)
-				if err != nil {
-					node.Reason = err.Error()
-					return node
-				}
-				incomingAnswers, err := indexAnswers(ctx, incoming)
-				if err != nil {
-					node.Reason = err.Error()
-					return node
-				}
-				inbound, outbound := 0, 0
-				for _, req := range incoming {
-					if err := ctx.Err(); err != nil {
-						node.Reason = err.Error()
-						return node
-					}
-					if req.NeedsReply {
-						answered, err := hasExactAnswer(ctx, req, sentAnswers)
-						if err != nil {
-							node.Reason = err.Error()
-							return node
-						}
-						if !answered {
-							inbound++
-						}
-					}
-				}
-				for _, req := range sent {
-					if err := ctx.Err(); err != nil {
-						node.Reason = err.Error()
-						return node
-					}
-					if req.NeedsReply {
-						answered, err := hasExactAnswer(ctx, req, incomingAnswers)
-						if err != nil {
-							node.Reason = err.Error()
-							return node
-						}
-						if !answered {
-							outbound++
-						}
-					}
-				}
-				node.InboundCount, node.OutboundCount = countPointer(inbound), countPointer(outbound)
-			}
+	if popAt, err := readBoxPopTime(ws, role); err != nil {
+		node.Reason = err.Error()
+	} else {
+		node.LastPopAt = popAt
+	}
+	if node.UnreadCount == nil {
+		return node
+	}
+	toReply, err := slipNames(ctx, ws, role, trayToReply)
+	if err != nil {
+		node.Reason = err.Error()
+		return node
+	}
+	awaiting, err := slipNames(ctx, ws, role, trayAwaitingReply)
+	if err != nil {
+		node.Reason = err.Error()
+		return node
+	}
+	inbound := len(toReply)
+	for _, msg := range inbox {
+		if msg.NeedsReply {
+			inbound++
 		}
 	}
+	answers, err := indexAnswers(ctx, inbox)
+	if err != nil {
+		node.Reason = err.Error()
+		return node
+	}
+	outbound := 0
+	for _, id := range awaiting {
+		if len(answers[id]) == 0 {
+			outbound++
+		}
+	}
+	node.InboundCount, node.OutboundCount = countPointer(inbound), countPointer(outbound)
 	return node
 }
 
@@ -308,6 +266,7 @@ func (m Mail) Summaries(ctx context.Context, rt Runtime, roles []string) (string
 				}
 				node := nodeSummary(ctx, ws, role)
 				node.LastCaptureAt, node.LastScreenChangeAt = m.readCachedPaneTimes(s, role)
+				node.ToReplyCount, node.AwaitingReplyCount = node.InboundCount, node.OutboundCount
 				nodes = append(nodes, node)
 			}
 			return nil

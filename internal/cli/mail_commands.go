@@ -33,6 +33,7 @@ type mailOutput struct {
 	Notification      *workspace.NoticeResult `json:"notification,omitempty"`
 	RecoveryMessageID string                  `json:"recovery_message_id,omitempty"`
 	Reason            string                  `json:"reason,omitempty"`
+	Rebuilt           *workspace.RebuiltTrays `json:"rebuilt,omitempty"`
 }
 
 func finishMail(c *workspaceCommand, out *mailOutput, operationErr error) (retErr error) {

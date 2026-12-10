@@ -109,10 +109,10 @@ func TestWorkspacePublicCompactOutputHasNoMetadataOrBodyEcho(t *testing.T) {
 	if err := json.Unmarshal(fields["self"], &self); err != nil {
 		t.Fatal(err)
 	}
-	if len(self) != 9 {
+	if len(self) != 11 {
 		t.Fatalf("unexpected self fields: %s", fields["self"])
 	}
-	for _, key := range []string{"node", "unread_count", "inbound_count", "outbound_count", "draft_count", "failed_count", "last_pop_at", "last_capture_at", "last_screen_change_at"} {
+	for _, key := range []string{"node", "unread_count", "inbound_count", "outbound_count", "draft_count", "failed_count", "last_pop_at", "last_capture_at", "last_screen_change_at", "to_reply_count", "awaiting_reply_count"} {
 		if _, ok := self[key]; !ok {
 			t.Fatal("missing common node field", key)
 		}
