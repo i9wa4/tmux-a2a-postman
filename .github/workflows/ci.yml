@@ -195,13 +195,32 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
-            echo "One or more jobs failed"
+          set -euo pipefail
+          echo "Aggregated results: ${NEEDS_JSON}"
+          not_success=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"${NEEDS_JSON}")
+          if [[ -n "${not_success}" ]]; then
+            echo "Jobs without success: ${not_success}"
             exit 1
           fi
-          if [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
-            echo "One or more jobs were cancelled"
+          # A matrix leg that is cancelled before it starts (no runner picked it
+          # up) can leave the aggregated result of the matrix job at success, so
+          # read every leg of this attempt directly.
+          legs=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | startswith("check (")) | "\(.name)\t\(.conclusion)"')
+          if [[ -z "${legs}" ]]; then
+            echo "No check legs found for this attempt"
+            exit 1
+          fi
+          echo "${legs}"
+          not_success=$(awk -F '\t' '$2 != "success"' <<<"${legs}")
+          if [[ -n "${not_success}" ]]; then
+            echo "Check legs without success:"
+            echo "${not_success}"
             exit 1
           fi
           echo "All checks passed"
