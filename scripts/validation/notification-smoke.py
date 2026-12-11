@@ -15,6 +15,7 @@ import uuid
 
 from codex_smoke_model import ModelFixture
 from mail_fixture import sent_evidence
+from notice_evidence import addressed_greeting, count_notices
 from burst_progress import approval_progress
 
 EXTERNAL_CASES = ["external", "external-blocked", "external-decision"]
@@ -407,7 +408,7 @@ def run_case(case, terminal):
                 if any(item.get("notification", {}).get("status") != "unknown" for item in sends):
                     raise RuntimeError("absorbed Enter or pending input was incorrectly accepted")
                 observed = json.loads((evidence / "builder.absorbed.json").read_text())
-                if observed["enter_count"] != 6 or observed["draft"].count("Hello, builder! You've got mail.") != len(sends):
+                if observed["enter_count"] != 6 or observed["draft"].count(addressed_greeting("builder")) != len(sends):
                     raise RuntimeError("Enter retry bound or paste-once invariant failed")
                 if list(evidence.glob("*.claim.*.json")):
                     raise RuntimeError("absorbed Enter triggered recipient action")
@@ -464,7 +465,7 @@ def run_case(case, terminal):
                 report["claims"] = proofs
                 if case == "concurrent" and not codex:
                     inputs = [json.loads(line)["text"] for line in (evidence / "builder.input.jsonl").read_text().splitlines()]
-                    if sum(text.count("You've got mail. Run `panepals pop`") for text in inputs) != len(sends):
+                    if sum(count_notices(text) for text in inputs) != len(sends):
                         raise RuntimeError("concurrent hints were incomplete, missing or pasted twice")
                     absorbed = json.loads((evidence / "builder.absorbed.json").read_text())
                     if absorbed["enter_count"] < 1:

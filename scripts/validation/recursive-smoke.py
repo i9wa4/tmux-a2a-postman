@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime, timezone
 
 from mail_fixture import read_archive, workspace_files
+from notice_evidence import count_notices, scope_summary
 from recursive_team.configuration import compile_config
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -189,27 +190,9 @@ def run_case(case):
     def scope_progress():
         # Terminal notices submitted and completed (the same counts that
         # actors_finished compares) and archived claims, per scope.
-        rows = []
-        for session in active:
-            submitted = completed = 0
-            for path in sorted((evidence / session).glob("*.input.jsonl")):
-                actions = path.with_name(
-                    path.name.replace(".input.jsonl", ".actions.jsonl")
-                )
-                submitted += sum(
-                    json.loads(line)["text"].count(
-                        "You've got mail. Run `panepals pop`"
-                    )
-                    for line in path.read_text().splitlines()
-                )
-                if actions.exists():
-                    completed += len(actions.read_text().splitlines())
-            claims = len(list((evidence / session).glob("*.claim.*.json")))
-            rows.append(
-                f"{session} pending {max(submitted - completed, 0)} "
-                f"(submitted {submitted}, completed {completed}), claims {claims}"
-            )
-        return "; ".join(rows)
+        return "; ".join(
+            scope_summary(session, evidence / session) for session in active
+        )
 
     def stall_detail(missing):
         # Explain where a timed-out case stood. Every part that reads evidence
@@ -311,7 +294,7 @@ def run_case(case):
                 return False
             try:
                 inputs = [json.loads(line) for line in path.read_text().splitlines()]
-                submitted = sum(item["text"].count("You've got mail. Run `panepals pop`") for item in inputs)
+                submitted = sum(count_notices(item["text"]) for item in inputs)
                 completed = len(actions.read_text().splitlines())
                 current = json.loads(progress.read_text())
             except json.JSONDecodeError:
