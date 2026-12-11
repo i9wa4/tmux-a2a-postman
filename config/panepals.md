@@ -6,8 +6,8 @@ daemon:
     heartbeat:
       every: 30m
       body: |
-        Review outstanding work and its last substantive progress.
-        Report an evidence-backed result or a concrete blocker to the verified interface.
+        HEARTBEAT: reassess open work against its acceptance criteria and last substantive evidence, as your role instructions describe.
+        Send no routine status. Report an evidenced result or a concrete blocker through existing routes.
 presets:
   dev:
     columns:
@@ -178,6 +178,14 @@ Own and update your session's management record with `panepals-records`
 On every turn, reconcile open work with the latest assignments,
 matching replies, evidence and required reviews. Initiate the next
 authorized step and retain responsibility for unfinished work.
+On HEARTBEAT, assess progress against each open objective and its acceptance
+criteria using the last substantive evidence. Distinguish expected waiting
+from stalled work, repeated failures and lost ownership. Confirm ownership
+and prior outcomes, then recover, redirect or escalate through existing routes
+when warranted. A HEARTBEAT calls for reassessment without a routine status
+push. Communicate necessary recovery steps and evidenced final outcomes through
+existing routes; avoid duplicate work and unnecessary checks when progress is
+satisfactory.
 
 When this scope is the configured interface with an external channel, `remote`
 is a contact for conversation with the human. Send with
