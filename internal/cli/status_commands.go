@@ -61,43 +61,51 @@ func RunWorkspaceGetStatus(args []string) error {
 
 func RunWorkspaceGetStatusOneline(args []string) error {
 	store, server, _, err := statusContext("get-status-oneline", args)
-	var snapshot workspace.ServerStatus
-	if err == nil {
-		_, snapshot, err = store.ReadServerStatus(server)
-	}
 	if err != nil {
+		// A bad flag or malformed TMUX is the caller's mistake, not an unavailable
+		// cache: keep the visible `?` line and report the error on stderr.
 		_, _ = fmt.Fprintln(os.Stdout, "?")
 		return err
 	}
+	_, snapshot, err := store.ReadServerStatus(server)
+	if err != nil {
+		// An unavailable cache is silent: `?` is the only line, with a nonzero exit.
+		_, _ = fmt.Fprintln(os.Stdout, "?")
+		return reportedError{err}
+	}
 	// Session IDs are native, never ordinal positions or digits from names.
 	var output []string
+	partial := !snapshot.Coverage.Complete
 	for _, session := range snapshot.Sessions {
 		number, _ := strconv.Atoi(strings.TrimPrefix(session.ID, "$"))
 		rows := []workspace.OperatorNode{}
 		for _, window := range session.Windows {
 			for _, pane := range window.Panes {
+				if pane.Reason != "" {
+					partial = true
+				}
 				if pane.Status != nil {
 					rows = append(rows, workspace.OperatorNode{Session: number, Window: window.Index, Top: pane.Top, Left: pane.Left, Pane: pane.ID, Status: *pane.Status})
+					if pane.Status.Reason != "" {
+						partial = true
+					}
 				}
 			}
 		}
-		line, diagnostics := renderStatusOneline(rows, time.Now().UTC())
+		line, _ := renderStatusOneline(rows, time.Now().UTC())
 		if line == "" {
 			line = fmt.Sprintf("[%d]", number)
 		}
 		output = append(output, line)
-		for _, reason := range diagnostics {
-			_, _ = fmt.Fprintln(os.Stderr, reason)
-		}
 	}
 	if len(output) == 0 {
 		_, _ = fmt.Fprintln(os.Stdout, "?")
-		return errors.New("saved server has no sessions")
+		return reportedError{errors.New("saved server has no sessions")}
+	}
+	if partial {
+		output = append(output, "[partial]")
 	}
 	_, err = fmt.Fprintln(os.Stdout, strings.Join(output, " "))
-	if !snapshot.Coverage.Complete {
-		_, _ = fmt.Fprintln(os.Stderr, "saved status has partial coverage: "+snapshot.Coverage.Reason)
-	}
 	return err
 }
 

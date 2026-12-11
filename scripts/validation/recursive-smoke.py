@@ -547,7 +547,7 @@ def run_case(case):
         if label == "[0]" or not overview.stdout.startswith(label):
             raise RuntimeError("PanePals overview lost its native session ID")
         if not existed and (
-            any(char not in "[]0123456789?: \n" for char in overview.stdout)
+            any(char not in "[]0123456789?: \n" for char in overview.stdout.removesuffix(" [partial]\n"))
             or any(path.name != "%status" for path in state.iterdir())
         ):
             raise RuntimeError("operator collection invented healthy mail or agent registration")

@@ -16,7 +16,12 @@ TMUX=/absolute/socket,PID,0 panepals get-status-oneline
 External tmux status integration should refresh then render even when refresh is
 busy or fails; quote actual native socket/PID and preserve stderr diagnostics.
 
-Output is one line: [0]🟩💛:🟢 [1]⬛🟥
+Output is exactly one visible line, including abnormal cases. For example:
+
+```text
+[0]🟩💛:🟢 [1]⬛🟥
+```
+
 [N] is native session $N, sorted numerically. ':' separates included windows
 in window-index order. Panes use physical top/left order within each window.
 
@@ -44,12 +49,17 @@ inactivity. Screen movement can be a spinner or pasted input.
 Rows with saved agent status produce glyphs. Unbound, dead, linked, renamed or
 ambiguous role panes have unknown counts. Ordinary panes add no glyph; every
 saved native session still displays its [N], including sessions without agents.
-Missing/malformed/incompatible cache emits '?' and exits nonzero, with stderr.
-Partial coverage and per-node uncertainty have stderr diagnostics. Valid stale
-snapshots remain dated; current time only ages glyph color, never changes as_of.
---config is accepted but never read. No tmux, discovery, mail scan, state
-writes, locks, invocation logs or hidden refresh occurs. Reading cannot verify a
-current server incarnation. See help get-status and help refresh-status.
+Missing/malformed/incompatible cache emits `?` as its only line and exits
+nonzero without stderr; a bad flag or malformed TMUX still reports on stderr.
+Incomplete saved coverage, failed workspace attribution
+or a saved node reason appends `[partial]` to the line. Saved coverage, pane and
+node reasons remain in `get-status` JSON. Unknown counts and stale activity
+remain visible as unknown glyphs; neither asserts health. Activity color is
+derived from saved capture times and the current clock. Valid stale snapshots
+remain dated; current time only ages glyph color, never changes as_of. --config
+is accepted but never read. No tmux, discovery, mail scan, state writes, locks,
+invocation logs or hidden refresh occurs. Reading cannot verify a current server
+incarnation. See help get-status and help refresh-status.
 
 Emoji are emitted intact, including the red heart's variation selector.
 Display width depends on tmux/terminal/font; no byte/column truncation is done.
