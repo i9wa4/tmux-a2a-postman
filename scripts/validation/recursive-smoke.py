@@ -762,6 +762,14 @@ def run_case(case):
                 "case": case,
                 "result": report["result"],
                 "error": report.get("error"),
+                # Timing is logged for passing cases too, so a case that nears
+                # the deadline is visible before it becomes a timeout.
+                "elapsed_seconds": round(time.monotonic() - started, 1),
+                "deadline_seconds": args.timeout,
+                "milestones": {
+                    item["event"]: item["elapsed_seconds"]
+                    for item in report["milestones"]
+                },
                 "report": str(root / "report.json"),
             }
         ),
