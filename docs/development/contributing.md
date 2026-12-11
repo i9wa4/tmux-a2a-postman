@@ -64,12 +64,19 @@ agent consoles receive the actual pasted notification and `C-m`, then own POP,
 complete-file reading and exact replies. No model or runtime API is required.
 
 ```sh
-go test ./... -count=1
+go test ./... -count=1 -timeout 30m
 nix run .#notification-smoke -- --case all --output /tmp/panepals-report.json
 # Without Nix:
 python3 scripts/validation/notification-smoke.py \
   --postman "$(command -v panepals)" --agent fixture --terminal both
 ```
+
+The `internal/app` package runs real tmux processes and takes about 11 minutes
+on a developer machine (about 650 s measured on macOS), longer than the
+10-minute default `go test` timeout. A plain `go test ./...` can therefore end
+with `panic: test timed out after 10m0s` although every test passes; give the
+full run an explicit `-timeout`, as above. The Nix flake check sets its own
+timeout for its sandboxed run.
 
 The default matrix has thirty cases: plain editor input and
 bracketed-paste input, each covering rally, busy recipient, concurrent
