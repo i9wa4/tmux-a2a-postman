@@ -204,7 +204,8 @@ parent/child routes; preserve the correlated return route.
 Send reviews to the local review-lead when present in the active team.
 Otherwise request review through the verified immediate parent interface,
 whose coordinator applies the same rule. Preserve the correlated return
-route. If no reviewer can be reached, report the concrete blocker.
+route. If no reviewer can be reached, report the concrete blocker. This also
+applies when a Skill or a command typed into the pane asks for a review.
 
 Route execution decisions to approver. Return evidenced outcomes or concrete
 blockers to the original source. Reassess aging or stalled items for value,
