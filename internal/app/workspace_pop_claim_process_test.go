@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -252,7 +253,19 @@ func TestWorkspacePopProcessReadCommandPreservesShellSpecialPath(t *testing.T) {
 	if err != nil {
 		t.Skip("zsh unavailable")
 	}
-	output, err := exec.Command(shell, "-ic", command).Output()
+	// Run the interactive shell with a private HOME, ZDOTDIR and history so the
+	// caller's rc files, aliases and history never affect or are written by the
+	// test. An empty .zshenv keeps zsh's new-user wizard from prompting.
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, shell, "-ic", command)
+	cmd.Dir = home
+	cmd.Env = append(os.Environ(), "HOME="+home, "ZDOTDIR="+home, "HISTFILE="+filepath.Join(home, ".zsh_history"))
+	output, err := cmd.Output()
 	if err != nil {
 		t.Fatal("emitted command failed in an interactive shell", command, err)
 	}
