@@ -105,9 +105,13 @@ func TestDirectoryRouteCLIWithoutTree(t *testing.T) {
 			t.Fatalf("complete claimed archive: %v", err)
 		}
 		if body == "exact alpha reply with beta unknown\n" &&
-			(!strings.Contains(string(archive), "Parent and child contacts are unavailable because the directory could not be verified.") ||
+			(!strings.Contains(string(archive), "Unverified contacts (not usable routes") ||
+				!strings.Contains(string(archive), "child ` beta ` at ` ~/parent/beta `: liveness unknown") ||
+				strings.Contains(string(archive), "Parent and child contacts are unavailable") ||
 				strings.Contains(string(archive), "beta:coordinator (child)")) {
-			t.Fatal("uncertain directory contacts were presented as verified", string(archive))
+			// Per-peer degradation (#1080): the verified contacts stay listed and the
+			// unverified peer is shown with its reason, never as a usable route.
+			t.Fatal("uncertain directory contact was not shown as unverified", string(archive))
 		}
 		firstLine, _, ok := strings.Cut(string(archive), "\n")
 		if !ok || !strings.HasPrefix(firstLine, "<!-- postman ") || !strings.HasSuffix(firstLine, " -->") {

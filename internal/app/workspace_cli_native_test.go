@@ -188,7 +188,7 @@ func TestLocalInterfaceReplySurvivesStaleParentRegistration(t *testing.T) {
 	}
 	request := readProtocolArchive(t, *claimed.MarkdownPath)
 	if request.Context == nil || request.To != "peer" || request.From != "worker" ||
-		!strings.Contains(request.Context.Markdown, "Parent and child contacts are unavailable") ||
+		!strings.Contains(request.Context.Markdown, "Unverified contacts (not usable routes") ||
 		strings.Contains(request.Context.Markdown, "- parent:worker") {
 		t.Fatal("local recipient context", request)
 	}
@@ -388,7 +388,7 @@ func TestCrossDirectoryArchiveOmitsIncompleteParentContacts(t *testing.T) {
 		t.Fatal("parent POP with unavailable contacts", partialClaim, err)
 	}
 	partialArchive := readProtocolArchive(t, *partialClaim.MarkdownPath)
-	if partialArchive.Context == nil || !strings.Contains(partialArchive.Context.Markdown, "Parent and child contacts are unavailable") ||
+	if partialArchive.Context == nil || !strings.Contains(partialArchive.Context.Markdown, "Unverified contacts (not usable routes") ||
 		strings.Contains(partialArchive.Context.Markdown, "- beta:messenger") {
 		t.Fatal("parent archive advertised unverified child", partialArchive.Context)
 	}
@@ -400,7 +400,7 @@ func TestCrossDirectoryArchiveOmitsIncompleteParentContacts(t *testing.T) {
 		t.Fatal("local recipient POP", localClaim, err)
 	}
 	localArchive := readProtocolArchive(t, *localClaim.MarkdownPath)
-	if localArchive.Context == nil || !strings.Contains(localArchive.Context.Markdown, "Parent and child contacts are unavailable") ||
+	if localArchive.Context == nil || !strings.Contains(localArchive.Context.Markdown, "Unverified contacts (not usable routes") ||
 		strings.Contains(localArchive.Context.Markdown, "- beta:messenger") {
 		t.Fatal("local archive advertised unverified child", localArchive.Context)
 	}

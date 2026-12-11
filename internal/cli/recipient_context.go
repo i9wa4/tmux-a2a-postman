@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/i9wa4/tmux-panepals/internal/displaytime"
 
@@ -27,6 +28,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 	}
 	name := caller.Name()
 	var interfaces []workspace.DirectoryInterface
+	var unverified []workspace.DirectoryPeerStatus
 	localDirectoryContacts := !crossSession && recipient == c.topology.InterfaceNode
 	c.mail.StageBeforeContext = localDirectoryContacts
 	if crossSession {
@@ -38,10 +40,12 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		} else {
 			advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
-			interfaces, err = c.mail.Store.VerifiedDirectoryInterfaces(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			var view workspace.DirectoryView
+			view, err = c.mail.Store.VerifiedDirectoryView(advisoryCtx, c.runtime, c.topology.InterfaceNode)
 			if err != nil {
 				return recipientDirectoryContactsError(advisoryCtx, err)
 			}
+			interfaces, unverified = view.Interfaces, view.Unverified
 		}
 	}
 	c.mail.Context = func(ctx context.Context, recipientSnapshot workspace.Snapshot, msg workspace.Message) (string, error) {
@@ -49,12 +53,15 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 			return "", err
 		}
 		currentInterfaces := interfaces
+		currentUnverified := unverified
 		directoryNotice := ""
 		if localDirectoryContacts {
 			advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
 			var err error
-			currentInterfaces, err = c.mail.Store.VerifiedDirectoryInterfaces(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			var view workspace.DirectoryView
+			view, err = c.mail.Store.VerifiedDirectoryView(advisoryCtx, c.runtime, c.topology.InterfaceNode)
+			currentInterfaces, currentUnverified = view.Interfaces, view.Unverified
 			if ctx.Err() != nil {
 				return "", ctx.Err()
 			}
@@ -64,7 +71,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 				return "", fmt.Errorf("verify local recipient after directory discovery: %w", err)
 			}
 			if err != nil {
-				currentInterfaces = nil
+				currentInterfaces, currentUnverified = nil, nil
 				directoryNotice = "Parent and child contacts are unavailable because the directory could not be verified. Verify those contacts before using parent or child routes."
 			}
 		}
@@ -74,13 +81,13 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		if msg.ToSession != "" && msg.ToSession != name {
 			// A cross-session archive belongs to its recipient. The source
 			// enumeration can omit another child of a parent recipient.
-			currentInterfaces = nil
+			currentInterfaces, currentUnverified = nil, nil
 			found := false
 			for _, candidate := range interfaces {
 				if candidate.Session == msg.ToSession && candidate.Role() == msg.To {
 					found = true
 					advisoryCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-					view, viewErr := c.mail.Store.VerifiedDirectoryInterfacesFrom(advisoryCtx, candidate.Runtime)
+					view, viewErr := c.mail.Store.VerifiedDirectoryViewFrom(advisoryCtx, candidate.Runtime)
 					cancel()
 					if err := ctx.Err(); err != nil {
 						return "", err
@@ -92,7 +99,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 						directoryNotice = "Parent and child contacts are unavailable because the directory could not be verified. Verify those contacts before using parent or child routes."
 						break
 					}
-					currentInterfaces = view
+					currentInterfaces, currentUnverified = view.Interfaces, view.Unverified
 					break
 				}
 			}
@@ -116,7 +123,7 @@ func (c *workspaceCommand) prepareRecipientContext(ctx context.Context, recipien
 		if builtin {
 			path = ""
 		}
-		return renderRecipientContextDirectoryWithNotice(recipientPolicy, topology, path, name, msg, currentInterfaces, directoryNotice), nil
+		return renderRecipientContextDirectoryWithNotice(recipientPolicy, topology, path, name, msg, currentInterfaces, directoryNotice+unverifiedContactsNotice(currentUnverified)), nil
 	}
 	return nil
 }
@@ -155,6 +162,71 @@ func recipientDirectoryContactsError(ctx context.Context, err error) error {
 		return fmt.Errorf("verify complete recipient directory contacts timed out: %w; retry once when the native server is responsive, then inspect invocation diagnostics", ctx.Err())
 	}
 	return fmt.Errorf("verify complete recipient directory contacts: %w; retry after the interface registrations are current", err)
+}
+
+// unverifiedContactsNotice lists configured parents and children that could
+// not be verified. They are guidance only and never usable routes; a send still
+// verifies the native recipient.
+func unverifiedContactsNotice(peers []workspace.DirectoryPeerStatus) string {
+	if len(peers) == 0 {
+		return ""
+	}
+	var text strings.Builder
+	text.WriteString("Unverified contacts (not usable routes; a send still verifies the native recipient):\n")
+	for _, peer := range peers {
+		// The session name is untrusted: a code span keeps it from opening
+		// links, emphasis or a fake "at ... verified" tail on this line.
+		name := "(unnamed session)"
+		if peer.Session != "" {
+			name = contactCodeSpan(peer.Session)
+		}
+		fmt.Fprintf(&text, "- %s %s at %s: %s", peer.Relation, name, contactCodeSpan(peer.Root), peer.State)
+		if peer.Reason != "" && peer.Reason != string(peer.State) {
+			fmt.Fprintf(&text, " (%s)", peer.Reason)
+		}
+		text.WriteString("\n")
+	}
+	text.WriteString("Contacts below an unverified contact are not listed.")
+	return text.String()
+}
+
+// escapeContactText escapes characters that could reorder, hide or split
+// untrusted text: C0/C1 controls, every Unicode format character (bidi
+// controls, zero-width and soft-hyphen characters, tag characters), and line
+// and paragraph separators. Unicode space characters and invisible characters
+// outside the format category are accepted as cosmetic: none of them can end a
+// line or reorder text.
+func escapeContactText(value string) string {
+	var text strings.Builder
+	for _, r := range value {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) ||
+			unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
+			fmt.Fprintf(&text, "\\u{%04X}", r)
+			continue
+		}
+		text.WriteRune(r)
+	}
+	return text.String()
+}
+
+// contactCodeSpan renders an untrusted native path as a Markdown code span.
+// Control characters and bidirectional controls are escaped, and the fence is
+// longer than any backtick run in the text, so the path cannot add structure.
+func contactCodeSpan(value string) string {
+	escaped := escapeContactText(value)
+	longest, run := 0, 0
+	for _, r := range escaped {
+		if r == '`' {
+			run++
+			if run > longest {
+				longest = run
+			}
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("`", longest+1)
+	return fence + " " + escaped + " " + fence
 }
 
 func contextShellWord(value string) string {
