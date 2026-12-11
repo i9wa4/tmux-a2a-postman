@@ -7,6 +7,21 @@ own exact syntax when commands exist; `panepals-records` owns agent recovery
 procedure, and `panepals.md` owns team responsibilities. #1137 supplies only
 task-root foundation, while #1142 supplies first-use Skill reading.
 
+In the usual hierarchical usage (see [product direction](product-direction.md)),
+a task moves across sessions like this:
+
+1. A parent session asks a lower session's interface for an outcome. The
+   request is a mail on the direct route.
+2. The child interface registers a task in its own session. Registering a child
+   task needs a delegation grant from the parent task's acceptor, which is why
+   the grant exists.
+3. The child session works and submits the result. Its submissions are numbered
+   and immutable.
+4. The parent acceptor accepts the submission or returns it, and may close the
+   task. Each of these is a mutation with an expected task revision.
+
+The rules below define each step.
+
 ## 1. Task facts and authority
 
 A task has an `open` or `closed` outer lifecycle. Numbered submissions and
