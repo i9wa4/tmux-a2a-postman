@@ -48,6 +48,12 @@ are the client's responsibility. A plain shell prompt cannot accept PanePals's
 agent notification. No initial role message is injected; instructions arrive
 with each real message.
 
+Commands also confirm that they run inside the pane named by `TMUX_PANE`, by
+checking that the command descends from that pane's process. By default, a
+command outside its pane is noted in the invocation diagnostics and continues.
+Set `PANEPALS_CALLER_PANE_CHECK=enforce` to refuse it with "this command must
+run in its own tmux pane"; `warn` is the default.
+
 Both agent panes must run in the same canonical directory below HOME. That
 native pane cwd selects the workspace; a tool's temporary `cd` does not.
 Separate worktrees are separate workspaces. An independent live session cannot
