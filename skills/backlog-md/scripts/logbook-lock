@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+  echo "usage: logbook-lock LOGBOOK_ROOT -- COMMAND [ARG...]" >&2
+  echo "  LOGBOOK_LOCK_TIMEOUT seconds to wait (default 30); exit 75 on timeout" >&2
+  exit 64
+}
+
+[ "$#" -ge 3 ] && [ "$2" = "--" ] || usage
+root=$1
+shift 2
+case "$root" in /*) ;; *) echo "logbook-lock: root must be absolute" >&2; exit 64 ;; esac
+command -v perl >/dev/null 2>&1 ||
+  { echo "logbook-lock: perl is required for flock; no fallback" >&2; exit 69; }
+[ -d "$root" ] || { echo "logbook-lock: no such directory: $root" >&2; exit 1; }
+
+top=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null) ||
+  { echo "logbook-lock: not a Git repository: $root" >&2; exit 1; }
+want=$(cd "$root" && pwd -P)
+have=$(cd "$top" && pwd -P)
+[ "$want" = "$have" ] ||
+  { echo "logbook-lock: $root is inside another repository ($have)" >&2; exit 1; }
+
+wait_for=${LOGBOOK_LOCK_TIMEOUT:-30}
+case "$wait_for" in
+'' | *[!0-9]*) echo "logbook-lock: LOGBOOK_LOCK_TIMEOUT must be whole seconds" >&2; exit 64 ;;
+esac
+
+gitdir=$(git -C "$root" rev-parse --absolute-git-dir)
+exec 9>"$gitdir/panepals-logbook.flock"
+rc=0
+perl -MFcntl=:flock -e '
+  my $t = shift;
+  open(my $f, ">&=", 9) or die "fd 9: $!\n";
+  if ($t == 0) { flock($f, LOCK_EX | LOCK_NB) or exit 75; }
+  else {
+    $SIG{ALRM} = sub { exit 75 };
+    alarm $t;
+    flock($f, LOCK_EX) or die "flock: $!\n";
+    alarm 0;
+  }
+' "$wait_for" || rc=$?
+if [ "$rc" -eq 75 ]; then
+  echo "logbook-lock: timed out after ${wait_for}s waiting for the lock" >&2
+  exit 75
+elif [ "$rc" -ne 0 ]; then
+  echo "logbook-lock: could not take the lock (perl exit $rc)" >&2
+  exit 1
+fi
+
+BACKLOG_CWD=$root
+export BACKLOG_CWD
+# The command does not inherit the lock descriptor: the lock belongs to this
+# process and ends with it, even on SIGKILL.
+"$@" 9>&-

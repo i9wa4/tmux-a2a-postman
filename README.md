@@ -172,13 +172,13 @@ testdata/                test-only fixtures
   [server status](help/server-status.md), and
   [external file integration](help/external-filesystem-channel.md).
 - [Canonical Skills](skills/) and [tracked distribution](dist/skills/):
-  seven complete embedded workflows and matching thin discovery entries, with
+  eight complete embedded workflows and matching thin discovery entries, with
   one install list per tier in [dist/skill-lists/](dist/skill-lists/).
 - Core Skills: `panepals-send-message` and `panepals-records`
   ([Skill tiers](docs/design/skill-tiers.md)).
 - Optional Skills, not installed by default and always embedded:
   `subagent-review`, `development-workflow`, `stay-lazy`,
-  `git-github-operations` and `create-pr-review-comment`.
+  `git-github-operations`, `create-pr-review-comment` and `backlog-md`.
 - [Skill use](help/skills.md),
   [records](skills/panepals-records/references/records.md), and
   [review](skills/subagent-review/references/report.md): current binary reading

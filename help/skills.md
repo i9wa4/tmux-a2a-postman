@@ -1,14 +1,14 @@
 # Skills — embedded source and thin distribution
 
-Seven canonical packages live under `skills/<name>/`. Two are core:
-`panepals-send-message` and `panepals-records`. Five are optional:
+Eight canonical packages live under `skills/<name>/`. Two are core:
+`panepals-send-message` and `panepals-records`. Six are optional:
 `subagent-review`, `development-workflow`, `stay-lazy`,
-`git-github-operations` and `create-pr-review-comment`. Optional means not
-installed by default; every package is always embedded and readable. The tier of
-each package is set in `skills/tiers.json`, and bare `panepals skill` lists them
-with their tiers. Each package contains a complete `SKILL.md` and any needed
-references or helper scripts. Read a full entry or one Markdown reference from
-the matching binary:
+`git-github-operations`, `create-pr-review-comment` and `backlog-md`. Optional
+means not installed by default; every package is always embedded and readable.
+The tier of each package is set in `skills/tiers.json`, and bare
+`panepals skill` lists them with their tiers. Each package contains a complete
+`SKILL.md` and any needed references or helper scripts. Read a full entry or one
+Markdown reference from the matching binary:
 
 ```sh
 panepals skill panepals-send-message

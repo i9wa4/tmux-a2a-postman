@@ -1,0 +1,12 @@
+id: backlog-md-5
+name: negative 5
+inputs:
+  prompt: Draft a review comment for a GitHub pull request.
+expected:
+  should_trigger: false
+graders:
+- type: trigger
+  name: negative
+  config:
+    skill_path: skills/backlog-md/SKILL.md
+    mode: negative

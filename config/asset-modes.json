@@ -4,6 +4,7 @@
   "docs/licenses/postman.txt": "0444",
   "skills/panepals-records/scripts/select_day.py": "0444",
   "skills/panepals-records/scripts/mkmd": "0555",
+  "skills/backlog-md/scripts/logbook-lock": "0555",
   "skills/git-github-operations/scripts/verify-gist-delivery": "0555",
   "skills/git-github-operations/scripts/validate-gist-delivery-contract.sh": "0555",
   "skills/git-github-operations/references/gist-delivery.md": "0444",

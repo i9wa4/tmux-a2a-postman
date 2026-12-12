@@ -1,0 +1,12 @@
+id: backlog-md-1
+name: positive 1
+inputs:
+  prompt: Record, delegate and review assigned work on the local Backlog.md Logbook, then submit it for acceptance.
+expected:
+  should_trigger: true
+graders:
+- type: trigger
+  name: positive
+  config:
+    skill_path: skills/backlog-md/SKILL.md
+    mode: positive

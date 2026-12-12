@@ -1,6 +1,7 @@
 {
   "panepals-records": "core",
   "panepals-send-message": "core",
+  "backlog-md": "optional",
   "create-pr-review-comment": "optional",
   "development-workflow": "optional",
   "git-github-operations": "optional",
