@@ -1,9 +1,9 @@
 # Bootstrap and scope
 
-Every Backlog.md command and setting below follows the setup tested in issue
-1223, not run here: the design issue tested Backlog.md 1.57.4 in an empty
-directory. Confirm with `backlog --version`, and with `backlog <command> --help`
-before relying on a flag.
+Every Backlog.md command and setting below was checked with Backlog.md 1.57.4
+via the pinned nix run, in a throwaway folder outside every repository. Confirm
+with `backlog --version`, and with `backlog <command> --help` before relying on
+a flag.
 
 ## 1. Resolve the root once
 
@@ -25,12 +25,13 @@ git -C "$LOGBOOK_ROOT" rev-parse --show-toplevel
 On first use the second command must FAIL ("not a git repository"). If it
 succeeds, stop: either the directory is already this Logbook (its top level is
 `"$LOGBOOK_ROOT"` itself; skip initialization, see the next section) or it is
-inside another repository and must not be used. Never initialize or commit in
-an enclosing project repository.
+inside another repository and must not be used. In the second case remove the
+empty directories you just created, deepest first, with `rmdir` (it refuses a
+non-empty one). Never initialize or commit in an enclosing project repository.
 
 ## 2. Initialize on first use only
 
-Backlog.md steps (follows the setup tested in issue 1223, not run here):
+Backlog.md steps (checked with Backlog.md 1.57.4 via the pinned nix run):
 
 ```sh
 git -C "$LOGBOOK_ROOT" init -b main
@@ -39,7 +40,9 @@ BACKLOG_CWD="$LOGBOOK_ROOT" backlog init Logbook --defaults \
   --auto-open-browser false
 ```
 
-Keep the generated `backlog/config.yml` and set:
+Keep the generated `backlog/config.yml` and set the values below. The default of
+Backlog.md 1.57.4 has no `In Review` status, so this step adds it; the other
+values were already the defaults.
 
 ```yaml
 statuses: ["To Do", "In Progress", "In Review", "Done"]

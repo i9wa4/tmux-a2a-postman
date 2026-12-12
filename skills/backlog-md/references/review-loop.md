@@ -2,8 +2,9 @@
 
 The reviewer must see the original agreement and one task's changes without
 unrelated work on the same board. Local Git history provides the snapshots.
-Names below are a proposal from the design issue's open question; they are not
-yet exercised.
+Names below are a proposal from the design issue's open question. The flow was
+run by hand in a throwaway folder (checked with Backlog.md 1.57.4 via the pinned
+nix run), with no helper.
 
 - Assign: save request A, constraints, criteria, owner and acceptor. The
   reviewer sees the original agreement.
@@ -22,17 +23,21 @@ Submit n pins the submission. The tag message names the task ID, the
 assignee, the acceptor and the commit of request A. The notice to the acceptor
 goes through PanePals and carries the tag name; the notice is not the record.
 
-Show the reviewer, for one task path only:
+Show the reviewer, for one task only:
 
 ```sh
-git -C "$LOGBOOK_ROOT" diff <A> review/<task-id>/<n> -- "<task file>"
-git -C "$LOGBOOK_ROOT" diff review/<task-id>/<n-1> review/<task-id>/<n> -- "<task file>"
+git -C "$LOGBOOK_ROOT" diff -M <A> review/<task-id>/<n> -- "<task file at A>" "<task file at the tag>"
+git -C "$LOGBOOK_ROOT" diff -M review/<task-id>/<n-1> review/<task-id>/<n> -- "<task file at n-1>" "<task file at n>"
+git -C "$LOGBOOK_ROOT" log --follow --oneline -- "<current task file>"
 ```
 
 with the original criteria beside it, the exact artifact revision, reproduction
-steps and observed results. A checked box alone is insufficient. After a
-rename, follow the file with `git log --follow` and compare with `-M`; do not
-assume the path is unchanged.
+steps and observed results. A checked box alone is insufficient.
+
+A title edit renames the task file (`task-<n> - <title>.md`). A diff limited to
+the old path then shows only a deletion, and one limited to the new path shows a
+whole new file. Give both paths with `-M`, as above, or follow one file's
+history with `--follow`. The names contain spaces: quote every path.
 
 ## 1. Acceptance
 
@@ -43,7 +48,9 @@ Accept only when all hold; otherwise reject the decision and say which failed:
 - The task's assignee and criteria are the same as at that tag. Commits that
   touch other tasks do not matter.
 - The task file has no edits since the tag
-  (`git diff --quiet <tag> HEAD -- "<task file>"`).
+  (`git diff --quiet <tag> HEAD -- "<task file>"`). Every Backlog.md edit
+  rewrites the file, including its updated time, so any edit counts as a
+  change, even one that does not touch the criteria.
 - The evidence in the final summary was reproduced, not just read.
 
 Record the decision and set Done in one commit, then tag it. An existing tag

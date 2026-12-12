@@ -47,4 +47,6 @@ mutation that already committed. A tag that exists must not be recreated.
 
 This Skill and its one helper do not prove who wrote a commit, stop a user with
 file access from editing records, or make parallel writers on different
-machines safe. State these limits when reporting.
+machines safe. If the helper itself is killed while its command runs, the lock
+is released and the command continues unlocked. State these limits when
+reporting.

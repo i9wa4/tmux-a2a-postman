@@ -7,8 +7,9 @@ without the old conversation.
    in `tasks.md`; use the records Skill.
 2. List your assigned tasks that are not Done, and the submissions that wait for
    you as acceptor: tasks In Review whose latest `review/<task-id>/<n>` tag has
-   no decision tag. Use `backlog task list --plain` (follows the setup tested in
-   issue 1223, not run here) and `git -C "$LOGBOOK_ROOT" tag --list 'review/*'`.
+   no decision tag. Use `backlog task list --plain` (checked with Backlog.md
+   1.57.4 via the pinned nix run) and
+   `git -C "$LOGBOOK_ROOT" tag --list 'review/*'`.
 3. For each, read the task in full, its parent and dependency tasks, the latest
    human correction recorded in it, the acceptance criteria, the notes on
    decisions and failed attempts, and the next action.
