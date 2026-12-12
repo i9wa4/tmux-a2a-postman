@@ -1,0 +1,12 @@
+id: backlog-md-4
+name: negative 4
+inputs:
+  prompt: Summarize what the tasks.md file says about the current branch.
+expected:
+  should_trigger: false
+graders:
+- type: trigger
+  name: negative
+  config:
+    skill_path: skills/backlog-md/SKILL.md
+    mode: negative

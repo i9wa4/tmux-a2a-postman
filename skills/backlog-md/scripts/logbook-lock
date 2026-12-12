@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+  echo "usage: logbook-lock LOGBOOK_ROOT -- COMMAND [ARG...]" >&2
+  echo "  LOGBOOK_LOCK_TIMEOUT seconds to wait (default 30)" >&2
+  exit 64
+}
+
+[ "$#" -ge 3 ] && [ "$2" = "--" ] || usage
+root=$1
+shift 2
+case "$root" in /*) ;; *) echo "logbook-lock: root must be absolute" >&2; exit 64 ;; esac
+[ -d "$root" ] || { echo "logbook-lock: no such directory: $root" >&2; exit 1; }
+
+top=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null) ||
+  { echo "logbook-lock: not a Git repository: $root" >&2; exit 1; }
+want=$(cd "$root" && pwd -P)
+have=$(cd "$top" && pwd -P)
+[ "$want" = "$have" ] ||
+  { echo "logbook-lock: $root is inside another repository ($have)" >&2; exit 1; }
+
+gitdir=$(git -C "$root" rev-parse --absolute-git-dir)
+lock="$gitdir/panepals-logbook.lock"
+wait_for=${LOGBOOK_LOCK_TIMEOUT:-30}
+elapsed=0
+until mkdir "$lock" 2>/dev/null; do
+  owner=$(cat "$lock/pid" 2>/dev/null || true)
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
+    echo "logbook-lock: removing lock of dead process $owner" >&2
+    rm -rf "$lock"
+    continue
+  fi
+  [ "$elapsed" -lt "$wait_for" ] ||
+    { echo "logbook-lock: timed out after ${wait_for}s waiting for $lock" >&2; exit 75; }
+  sleep 1
+  elapsed=$((elapsed + 1))
+done
+echo "$$" >"$lock/pid"
+trap 'rm -rf "$lock"' EXIT HUP INT TERM
+
+BACKLOG_CWD=$root
+export BACKLOG_CWD
+"$@"

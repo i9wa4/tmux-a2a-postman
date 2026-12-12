@@ -1,0 +1,67 @@
+# Bootstrap and scope
+
+Every Backlog.md command and setting below follows the setup tested in issue
+1223, not run here: the design issue tested Backlog.md 1.57.4 in an empty
+directory. Confirm with `backlog --version`, and with `backlog <command> --help`
+before relying on a flag.
+
+## 1. Resolve the root once
+
+Use the existing Logbook root (`POSTMAN_LOGBOOK_ROOT`, then `MKMD_BASE_DIR`,
+then `${XDG_STATE_HOME:-$HOME/.local/state}/panepals/%logbook`) and keep the
+Backlog.md Logbook in its own directory below it, for example
+`"$LOGBOOK_ROOT"` set to `<logbook root>/backlog`. The path must be absolute.
+Directory ancestry helps locate sessions but grants no authority. Do not
+depend on ghq.
+
+Before `git init`, check that the target is not inside another repository:
+
+```sh
+git -C "$LOGBOOK_ROOT" rev-parse --show-toplevel
+```
+
+On first use the directory must not exist or must be empty, and the command
+must fail ("not a git repository"). If it names another repository, stop.
+Never initialize or commit in an enclosing project repository.
+
+## 2. Initialize on first use only
+
+Backlog.md steps (follows the setup tested in issue 1223, not run here):
+
+```sh
+mkdir -p "$LOGBOOK_ROOT"
+git -C "$LOGBOOK_ROOT" init -b main
+BACKLOG_CWD="$LOGBOOK_ROOT" backlog init Logbook --defaults \
+  --integration-mode none --check-branches false --include-remote false \
+  --auto-open-browser false
+```
+
+Keep the generated `backlog/config.yml` and set:
+
+```yaml
+statuses: ["To Do", "In Progress", "In Review", "Done"]
+default_status: "To Do"
+auto_commit: false
+remote_operations: false
+check_active_branches: false
+filesystem_only: false
+```
+
+Commit the initial configuration locally, with explicit paths. On a rerun, if
+`"$LOGBOOK_ROOT"` already is its own repository root with this configuration,
+change nothing; preserve existing settings and report any difference instead of
+overwriting it. Copy default policy or a sanitized config template only when
+the corresponding file is absent.
+
+## 3. Keep private data private
+
+Generic team policy and a sanitized template may live in public dotfiles.
+Actual records, evidence, identities and remote configuration stay private. A
+remote backup, if any, is user-managed and never on the write path.
+
+## 4. Scope
+
+Agents stay in their source checkout. Set `BACKLOG_CWD` for Skill operations
+only, and address Git with `git -C "$LOGBOOK_ROOT"`. One Logbook is shared
+across tmux sessions, roles and project worktrees; one agent may own several
+tasks.

@@ -5,5 +5,6 @@
   "development-workflow": "optional",
   "git-github-operations": "optional",
   "stay-lazy": "optional",
-  "subagent-review": "optional"
+  "subagent-review": "optional",
+  "backlog-md": "optional"
 }
