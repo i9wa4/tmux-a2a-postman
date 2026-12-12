@@ -14,22 +14,25 @@ Backlog.md Logbook in its own directory below it, for example
 Directory ancestry helps locate sessions but grants no authority. Do not
 depend on ghq.
 
-Before `git init`, check that the target is not inside another repository:
+The directory must be new or empty. Create it, then check that it is not inside
+another repository, before `git init`:
 
 ```sh
+mkdir -p "$LOGBOOK_ROOT"
 git -C "$LOGBOOK_ROOT" rev-parse --show-toplevel
 ```
 
-On first use the directory must not exist or must be empty, and the command
-must fail ("not a git repository"). If it names another repository, stop.
-Never initialize or commit in an enclosing project repository.
+On first use the second command must FAIL ("not a git repository"). If it
+succeeds, stop: either the directory is already this Logbook (its top level is
+`"$LOGBOOK_ROOT"` itself; skip initialization, see the next section) or it is
+inside another repository and must not be used. Never initialize or commit in
+an enclosing project repository.
 
 ## 2. Initialize on first use only
 
 Backlog.md steps (follows the setup tested in issue 1223, not run here):
 
 ```sh
-mkdir -p "$LOGBOOK_ROOT"
 git -C "$LOGBOOK_ROOT" init -b main
 BACKLOG_CWD="$LOGBOOK_ROOT" backlog init Logbook --defaults \
   --integration-mode none --check-branches false --include-remote false \

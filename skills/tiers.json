@@ -1,10 +1,10 @@
 {
   "panepals-records": "core",
   "panepals-send-message": "core",
+  "backlog-md": "optional",
   "create-pr-review-comment": "optional",
   "development-workflow": "optional",
   "git-github-operations": "optional",
   "stay-lazy": "optional",
-  "subagent-review": "optional",
-  "backlog-md": "optional"
+  "subagent-review": "optional"
 }

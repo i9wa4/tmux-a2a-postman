@@ -9,11 +9,15 @@ check, Backlog.md mutation, path validation and commit under one short lock:
 <resources>/skills/backlog-md/scripts/logbook-lock "$LOGBOOK_ROOT" -- <command> [args...]
 ```
 
-The helper takes an exclusive lock inside the repository's Git directory,
-refuses a root that is not its own repository top level, exports `BACKLOG_CWD`
-to the command and releases the lock on exit. Keep the command short; do not
-hold the lock while waiting for people or mail. It does not make direct CLI or
-Web UI edits, or shared operating-system credentials, safe.
+The helper takes an exclusive kernel lock (`flock`, through `perl`) on a file
+inside the repository's Git directory, refuses a root that is not its own
+repository top level, exports `BACKLOG_CWD` to the command and runs it. The
+lock is released when the helper exits, including a crash or `kill -9`; there
+is no lock file to clean up. Without `perl` it stops with an error and has no
+fallback. Keep the command short; do not hold the lock while waiting for people
+or mail. It waits up to `LOGBOOK_LOCK_TIMEOUT` seconds (default 30) and then
+exits 75. It does not make direct CLI or Web UI edits, or shared
+operating-system credentials, safe.
 
 ## 2. Scoped commits
 
